@@ -1,6 +1,6 @@
 # Phase 05: 질문 길이 제한 없애기
 
-- 상태: 리뷰 중
+- 상태: 완료
 - 선행 phase: [03 앱 틀과 첫 화면](03-app-shell.md) (완료)
 - 관련 이슈: #11
 - 브랜치: `fix/11-question-length`
@@ -104,13 +104,13 @@
 
 ## 완료 기준
 
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
-- [ ] `src/`에 `MAX_QUESTION_LENGTH`와 1000자 제한이 없다 (`grep -rn "MAX_QUESTION_LENGTH\|1000" src`).
-- [ ] 목 API로: 2000자 질문을 보내면 새 대화로 이동한다.
-- [ ] 목 시나리오 `ask-invalid`에서 질문을 보내면 BE `message`가 실패 문구에 보이고, 질문은 입력창에 남는다.
-- [ ] 시나리오 `ask-error`(500)의 실패 문구는 지금과 같다.
-- [ ] `architecture.md` 3장의 API 가정·목 시나리오·"BE와 합의할 것"이 바뀐 동작과 맞다.
-- [ ] 새 의존성이 없다.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
+- [x] `src/`에 `MAX_QUESTION_LENGTH`와 1000자 제한이 없다 (`grep -rn "MAX_QUESTION_LENGTH\|1000" src`).
+- [x] 목 API로: 2000자 질문을 보내면 새 대화로 이동한다.
+- [x] 목 시나리오 `ask-invalid`에서 질문을 보내면 BE `message`가 실패 문구에 보이고, 질문은 입력창에 남는다.
+- [x] 시나리오 `ask-error`(500)의 실패 문구는 지금과 같다.
+- [x] `architecture.md` 3장의 API 가정·목 시나리오·"BE와 합의할 것"이 바뀐 동작과 맞다.
+- [x] 새 의존성이 없다.
 
 ## 위험과 열린 질문
 
@@ -124,3 +124,4 @@
 
 - 2026-12-16: 작성. 처음에는 04로 썼다가, 04(답변 화면)가 이미 시작된 것을 보고 05로 바꿨다. 승인됨.
 - 2026-12-16: 구현. 계획대로 했다. 목 `ask-invalid`의 거절 문구는 "질문이 너무 깁니다. 줄여서 다시 보내 주세요."로 정했다 (실제 문구는 BE가 정한다).
+- 2026-12-16: 리뷰 통과. 긴 질문의 대화 화면 표시(h1·탭 제목이 질문 전체)는 04(답변 화면)에서 다룬다 (리뷰 발견 사항 1·2).
