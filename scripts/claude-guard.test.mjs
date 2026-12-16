@@ -13,9 +13,10 @@ import { fileURLToPath } from 'node:url'
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
 const guard = join(repo, '.claude', 'hooks', 'guard.mjs')
 
-function run(mode, toolInput, projectDir) {
+// cwd는 훅 입력의 cwd (Claude Code 세션의 현재 폴더). 없으면 훅이 프로젝트 폴더로 본다.
+function run(mode, toolInput, projectDir, cwd) {
   const out = execFileSync('node', [guard, mode], {
-    input: JSON.stringify({ tool_input: toolInput }),
+    input: JSON.stringify({ tool_input: toolInput, ...(cwd ? { cwd } : {}) }),
     env: { ...process.env, CLAUDE_PROJECT_DIR: projectDir },
     encoding: 'utf8',
   })
@@ -239,4 +240,146 @@ describe('lint', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+})
+
+// worktree (docs/phases/07-guard-worktree.md): 훅은 프로젝트 폴더가 아니라 명령·파일이 속한 worktree를 기준으로 판단한다.
+// base/project가 프로젝트 폴더(CLAUDE_PROJECT_DIR), base/wt가 같은 레포의 다른 worktree다.
+function makeWorktree({ projectBranch, worktreeBranch, worktreePhase }) {
+  const base = mkdtempSync(join(tmpdir(), 'claude-guard-wt-'))
+  temps.push(base)
+  const project = join(base, 'project')
+  const wt = join(base, 'wt')
+  mkdirSync(project)
+  const sh = (cwd, ...args) => execFileSync('git', args, { cwd, stdio: 'ignore' })
+  sh(project, 'init', '-q', '-b', 'main')
+  sh(project, 'config', 'user.email', 'guard@test')
+  sh(project, 'config', 'user.name', 'guard')
+  mkdirSync(join(project, '.claude'))
+  writeFileSync(
+    join(project, '.claude', 'settings.json'),
+    JSON.stringify({
+      permissions: { ask: ['Edit(./eslint.config.js)', 'Edit(./.claude/**)', 'Bash(pnpm add *)'] },
+    }),
+  )
+  mkdirSync(join(project, 'docs', 'phases'), { recursive: true })
+  // 프로젝트 폴더에는 승인된 phase가 있다. worktree 기준이 아니면 phase 확인을 통과해 버린다.
+  writeFileSync(join(project, 'docs', 'phases', '01-x.md'), '- 상태: 승인됨\n')
+  sh(project, 'add', '.')
+  sh(project, 'commit', '-q', '-m', 'init')
+  if (projectBranch !== 'main') sh(project, 'switch', '-q', '-c', projectBranch)
+  if (worktreeBranch === 'main') sh(project, 'worktree', 'add', '-q', wt, 'main')
+  else sh(project, 'worktree', 'add', '-q', '-b', worktreeBranch, wt)
+  // worktree의 phase 문서는 커밋하지 않고 바꾼다 (진행 중인 작업처럼)
+  rmSync(join(wt, 'docs', 'phases', '01-x.md'))
+  if (worktreePhase)
+    writeFileSync(join(wt, 'docs', 'phases', '02-y.md'), `- 상태: ${worktreePhase}\n`)
+  mkdirSync(join(wt, 'src'), { recursive: true })
+  return { project, wt, sh }
+}
+
+describe('worktree: 프로젝트 폴더는 main, worktree는 작업 브랜치', () => {
+  const { project, wt } = makeWorktree({
+    projectBranch: 'main',
+    worktreeBranch: 'feat/2-y',
+    worktreePhase: '승인됨',
+  })
+  const bash = (command) => decision(run('bash', { command }, project, project))
+  const edit = (...parts) => run('edit', { file_path: join(wt, ...parts) }, project, project)
+
+  for (const command of [
+    `cd ${wt} && git commit -m "feat: x"`,
+    `git -C ${wt} commit -m "feat: x"`,
+    `(cd ${wt} && git commit -m "feat: x")`,
+    `cd ../wt && git commit -m "feat: x"`,
+    `cd ${wt} && pnpm lint && git commit -m "feat: x" && git push -u origin feat/2-y`,
+  ]) {
+    test(`${command.replaceAll(wt, '<wt>')} → pass`, () => assert.equal(bash(command), 'pass'))
+  }
+
+  test('cd 없이 git commit은 프로젝트 폴더(main) 기준 → deny', () =>
+    assert.equal(bash('git commit -m "feat: x"'), 'deny'))
+
+  test('다른 레포(main)로 cd해서 커밋 → 이 레포 규칙이 아니므로 pass', () => {
+    const { dir: other } = makeRepo('main')
+    temps.push(other)
+    assert.equal(bash(`cd ${other} && git commit -m "x"`), 'pass')
+  })
+
+  test('다른 레포에서도 검사 건너뛰기와 force push는 그대로 막는다', () => {
+    const { dir: other } = makeRepo('main')
+    temps.push(other)
+    const skip = ['--no', 'verify'].join('-')
+    assert.equal(bash(`cd ${other} && git commit ${skip} -m "x"`), 'deny')
+    assert.equal(bash(`cd ${other} && git push --force`), 'ask')
+  })
+
+  test('worktree의 테스트 없는 TDD 대상 수정 → deny', () => {
+    const out = edit('src', 'pages', 'reader', 'lib', 'alone.ts')
+    assert.equal(decision(out), 'deny')
+    assert.match(
+      out.hookSpecificOutput.permissionDecisionReason,
+      /src\/pages\/reader\/lib\/alone\.test\.ts/,
+    )
+  })
+
+  test('worktree에 승인된 phase가 있으면 .tsx 수정 → pass', () =>
+    assert.equal(decision(edit('src', 'A.tsx')), 'pass'))
+
+  test('worktree의 settings.json ask 대상 파일 수정 → ask', () => {
+    assert.equal(decision(edit('.claude', 'hooks', 'x.mjs')), 'ask')
+    assert.equal(decision(edit('eslint.config.js')), 'ask')
+  })
+
+  test('worktree의 확인 대상이 아닌 파일 → pass', () => {
+    assert.equal(decision(edit('docs', 'x.md')), 'pass')
+    assert.equal(decision(edit('eslint.config.js.bak')), 'pass')
+  })
+
+  test('node_modules가 없는 worktree의 src/ 파일 lint → block, pnpm install 안내', () => {
+    const file = join(wt, 'src', 'A.tsx')
+    writeFileSync(file, 'export const A = () => null\n')
+    const out = run('lint', { file_path: file }, project, project)
+    assert.equal(out?.decision, 'block')
+    assert.match(out.reason, /pnpm install/)
+  })
+})
+
+describe('worktree: 프로젝트 폴더는 작업 브랜치, worktree는 main', () => {
+  const { project, wt } = makeWorktree({ projectBranch: 'feat/1-x', worktreeBranch: 'main' })
+  const bash = (command) => decision(run('bash', { command }, project, project))
+
+  test('cd <wt> && git commit → deny', () =>
+    assert.equal(bash(`cd ${wt} && git commit -m "feat: x"`), 'deny'))
+  test('cd <wt> && 인자 없는 git push → ask', () =>
+    assert.equal(bash(`cd ${wt} && git push`), 'ask'))
+  test('cd 없이 git commit은 프로젝트 폴더(작업 브랜치) 기준 → pass', () =>
+    assert.equal(bash('git commit -m "feat: x"'), 'pass'))
+
+  test('worktree에 진행 중인 phase가 없으면 src/ 수정 → ask', () => {
+    const out = run('edit', { file_path: join(wt, 'src', 'A.tsx') }, project, project)
+    assert.equal(decision(out), 'ask')
+  })
+})
+
+describe('worktree: 스테이징', () => {
+  const { project, wt, sh } = makeWorktree({
+    projectBranch: 'feat/1-x',
+    worktreeBranch: 'feat/2-y',
+  })
+
+  test('worktree에만 문서·코드가 섞여 스테이징 → cd <wt> && git commit은 deny', () => {
+    mkdirSync(join(wt, 'docs', 'reviews'), { recursive: true })
+    writeFileSync(join(wt, 'docs', 'reviews', '02-y-review.md'), 'x\n')
+    writeFileSync(join(wt, 'src', 'a.ts'), 'x\n')
+    sh(wt, 'add', 'docs/reviews', 'src')
+    const out = run('bash', { command: `cd ${wt} && git commit -m "docs: x"` }, project, project)
+    assert.equal(decision(out), 'deny')
+    assert.match(out.hookSpecificOutput.permissionDecisionReason, /src\/a\.ts/)
+  })
+
+  test('프로젝트 폴더의 커밋은 worktree 스테이징과 관계없다 → pass', () =>
+    assert.equal(
+      decision(run('bash', { command: 'git commit -m "feat: x"' }, project, project)),
+      'pass',
+    ))
 })
