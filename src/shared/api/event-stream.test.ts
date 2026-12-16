@@ -88,6 +88,25 @@ describe('postEventStream', () => {
     expect(error).toMatchObject({ status: 409, code: 'CONVERSATION_BUSY' })
   })
 
+  it('스트림이 열리면 이벤트를 넘기기 전에 onOpen을 부른다', async () => {
+    stubFetch(sseResponse(['event: status\ndata: {}\n\n']))
+    const calls: string[] = []
+
+    await postEventStream('/x', {}, (event) => calls.push(event.event), {
+      onOpen: () => calls.push('open'),
+    })
+
+    expect(calls).toEqual(['open', 'status'])
+  })
+
+  it('스트림 시작 전에 실패하면 onOpen을 부르지 않는다', async () => {
+    stubFetch(new Response('{}', { status: 422, headers: { 'Content-Type': 'application/json' } }))
+    const onOpen = vi.fn()
+
+    await expect(postEventStream('/x', {}, () => {}, { onOpen })).rejects.toBeInstanceOf(ApiError)
+    expect(onOpen).not.toHaveBeenCalled()
+  })
+
   it('본문이 없는 성공 응답은 이벤트 없이 끝난다', async () => {
     stubFetch(new Response(null, { status: 200 }))
 

@@ -6,6 +6,7 @@ import {
   conversationListQuery,
   createConversation,
   messagesQuery,
+  streamQuery,
 } from './conversation-queries'
 
 function stubFetch(status: number, body: unknown) {
@@ -100,5 +101,24 @@ describe('createConversation', () => {
       method: 'POST',
       body: undefined,
     })
+  })
+})
+
+describe('streamQuery', () => {
+  it('보내는 쪽이 쓰기 전에는 idle이고, 서버에 묻지 않는다', async () => {
+    const fetchMock = stubFetch(200, {})
+    const client = newClient()
+
+    await expect(client.fetchQuery(streamQuery('c_7'))).resolves.toEqual({ state: 'idle' })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(streamQuery('c_7').queryKey).toEqual(conversationKeys.stream('c_7'))
+  })
+
+  it('보내는 쪽이 캐시에 쓴 값을 그대로 읽는다', async () => {
+    const client = newClient()
+    const streaming = { state: 'streaming', question: 'q', status: null, step: null } as const
+    client.setQueryData(conversationKeys.stream('c_7'), streaming)
+
+    await expect(client.fetchQuery(streamQuery('c_7'))).resolves.toEqual(streaming)
   })
 })

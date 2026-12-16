@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest'
+
+import { shortTitle } from './short-title'
+
+// 긴 질문의 브라우저 탭 제목 (phase 05 리뷰 발견 사항 1 → phase 04). BE 대화 제목 규칙(첫 질문 앞 30자)과 같다.
+describe('shortTitle', () => {
+  it('30자 이하면 그대로', () => {
+    expect(shortTitle('스마트 가로등 사업 예산 얼마야?')).toBe('스마트 가로등 사업 예산 얼마야?')
+    expect(shortTitle('가'.repeat(30))).toBe('가'.repeat(30))
+  })
+
+  it('넘으면 앞 30자 뒤에 …', () => {
+    expect(shortTitle('가'.repeat(31))).toBe(`${'가'.repeat(30)}…`)
+  })
+
+  it('줄바꿈과 연속 공백은 공백 하나로, 앞뒤 공백은 지운다', () => {
+    expect(shortTitle('  첫 줄\n\n둘째   줄  ')).toBe('첫 줄 둘째 줄')
+  })
+
+  it('길이를 정할 수 있다', () => {
+    expect(shortTitle('abcdef', 3)).toBe('abc…')
+  })
+})

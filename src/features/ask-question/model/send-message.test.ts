@@ -1,0 +1,244 @@
+import { QueryClient } from '@tanstack/react-query'
+import { describe, expect, it, vi } from 'vitest'
+
+import {
+  conversationKeys,
+  type ConversationStream,
+  type MessagePage,
+} from '@/entities/conversation'
+import { ApiError } from '@/shared/api'
+
+import { sendMessage } from './send-message'
+
+// BE 계약 초안(team2-rfp-insight PR #9) 5·6번. 스트림은 테스트가 조각을 직접 흘려보낸다.
+
+type Controller = ReadableStreamDefaultController<Uint8Array>
+
+function controllableStream() {
+  let controller!: Controller
+  const body = new ReadableStream<Uint8Array>({ start: (c) => (controller = c) })
+  const encoder = new TextEncoder()
+  return {
+    response: new Response(body, { headers: { 'Content-Type': 'text/event-stream' } }),
+    send: (event: string, data: unknown) =>
+      controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)),
+    close: () => controller.close(),
+  }
+}
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+
+/** POST /conversations와 POST …/messages에 답을 정해 둔다 */
+function stubBackend({ create, message }: { create?: Response; message: Response }) {
+  const fetchMock = vi.fn(async (url: URL) => {
+    const path = new URL(url).pathname
+    if (path === '/api/conversations') return create ?? json(201, { 'conversation-id': 'c_new' })
+    return message
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+const userDto = (id: string, content: string) => ({
+  'message-id': id,
+  role: 'user',
+  type: null,
+  content,
+  citations: [],
+  options: [],
+  'created-at': '2026-12-19T10:00:00+09:00',
+})
+
+const answerDto = {
+  'message-id': 'm_a1',
+  role: 'assistant',
+  type: 'answer',
+  content: '예산은 3억 5천만 원입니다. [1]',
+  citations: [
+    { number: 1, 'doc-id': 'R023', title: '스마트 가로등 통합관제', page: 12, quote: null },
+  ],
+  options: [],
+  'created-at': '2026-12-19T10:00:05+09:00',
+}
+
+function setup() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const navigate = vi.fn()
+  const messages = (id: string) =>
+    queryClient.getQueryData<MessagePage>(conversationKeys.messages(id))?.messages ?? []
+  const stream = (id: string) =>
+    queryClient.getQueryData<ConversationStream>(conversationKeys.stream(id))
+  return { queryClient, navigate, messages, stream }
+}
+
+describe('sendMessage: 새 대화', () => {
+  it('대화를 만들고, 스트림이 열린 뒤 그 대화 화면으로 이동하고, 대화 id를 준다', async () => {
+    const { queryClient, navigate } = setup()
+    const s = controllableStream()
+    const fetchMock = stubBackend({ message: s.response })
+
+    const sending = sendMessage('예산 얼마야?', { queryClient, navigate })
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/conversations/c_new'))
+    s.send('result', answerDto)
+    s.close()
+
+    await expect(sending).resolves.toBe('c_new')
+    const paths = fetchMock.mock.calls.map(([url]) => new URL(url).pathname)
+    expect(paths).toEqual(['/api/conversations', '/api/conversations/c_new/messages'])
+    const body = (fetchMock.mock.calls[1] as unknown as [URL, RequestInit])[1].body
+    expect(JSON.parse(String(body))).toEqual({ content: '예산 얼마야?' })
+  })
+})
+
+describe('sendMessage: 스트림', () => {
+  it('질문을 먼저 붙이고, status마다 진행 문구를 바꾼다 (step은 있으면 둔다)', async () => {
+    const { queryClient, navigate, messages, stream } = setup()
+    const s = controllableStream()
+    stubBackend({ message: s.response })
+
+    const sending = sendMessage('보안 요구사항은?', {
+      conversationId: 'c_1',
+      queryClient,
+      navigate,
+    })
+    await vi.waitFor(() =>
+      expect(messages('c_1')).toMatchObject([{ role: 'user', content: '보안 요구사항은?' }]),
+    )
+    expect(stream('c_1')).toEqual({
+      state: 'streaming',
+      question: '보안 요구사항은?',
+      status: null,
+      step: null,
+    })
+
+    s.send('status', { message: '공고를 찾는 중입니다' })
+    await vi.waitFor(() =>
+      expect(stream('c_1')).toMatchObject({ status: '공고를 찾는 중입니다', step: null }),
+    )
+
+    s.send('status', { step: 'write', message: '답변을 작성하는 중입니다' })
+    await vi.waitFor(() =>
+      expect(stream('c_1')).toMatchObject({ status: '답변을 작성하는 중입니다', step: 'write' }),
+    )
+
+    s.send('result', answerDto)
+    s.close()
+    await sending
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('result가 오면 답을 붙이고 idle로 돌아가며, 목록과 메시지를 무효화한다', async () => {
+    const { queryClient, navigate, messages, stream } = setup()
+    queryClient.setQueryData(conversationKeys.list(), [])
+    const s = controllableStream()
+    stubBackend({ message: s.response })
+
+    const sending = sendMessage('예산?', { conversationId: 'c_1', queryClient, navigate })
+    s.send('result', answerDto)
+    s.close()
+    await sending
+
+    expect(messages('c_1')).toMatchObject([
+      { role: 'user', content: '예산?' },
+      { messageId: 'm_a1', role: 'assistant', type: 'answer' },
+    ])
+    expect(stream('c_1')).toEqual({ state: 'idle' })
+    expect(queryClient.getQueryState(conversationKeys.list())?.isInvalidated).toBe(true)
+    expect(queryClient.getQueryState(conversationKeys.messages('c_1'))?.isInvalidated).toBe(true)
+  })
+
+  it('accepted(FE 제안)가 오면 임시 질문을 저장된 메시지로 바꾸고, 메시지는 다시 받지 않는다', async () => {
+    const { queryClient, navigate, messages } = setup()
+    const s = controllableStream()
+    stubBackend({ message: s.response })
+
+    const sending = sendMessage('예산?', { conversationId: 'c_1', queryClient, navigate })
+    s.send('accepted', userDto('m_u1', '예산?'))
+    s.send('result', answerDto)
+    s.close()
+    await sending
+
+    expect(messages('c_1').map((m) => m.messageId)).toEqual(['m_u1', 'm_a1'])
+    expect(queryClient.getQueryState(conversationKeys.messages('c_1'))?.isInvalidated).toBe(false)
+  })
+
+  it('모르는 이벤트는 무시한다', async () => {
+    const { queryClient, navigate, stream } = setup()
+    const s = controllableStream()
+    stubBackend({ message: s.response })
+
+    const sending = sendMessage('예산?', { conversationId: 'c_1', queryClient, navigate })
+    s.send('something-new', { a: 1 })
+    s.send('result', answerDto)
+    s.close()
+
+    await expect(sending).resolves.toBe('c_1')
+    expect(stream('c_1')).toEqual({ state: 'idle' })
+  })
+})
+
+describe('sendMessage: 실패', () => {
+  it('error 이벤트(AGENT_FAILED)면 실패 상태에 BE 문구를 두고, 질문은 남긴다', async () => {
+    const { queryClient, navigate, messages, stream } = setup()
+    const s = controllableStream()
+    stubBackend({ message: s.response })
+
+    const sending = sendMessage('예산?', { conversationId: 'c_1', queryClient, navigate })
+    s.send('error', {
+      code: 'AGENT_FAILED',
+      message: '답변을 만들지 못했습니다. 다시 시도해 주세요.',
+    })
+    s.close()
+    await sending
+
+    expect(stream('c_1')).toEqual({
+      state: 'failed',
+      question: '예산?',
+      message: '답변을 만들지 못했습니다. 다시 시도해 주세요.',
+    })
+    expect(messages('c_1')).toMatchObject([{ role: 'user', content: '예산?' }])
+  })
+
+  it('result 없이 스트림이 끝나면(끊김) 고정 문구로 실패 상태', async () => {
+    const { queryClient, navigate, stream } = setup()
+    const s = controllableStream()
+    stubBackend({ message: s.response })
+
+    const sending = sendMessage('예산?', { conversationId: 'c_1', queryClient, navigate })
+    s.send('status', { message: '공고를 찾는 중입니다' })
+    s.close()
+    await sending
+
+    expect(stream('c_1')).toMatchObject({
+      state: 'failed',
+      message: '답변을 만들지 못했습니다. 다시 시도해 주세요.',
+    })
+  })
+
+  it('스트림 전에 거절되면(409) 질문을 되돌리고 ApiError를 던진다. 이동하지 않는다', async () => {
+    const { queryClient, navigate, messages, stream } = setup()
+    stubBackend({
+      message: json(409, { code: 'CONVERSATION_BUSY', message: '앞 질문에 답변하는 중입니다.' }),
+    })
+
+    const error = await sendMessage('예산?', { queryClient, navigate }).catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 409, code: 'CONVERSATION_BUSY' })
+    expect(messages('c_new')).toEqual([])
+    expect(stream('c_new')).toEqual({ state: 'idle' })
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('대화 만들기가 실패하면 메시지를 보내지 않고 던진다', async () => {
+    const { queryClient, navigate } = setup()
+    const fetchMock = stubBackend({
+      create: json(500, { code: 'INTERNAL_ERROR', message: '서버 문제' }),
+      message: json(201, {}),
+    })
+
+    await expect(sendMessage('예산?', { queryClient, navigate })).rejects.toBeInstanceOf(ApiError)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
