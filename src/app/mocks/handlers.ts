@@ -7,20 +7,27 @@ import type { CreateThreadResponse, ThreadListResponse } from '@/entities/thread
 import { addThread, findThread, listThreads } from './threads'
 
 const API = '/api'
-const MAX_QUESTION_LENGTH = 1000
 
 /**
  * 목 응답 시나리오. 브라우저 콘솔에서 localStorage.setItem('team2-mock', 'empty') 처럼 바꾸고 새로고침한다.
  * - empty: 대화 기록이 비었다
  * - error: 대화 기록·대화 조회가 500
  * - ask-error: 질문 보내기(새 대화)가 500
+ * - ask-invalid: 질문 보내기가 422. BE가 질문 상한을 넘었다고 거절하는 경우
  */
-type Scenario = 'normal' | 'empty' | 'error' | 'ask-error'
+type Scenario = 'normal' | 'empty' | 'error' | 'ask-error' | 'ask-invalid'
 
 function scenario(): Scenario {
   try {
     const value = localStorage.getItem('team2-mock')
-    if (value === 'empty' || value === 'error' || value === 'ask-error') return value
+    if (
+      value === 'empty' ||
+      value === 'error' ||
+      value === 'ask-error' ||
+      value === 'ask-invalid'
+    ) {
+      return value
+    }
   } catch {
     // 저장소를 못 쓰면 기본 시나리오
   }
@@ -47,16 +54,15 @@ export const handlers = [
 
   http.post(`${API}/threads`, async ({ request }) => {
     await delay(500)
-    if (scenario() === 'ask-error') return serverError()
+    const s = scenario()
+    if (s === 'ask-error') return serverError()
+    // 질문 상한은 BE가 정한다 (phase 05). 목은 길이를 보지 않고, 거절은 이 시나리오로 흉내 낸다.
+    if (s === 'ask-invalid') {
+      return error(422, 'INVALID_INPUT', '질문이 너무 깁니다. 줄여서 다시 보내 주세요.')
+    }
     const body = (await request.json().catch(() => null)) as { question?: unknown } | null
     const question = typeof body?.question === 'string' ? body.question.trim() : ''
-    if (!question || question.length > MAX_QUESTION_LENGTH) {
-      return error(
-        400,
-        'INVALID_QUESTION',
-        `질문은 1자 이상 ${MAX_QUESTION_LENGTH}자 이하로 입력해 주세요.`,
-      )
-    }
+    if (!question) return error(422, 'INVALID_INPUT', '질문을 입력해 주세요.')
     const thread = addThread(question)
     return HttpResponse.json<CreateThreadResponse>(
       { id: thread.id, title: thread.title },
