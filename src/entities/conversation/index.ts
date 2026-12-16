@@ -4,6 +4,7 @@ export {
   createConversation,
   messagesPath,
   messagesQuery,
+  messagesRefetchInterval,
   streamQuery,
 } from './api/conversation-queries'
 export { toMessage } from './model/map-dto'

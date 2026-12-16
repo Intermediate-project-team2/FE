@@ -5,6 +5,7 @@ import { apiClient } from '@/shared/api'
 import { toConversationSummary, toMessagePage } from '../model/map-dto'
 import type {
   ConversationListDto,
+  MessagePage,
   ConversationStream,
   CreateConversationDto,
   MessagePageDto,
@@ -34,6 +35,13 @@ export const conversationListQuery = () =>
     },
   })
 
+/** 답변 중(`is_answering`)이면 다시 받는 간격 (ms). 계약은 "잠시 뒤 다시 조회"라고만 해서 FE가 정했다 */
+const ANSWERING_REFETCH_MS = 2000
+
+/** 지난 메시지를 다시 받을지: 답변 중이면 2초마다, 아니면 받지 않는다 (계약 v2 9번, 답변 중 새로고침) */
+export const messagesRefetchInterval = (page: MessagePage | undefined) =>
+  page?.isAnswering ? ANSWERING_REFETCH_MS : false
+
 /** 대화의 최신 메시지 페이지 (계약 9번). 페이지 안은 오래된 순 */
 export const messagesQuery = (conversationId: string) =>
   queryOptions({
@@ -49,7 +57,7 @@ export const messagesQuery = (conversationId: string) =>
 /** 새 대화를 만든다 (계약 5번, 본문 없음). 질문은 메시지 API로 따로 보낸다 */
 export async function createConversation() {
   const dto = await apiClient.post<CreateConversationDto>('/conversations')
-  return dto['conversation-id']
+  return dto.conversation_id
 }
 
 const IDLE: ConversationStream = { state: 'idle' }
