@@ -3,25 +3,31 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowUp } from 'lucide-react'
 import { useNavigate } from 'react-router'
 
-import { createConversation, conversationKeys } from '@/entities/conversation'
 import { describeError } from '@/shared/api'
-import { routes } from '@/shared/config'
 import { Button } from '@/shared/ui/button'
 
 import { isSubmitKey } from '../lib/submit-key'
 import { normalizeQuestion } from '../model/normalize-question'
+import { sendMessage } from '../model/send-message'
 
 type AskQuestionFormProps = {
+  /** 후속 질문이면 그 대화. 없으면 새 대화를 만들고 스트림이 열리면 그 대화 화면으로 이동한다 */
+  conversationId?: string
+  /** 앞 질문에 답하는 중이라 보낼 수 없을 때 (대화 화면이 진행 상태로 정한다) */
+  disabled?: boolean
   /** 질문창 아래에 둘 예시 질문. 누르면 그 질문으로 바로 묻는다 */
   examples?: string[]
   placeholder?: string
 }
 
 /**
- * 질문창 (design-system 4.8). 보내면 새 대화를 만들고 그 대화 화면으로 이동한다.
+ * 질문창 (design-system 4.8). 첫 화면과 대화 화면(후속 질문)이 같이 쓴다.
  * Enter는 보내기, Shift+Enter는 줄바꿈. 한글 조합을 끝내는 Enter로는 보내지 않는다.
+ * 보내면 입력을 비우고, 스트림 전에 거절되면(409·422 등) 이유를 보이고 질문을 되살린다.
  */
 export function AskQuestionForm({
+  conversationId,
+  disabled = false,
   examples = [],
   placeholder = 'RFP 문서에 대해 질문하세요',
 }: AskQuestionFormProps) {
@@ -31,20 +37,17 @@ export function AskQuestionForm({
   const queryClient = useQueryClient()
 
   const ask = useMutation({
-    mutationFn: createConversation,
-    onSuccess: async (thread) => {
-      setValue('')
-      // 기록은 뒤에서 다시 받는다. 기다리면 그만큼 대화 화면으로 늦게 넘어간다 (리뷰 03).
-      void queryClient.invalidateQueries({ queryKey: conversationKeys.list() })
-      await navigate(routes.thread(thread.id))
-    },
+    mutationFn: (text: string) => sendMessage(text, { conversationId, queryClient, navigate }),
+    onMutate: () => setValue(''),
+    onError: (_error, text) => setValue(text),
   })
 
+  const busy = ask.isPending || disabled
   const question = normalizeQuestion(value)
-  const canSend = question !== null && !ask.isPending
+  const canSend = question !== null && !busy
 
   function send(text: string | null) {
-    if (text === null || ask.isPending) return
+    if (text === null || busy) return
     ask.mutate(text)
   }
 
@@ -76,7 +79,7 @@ export function AskQuestionForm({
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={onKeyDown}
           placeholder={placeholder}
-          aria-busy={ask.isPending}
+          aria-busy={busy}
           aria-invalid={ask.isError || undefined}
           aria-describedby={ask.isError ? errorId : undefined}
           className="block field-sizing-content max-h-48 min-h-14 w-full resize-none rounded-[1.75rem] border border-control-border bg-background py-4 ps-5 pe-15 text-body text-foreground transition-colors placeholder:text-placeholder aria-invalid:border-destructive"
@@ -108,7 +111,7 @@ export function AskQuestionForm({
               <Button
                 type="button"
                 variant="secondary"
-                aria-disabled={ask.isPending}
+                aria-disabled={busy}
                 onClick={() => send(normalizeQuestion(example))}
                 className="h-9 px-4"
               >
