@@ -112,3 +112,44 @@ export function appendMessage(
 
 /** 답하는 중인 대화. 같은 대화에 또 보내면 409이고, 9번의 is_answering이 true다 (계약 v2). 새로고침하면 풀린다 */
 export const busyConversations = new Set<string>()
+
+const PENDING_KEY = 'team2-mock-pending'
+
+/**
+ * answering 시나리오: 스트림이 끊긴 뒤 뒤에서 도는 run. 브라우저 목은 페이지 안에서 돌아 새로고침하면 메모리가 사라지므로,
+ * 답이 저장될 시각(ms)을 localStorage에 남긴다. 그래서 새로고침해도 답변 중(is_answering)이 이어진다 (리뷰 06).
+ */
+type PendingRuns = Record<string, { question: string; readyAt: number }>
+
+function loadPending(): PendingRuns {
+  try {
+    return JSON.parse(localStorage.getItem(PENDING_KEY) ?? '{}') as PendingRuns
+  } catch {
+    return {}
+  }
+}
+
+function savePending(runs: PendingRuns) {
+  try {
+    localStorage.setItem(PENDING_KEY, JSON.stringify(runs))
+  } catch {
+    // 저장소를 못 쓰면 이번 페이지 동안만 잃는다
+  }
+}
+
+export function startPendingRun(conversationId: string, question: string, durationMs: number) {
+  savePending({
+    ...loadPending(),
+    [conversationId]: { question, readyAt: Date.now() + durationMs },
+  })
+}
+
+export function findPendingRun(conversationId: string) {
+  return loadPending()[conversationId]
+}
+
+export function finishPendingRun(conversationId: string) {
+  const runs = loadPending()
+  delete runs[conversationId]
+  savePending(runs)
+}

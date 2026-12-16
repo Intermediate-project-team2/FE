@@ -10,7 +10,10 @@ import {
   busyConversations,
   createConversation,
   findMessages,
+  findPendingRun,
+  finishPendingRun,
   listConversations,
+  startPendingRun,
   unansweredQuestion,
 } from './conversations'
 
@@ -26,8 +29,8 @@ const MAX_QUESTION_LENGTH = 4000
  * - ask-error: 대화 만들기가 500
  * - busy: 메시지 보내기가 409 CONVERSATION_BUSY
  * - agent-fail: 스트림 도중 event: error (AGENT_FAILED). 질문만 남는다 (계약 9번 Case 4)
- * - answering: 스트림이 accepted 뒤 바로 끊긴다. run은 뒤에서 이어져 잠시 뒤 답이 저장된다.
- *   그동안 9번은 is_answering: true (답변 중 새로고침)
+ * - answering: 스트림이 accepted 뒤 바로 끊긴다. run은 뒤에서 이어져 잠시 뒤(진행 문구 수 × 간격) 답이 저장된다.
+ *   그동안 9번은 is_answering: true. 새로고침해도 이어진다 (답변 중 새로고침)
  */
 const SCENARIOS = ['empty', 'error', 'ask-error', 'busy', 'agent-fail', 'answering']
 type Scenario = 'normal' | (typeof SCENARIOS)[number]
@@ -64,7 +67,7 @@ const notFound = () => error(404, 'NOT_FOUND', '대화를 찾을 수 없습니�
 /** `data`는 한 줄 JSON (계약 v2 형식 표) */
 const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
 
-/** run: 진행 문구를 보내고 답을 저장한다. 연결이 끊겨도(answering) 끝까지 돌고 잠금을 푼다 (계약 v2) */
+/** run: 진행 문구를 보내고 답을 저장한다. 끝나면(실패해도) 잠금을 푼다 */
 async function runAgent(
   conversationId: string,
   question: string,
@@ -92,6 +95,22 @@ async function runAgent(
   }
 }
 
+/**
+ * answering 시나리오의 run이 끝날 때가 됐으면 답을 저장한다. 아직 도는 중이면 true.
+ * 목은 뒤에서 돌 수 없어서(새로고침하면 사라짐) 조회할 때 시각을 보고 끝낸다.
+ */
+function settlePendingRun(conversationId: string) {
+  const run = findPendingRun(conversationId)
+  if (!run) return false
+  if (Date.now() < run.readyAt) return true
+  appendMessage(conversationId, { role: 'assistant', ...answerFor(run.question) })
+  finishPendingRun(conversationId)
+  return false
+}
+
+const isAnswering = (conversationId: string) =>
+  settlePendingRun(conversationId) || busyConversations.has(conversationId)
+
 /** 계약 v2 6번: accepted 한 번 → status 여러 번 → result 또는 error 한 번 */
 function answerStream(
   conversationId: string,
@@ -102,20 +121,18 @@ function answerStream(
   const encoder = new TextEncoder()
   return new ReadableStream<Uint8Array>({
     async start(controller) {
-      let open = true
-      const send = (event: string, data: unknown) => {
-        if (open) controller.enqueue(encoder.encode(sse(event, data)))
-      }
+      const send = (event: string, data: unknown) =>
+        controller.enqueue(encoder.encode(sse(event, data)))
       send('accepted', userMessage)
       if (s === 'answering') {
-        // 연결이 끊긴 것처럼 닫는다. run은 뒤에서 이어진다.
-        open = false
+        // 연결이 끊긴 것처럼 닫는다. run은 뒤에서 이어진다 (새로고침해도 이어지게 저장소에 남긴다).
+        // 잠금도 저장소의 run이 대신한다(isAnswering).
+        startPendingRun(conversationId, question, stepDelay() * (STATUS_STEPS.length + 1))
+        busyConversations.delete(conversationId)
         controller.close()
-        void runAgent(conversationId, question, s, send)
         return
       }
       await runAgent(conversationId, question, s, send)
-      open = false
       controller.close()
     },
   })
@@ -144,6 +161,7 @@ export const handlers = [
     await delay(300)
     if (scenario() === 'error') return serverError()
     const conversationId = String(params.conversationId)
+    const answering = isAnswering(conversationId)
     const messages = findMessages(conversationId)
     if (!messages) return notFound()
 
@@ -158,7 +176,7 @@ export const handlers = [
     return HttpResponse.json({
       messages: messages.slice(start, end),
       has_more: start > 0,
-      is_answering: busyConversations.has(conversationId),
+      is_answering: answering,
     })
   }),
 
@@ -167,7 +185,7 @@ export const handlers = [
     const conversationId = String(params.conversationId)
     const s = scenario()
     if (!findMessages(conversationId)) return notFound()
-    if (s === 'busy' || busyConversations.has(conversationId)) {
+    if (s === 'busy' || isAnswering(conversationId)) {
       return error(
         409,
         'CONVERSATION_BUSY',
