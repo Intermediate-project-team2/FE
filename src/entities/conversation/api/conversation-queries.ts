@@ -10,7 +10,7 @@ import type {
   MessagePageDto,
 } from '../model/types'
 
-/** 지난 메시지를 한 번에 받는 개수 (계약 9번 limit 기본값과 같다). 이전 페이지는 phase 05 */
+/** 지난 메시지를 한 번에 받는 개수 (계약 9번 limit 기본값과 같다). 이전 페이지는 phase 06 */
 const MESSAGE_PAGE_SIZE = 20
 
 const path = (conversationId: string) => `/conversations/${encodeURIComponent(conversationId)}`

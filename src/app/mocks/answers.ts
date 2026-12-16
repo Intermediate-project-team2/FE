@@ -1,5 +1,5 @@
 // 목 답변. BE 계약 초안(docs/API.md 6번)의 예시를 질문 낱말로 골라 돌려준다.
-// phase 05(답변 렌더링)의 견본도 된다: 목록·표·인용·clarification·abstain이 다 있다.
+// phase 06(답변 렌더링)의 견본도 된다: 목록·표·인용·clarification·abstain이 다 있다.
 import type { MessageDto } from '@/entities/conversation'
 
 type Answer = Omit<MessageDto, 'message-id' | 'created-at' | 'role'>

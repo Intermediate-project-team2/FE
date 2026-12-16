@@ -20,7 +20,7 @@ import { QuestionHeading } from './QuestionHeading'
 
 /**
  * 대화 화면 (phase 04). 메시지를 오래된 순으로 보이고, 보내는 중이면 진행 문구를, 실패면 다시 묻기를 둔다.
- * 답변은 글자 그대로 보인다. Markdown·출처·선택지 버튼은 phase 05.
+ * 답변은 글자 그대로 보인다. Markdown·출처·선택지 버튼은 phase 06.
  */
 export function ConversationPage() {
   const { conversationId = '' } = useParams()
@@ -149,7 +149,7 @@ function MessageBlock({
   }
   return (
     <div className="space-y-3">
-      {/* phase 04는 글자 그대로. Markdown 렌더링은 phase 05 */}
+      {/* phase 04는 글자 그대로. Markdown 렌더링은 phase 06 */}
       <p className="text-body-lg whitespace-pre-wrap">{message.content}</p>
       {message.options.length > 0 && (
         <ul className="list-disc space-y-1 ps-6 text-body text-muted-foreground">
