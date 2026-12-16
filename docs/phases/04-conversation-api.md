@@ -1,6 +1,6 @@
 # Phase 04: BE API 계약에 맞춘 대화 흐름 (chat UI 2/3)
 
-- 상태: 진행 중
+- 상태: 완료
 - 선행 phase: [03 앱 틀과 첫 화면](03-app-shell.md) (완료), [05 질문 길이 제한 없애기](05-question-length.md) (PR #12). 05가 같은 파일을 고치므로 05를 머지한 `main`에서 시작한다
 - 관련 이슈: #10
 - 브랜치: `feat/10-conversation-api`
@@ -16,7 +16,7 @@ phase 03에서 FE가 가정한 대화 API를 **BE API 계약 초안**에 맞춰 
 - 같은 대화에 후속 질문을 할 수 있다.
 - 실패하면 다시 물을 수 있다.
 
-답변은 이 phase에서 글자 그대로 보인다. Markdown·출처 카드·선택지 버튼은 phase 05에서 한다.
+답변은 이 phase에서 글자 그대로 보인다. Markdown·출처 카드·선택지 버튼은 phase 06에서 한다.
 
 ## 배경
 
@@ -30,7 +30,7 @@ phase 03에서 FE가 가정한 대화 API를 **BE API 계약 초안**에 맞춰 
   - 답변 종류가 `answer`·`clarification`·`abstain` 셋이다. 출처는 `citations`, 본문은 표가 들어간 Markdown이다. 관련 질문은 없다.
 - 사용자 결정 (2026-12-16)
   - 계약 맞추기·대화 흐름(04)과 답변 렌더링(05)으로 나눈다.
-  - Markdown은 phase 05에서 react-markdown + remark-gfm으로 렌더링한다.
+  - Markdown은 phase 06에서 react-markdown + remark-gfm으로 렌더링한다.
   - API는 계속 목이다.
 - FE 리뷰 (def-uk, PR #9 리뷰와 줄 코멘트, 2026-12-16). 정한 것과 BE에 제안해 둔 것:
   - **M2 범위**: 1~7, 10~11번이 M2이고, 8번(대화 목록)·9번(지난 메시지)은 M3다. 8·9번이 생기기 전까지는 FE가 따로 처리한다 (위험 6).
@@ -61,7 +61,7 @@ phase 03에서 FE가 가정한 대화 API를 **BE API 계약 초안**에 맞춰 
    - 계약의 응답 타입(Dto)을 두고, API 경계에서 camelCase 화면용 타입으로 바꾼다(`toConversation`, `toMessage`).
    - Dto 키는 계약 초안대로 kebab-case로 시작한다. FE가 제안한 snake_case로 정해지면 Dto·변환·목만 바꾼다.
    - 화면 코드는 `message.messageId`처럼 쓴다.
-   - 쿼리: 대화 목록, 메시지 최신 페이지(`limit=20`). 이전 페이지(`before`)는 phase 05.
+   - 쿼리: 대화 목록, 메시지 최신 페이지(`limit=20`). 이전 페이지(`before`)는 phase 06.
    - `createConversation()`: 본문 없이 만들고 `conversationId`를 준다.
 2. **SSE 읽기** (`shared/api`)
    - `postEventStream(path, body, onEvent)`: `fetch`로 POST하고, 응답 본문을 읽으며 SSE 이벤트(`event`, `data`)를 하나씩 넘긴다.
@@ -108,10 +108,10 @@ phase 03에서 FE가 가정한 대화 API를 **BE API 계약 초안**에 맞춰 
 - `architecture.md` 3장: 계약 링크, 경계 변환, SSE, 목 시나리오. "BE와 합의할 것"을 계약 체크리스트 기준으로 갱신한다.
 - `design-system.md` 4.8: 진행 문구·실패·후속 질문창 규칙.
 
-### 하지 않는 것 (phase 05 이후)
+### 하지 않는 것 (phase 06 이후)
 
-- Markdown 렌더링(react-markdown + remark-gfm), 인용 번호 알약, 출처 카드: phase 05.
-- clarification 선택지 버튼, abstain 표시, 이전 메시지 더 보기: phase 05. 이 phase에서는 본문 글자만 보이고, 선택지는 후속 질문창에 직접 써서 답한다.
+- Markdown 렌더링(react-markdown + remark-gfm), 인용 번호 알약, 출처 카드: phase 06.
+- clarification 선택지 버튼, abstain 표시, 이전 메시지 더 보기: phase 06. 이 phase에서는 본문 글자만 보이고, 선택지는 후속 질문창에 직접 써서 답한다.
 - PDF 뷰어(`/documents/:docId/raw`), 공고 metadata·summary: 뒤 phase.
 - 로그인·로그아웃(`/auth/*`): 뒤 phase. 목은 로그인한 것으로 본다. 실제 BE에서 401이면 `describeError`의 "로그인이 필요합니다"가 보인다.
 - 스트림 중지 버튼: 계약에 중지 API가 없다.
@@ -194,7 +194,7 @@ type MessageDto = {
 
 ### 새 의존성
 
-없음. react-markdown·remark-gfm은 phase 05에서 확인하고 더한다.
+없음. react-markdown·remark-gfm은 phase 06에서 확인하고 더한다.
 
 ## 테스트 계획
 
@@ -233,17 +233,17 @@ TDD 대상마다 테스트를 먼저 쓰고 RED 커밋한다. BE 응답은 `vi.s
 
 ## 완료 기준
 
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
-- [ ] 목 API로 다음이 된다: 첫 화면 질문 → `/conversations/:id` 이동 → 질문이 바로 보임 → 진행 문구가 바뀜 → 답 본문이 보임 → 사이드바 맨 위에 그 대화가 생김.
-- [ ] 후속 질문이 같은 대화에 붙고, 진행 중에는 보낼 수 없다.
-- [ ] `agent-fail`에서 실패 문구와 "다시 묻기"가 보이고, 다시 묻기로 답을 받는다. `busy`(409)와 `ask-invalid`(422)에서 "질문을 보내지 못했습니다. {BE message}"가 보이고 질문은 남는다.
-- [ ] `proposal` 시나리오(`accepted`·`step`)와 기본 시나리오(초안 그대로)가 같은 화면 결과를 낸다.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
+- [x] 목 API로 다음이 된다: 첫 화면 질문 → `/conversations/:id` 이동 → 질문이 바로 보임 → 진행 문구가 바뀜 → 답 본문이 보임 → 사이드바 맨 위에 그 대화가 생김.
+- [x] 후속 질문이 같은 대화에 붙고, 진행 중에는 보낼 수 없다.
+- [x] `agent-fail`에서 실패 문구와 "다시 묻기"가 보이고, 다시 묻기로 답을 받는다. `busy`(409)와 `ask-invalid`(422)에서 "질문을 보내지 못했습니다. {BE message}"가 보이고 질문은 남는다.
+- [x] `proposal` 시나리오(`accepted`·`step`)와 기본 시나리오(초안 그대로)가 같은 화면 결과를 낸다.
 - [ ] 긴 질문(2000자, 공백 없는 긴 URL 포함): 대화 화면 h1이 3줄로 잘리고 펼칠 수 있으며, 가로로 넘치지 않고, 탭 제목은 30자로 줄어든다.
-- [ ] 화면 코드(`pages`·`widgets`·`features`의 `.tsx`)에 kebab-case 키 접근(`['message-id']`)이 없다. 변환은 `entities/conversation` 한 곳이다.
-- [ ] `fetch`는 `shared/api` 밖에서 쓰지 않는다 (가드레일 통과).
-- [ ] 진행 문구가 `role="status"`로 읽히고, 페이지 `h1`은 하나다.
-- [ ] `docs/architecture.md`에 계약 링크, 경계 변환, SSE, 목 시나리오, 갱신한 "BE와 합의할 것"이 있다.
-- [ ] 새 의존성이 없다.
+- [x] 화면 코드(`pages`·`widgets`·`features`의 `.tsx`)에 kebab-case 키 접근(`['message-id']`)이 없다. 변환은 `entities/conversation` 한 곳이다.
+- [x] `fetch`는 `shared/api` 밖에서 쓰지 않는다 (가드레일 통과).
+- [x] 진행 문구가 `role="status"`로 읽히고, 페이지 `h1`은 하나다.
+- [x] `docs/architecture.md`에 계약 링크, 경계 변환, SSE, 목 시나리오, 갱신한 "BE와 합의할 것"이 있다.
+- [x] 새 의존성이 없다.
 
 ## 위험과 열린 질문
 
@@ -262,4 +262,6 @@ TDD 대상마다 테스트를 먼저 쓰고 RED 커밋한다. BE 응답은 `vi.s
 - 2026-12-16: 구현 중 변경. 첫 질문은 대화를 만든 직후가 아니라 메시지 스트림이 열린 뒤 이동한다(`postEventStream`의 `onOpen`). 스트림 전 `409`·`422`를 첫 화면 질문창에 보이고 질문을 남기려고. 대화 화면은 `streamQuery`로 진행 상태를 읽는다.
 - 2026-12-16: 구현. 계획 밖 변경:
   - `shared/api/client.ts`에 테스트가 없어 TDD 가드가 수정을 막았다. 지금 동작을 고정하는 `client.test.ts`를 먼저 두고, 주소·본문 읽기를 `apiUrl`·`readBody`로 꺼냈다(`refactor`).
-  - clarification 선택지는 phase 05에서 버튼으로 만들 때까지 답변 아래 글자 목록으로 보인다(선택지를 모르면 답할 수 없어서).
+  - clarification 선택지는 phase 06에서 버튼으로 만들 때까지 답변 아래 글자 목록으로 보인다(선택지를 모르면 답할 수 없어서).
+- 2026-12-16: 답변 렌더링 phase 번호를 05에서 06으로 고침. 05는 이미 "질문 길이 제한 없애기"가 썼다(이 문서를 처음 쓸 때 놓침).
+- 2026-12-16: 리뷰 통과(수정 후). 대화를 오갈 때 보내는 상태가 따라오던 문제를 고침. 긴 질문의 화면 모양은 브라우저로 보지 못해 완료 기준의 긴 질문 항목은 체크하지 않았다 (리뷰 3절).
