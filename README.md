@@ -43,5 +43,5 @@ phase 문서(docs/phases) → 승인 → 커밋 → 실패하는 테스트(RED �
 shadcn/ui 컴포넌트는 CLI로 레포에 복사해서 쓴다. 추가한 뒤 디자인 시스템 4장에 맞게 고친다.
 
 ```bash
-pnpm dlx shadcn@latest add dialog
+pnpm exec shadcn add dialog
 ```
