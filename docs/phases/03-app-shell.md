@@ -1,11 +1,11 @@
 # Phase 03: 앱 틀과 첫 화면 (chat UI 1/2)
 
-- 상태: 승인됨
+- 상태: 진행 중
 - 선행 phase: [02 디자인 시스템](02-design-system.md) (완료)
 - 관련 이슈: #8
 - 브랜치: `feat/8-app-shell`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `d583f15`
+- 구현 커밋: `06946ee`
 - 리뷰 문서: [03-app-shell-review.md](../reviews/03-app-shell-review.md)
 
 ## 목표
@@ -171,14 +171,14 @@ TDD 대상(`src/`의 `.ts`)마다 테스트를 먼저 쓰고 RED 커밋한다. B
 
 ## 작업 단계
 
-- [ ] 1. `entities/thread`: 타입, 쿼리 키, 쿼리 (테스트 먼저)
-- [ ] 2. 목 API: 핸들러 3개, `localStorage` 저장소, 시나리오
-- [ ] 3. `features/ask-question`: `normalizeQuestion`, 보내기 키 판단 (테스트 먼저), 질문창 UI, 새 대화 mutation
-- [ ] 4. shadcn `sheet`·`skeleton`을 받아 디자인 시스템에 맞게 고침 (`cn` import, 모서리, 그림자, 포커스)
-- [ ] 5. `widgets/app-sidebar`: 데스크톱 사이드바, 모바일 막대·서랍. `widgets/header` 삭제
-- [ ] 6. `RootLayout` 앱 틀, 라우트, `pages/home`(견본 삭제), `pages/thread`(자리)
-- [ ] 7. 문서: `architecture.md` 3장, `design-system.md` 4.8
-- [ ] 8. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process` 통과
+- [x] 1. `entities/thread`: 타입, 쿼리 키, 쿼리 (테스트 먼저)
+- [x] 2. 목 API: 핸들러 3개, `localStorage` 저장소, 시나리오
+- [x] 3. `features/ask-question`: `normalizeQuestion`, 보내기 키 판단 (테스트 먼저), 질문창 UI, 새 대화 mutation
+- [x] 4. shadcn `sheet`·`skeleton`을 받아 디자인 시스템에 맞게 고침 (`cn` import, 모서리, 그림자, 포커스)
+- [x] 5. `widgets/app-sidebar`: 데스크톱 사이드바, 모바일 막대·서랍. `widgets/header` 삭제
+- [x] 6. `RootLayout` 앱 틀, 라우트, `pages/home`(견본 삭제), `pages/thread`(자리)
+- [x] 7. 문서: `architecture.md` 3장, `design-system.md` 4.8
+- [x] 8. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process` 통과
 
 ## 완료 기준
 
@@ -203,3 +203,4 @@ TDD 대상(`src/`의 `.ts`)마다 테스트를 먼저 쓰고 RED 커밋한다. B
 ## 변경 기록
 
 - 2026-12-16: 작성. 처음에는 chat UI 전체를 한 phase로 썼다가 사용자 요청으로 앱 틀·첫 화면(03)과 답변 화면(04)으로 나눴다.
+- 2026-12-16: 구현. 계획에 없던 앱 흐름 통합 테스트(`src/app/app-flow.test.tsx`, 실제 라우터 + MSW node)를 더했다. 이 환경에서 브라우저로 화면을 볼 수 없어서, 완료 기준의 흐름·시나리오를 자동으로 확인하려고.
