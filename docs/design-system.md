@@ -280,7 +280,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - **대화 화면** ([phase 04](phases/04-conversation-api.md))
   - 질문은 제목이다. 첫 질문은 `h1`, 다음부터 `h2`, 모두 `text-h1 font-semibold`.
   - 질문이 120자를 넘거나 줄바꿈이 있으면 3줄(`line-clamp-3`)까지 보이고, "질문 전체 보기" 링크 버튼(`aria-expanded`)으로 펼친다.
-  - 답변은 phase 04에서 `text-body-lg` 글자 그대로(`whitespace-pre-wrap`)다. Markdown은 phase 05.
+  - 답변은 phase 04에서 `text-body-lg` 글자 그대로(`whitespace-pre-wrap`)다. Markdown은 phase 06.
   - 진행 문구: 틸 점(8px) + `text-brand` 문구, `role="status"`. 첫 문구가 오기 전에는 "질문을 보내는 중입니다".
   - 실패·답 없는 질문: `bg-muted` 상자(`rounded-lg p-4`, `role="alert"`)에 문구와 `outline` `sm` "다시 묻기".
   - 후속 질문창: 본문 아래에 붙고(`sticky bottom-0`, `bg-background`), 위로 겹치는 내용과는 `shadow-float`로 나눈다. 답하는 중에는 보내기가 `aria-disabled`다.
