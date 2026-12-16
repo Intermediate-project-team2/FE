@@ -203,6 +203,11 @@ describe('settings.json', () => {
     )
   })
 
+  // 회의록 게이트는 없앴다. phase 문서 전 회의 결정 확인은 글 규칙이다 (docs/phases/01-remove-meeting-gate.md)
+  test('회의록 게이트 훅(confluence-gate)이 등록돼 있지 않다', () => {
+    assert.doesNotMatch(JSON.stringify(settings.hooks), /confluence-gate/)
+  })
+
   // 훅 파일만 지우고 설정을 남기면 그 훅이 걸리는 모든 도구 호출이 실패한다 (docs/phases/01-remove-meeting-gate.md)
   test('훅 명령이 가리키는 .claude/hooks/*.mjs 파일이 모두 있다', () => {
     const scripts = Object.values(settings.hooks)
