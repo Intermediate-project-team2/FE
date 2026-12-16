@@ -43,8 +43,19 @@ const commonDirOf = (dir) =>
   real(git(['rev-parse', '--path-format=absolute', '--git-common-dir'], dir) || '\0')
 const projectCommonDir = commonDirOf(root)
 
+/** 아직 없는 경로(새 파일, `mkdir x && cd x`)면 있는 폴더까지 올라간다 */
+function existingDir(path) {
+  let dir = path
+  while (!existsSync(dir)) {
+    if (dirname(dir) === dir) return null
+    dir = dirname(dir)
+  }
+  return dir
+}
+
 /** dir이 이 레포의 worktree(프로젝트 폴더 포함) 안이면 그 worktree의 최상위 폴더, 아니면 null */
-function worktreeOf(dir) {
+function worktreeOf(path) {
+  const dir = path && existingDir(path)
   if (!dir || commonDirOf(dir) !== projectCommonDir) return null
   return real(git(['rev-parse', '--show-toplevel'], dir)) || null
 }
@@ -54,11 +65,8 @@ const projectTop = worktreeOf(root)
 function locate(filePath) {
   if (!filePath) return null
   const abs = resolve(startDir, filePath)
-  let dir = dirname(abs) // 새 파일·새 폴더일 수 있으니 있는 폴더까지 올라간다
-  while (!existsSync(dir)) {
-    if (dirname(dir) === dir) return null
-    dir = dirname(dir)
-  }
+  const dir = existingDir(dirname(abs))
+  if (!dir) return null
   const top = worktreeOf(dir)
   if (!top) return null
   const rel = relative(top, join(real(dir), relative(dir, abs)))
@@ -266,10 +274,11 @@ function checkWorktreeAsk({ top, rel }) {
 function checkEdit(filePath) {
   const loc = locate(filePath)
   if (!loc) return
+  const inSrc = loc.rel.startsWith('src/')
+  // deny가 ask보다 먼저다: 확인(ask)으로 끝나면 승인 뒤 TDD 가드를 보지 않게 된다.
+  if (inSrc) checkTdd(loc)
   checkWorktreeAsk(loc)
-  if (!loc.rel.startsWith('src/')) return
-  // deny가 ask보다 먼저다: phase 확인이 ask로 끝나면 승인 뒤 TDD 가드를 보지 않게 된다.
-  checkTdd(loc)
+  if (!inSrc) return
   if (activePhases(loc.top).length === 0) {
     decide(
       'ask',

@@ -383,3 +383,24 @@ describe('worktree: 스테이징', () => {
       'pass',
     ))
 })
+
+// 리뷰 07에서 더한 사례: 위치를 못 읽거나 아직 없는 폴더일 때 판정이 느슨해지지 않는다
+describe('worktree: 판정이 느슨해지지 않는 경우', () => {
+  const { project } = makeWorktree({ projectBranch: 'main', worktreeBranch: 'feat/2-y' })
+  const bash = (command) => decision(run('bash', { command }, project, project))
+
+  for (const command of [
+    'mkdir -p sub/new && cd sub/new && git commit -m "x"',
+    'cd $HOME_REPO && git commit -m "x"',
+    'cd "a b" && git commit -m "x"',
+    'cd && git commit -m "x"',
+  ]) {
+    test(`프로젝트 폴더(main)에서 ${command} → deny`, () => assert.equal(bash(command), 'deny'))
+  }
+
+  test('settings.json 규칙의 점은 아무 글자가 아니다 (eslintXconfig.js → pass)', () => {
+    const { wt } = makeWorktree({ projectBranch: 'main', worktreeBranch: 'feat/3-z' })
+    const out = run('edit', { file_path: join(wt, 'eslintXconfig.js') }, project, project)
+    assert.equal(decision(out), 'pass')
+  })
+})
