@@ -257,27 +257,46 @@ describe('시나리오', () => {
     expect(screen.queryByRole('button', { name: '다시 묻기' })).not.toBeInTheDocument()
   })
 
-  it('answering: 스트림이 끊겨도 답변 중이면 표시하고 질문창을 막았다가, 답이 저장되면 보여 준다', async () => {
+  it('answering: 스트림이 끊겨도 답변 중이면 표시하고 질문창을 막는다. 새로고침해도 이어지고, 답이 저장되면 보여 준다', async () => {
     localStorage.setItem('team2-mock', 'answering')
-    // run(진행 문구 5개 × 300ms)이 메시지 조회(300ms)보다 길어야 답변 중을 본다
+    // run(진행 문구 5개 + 1 × 300ms = 1.8초)이 메시지 조회(300ms)보다 길어야 답변 중을 본다
     localStorage.setItem('team2-mock-delay', '300')
     const user = userEvent.setup()
     await renderApp()
 
     await user.type(await screen.findByLabelText('질문'), '스마트 가로등 사업 예산 얼마야?{Enter}')
+    expect(await within(screen.getByRole('main')).findByRole('status')).toHaveTextContent(
+      '답변을 만드는 중입니다',
+    )
 
-    const main = screen.getByRole('main')
-    expect(await within(main).findByRole('status')).toHaveTextContent('답변을 만드는 중입니다')
+    // 새로고침: 앱을 다시 띄운다. 주소와 목 저장소는 그대로다
+    cleanup()
+    await renderApp()
+
+    // 처음에는 "대화를 불러오는 중" status가 먼저 보인다
+    const main = await screen.findByRole('main')
+    expect(await within(main).findByText('답변을 만드는 중입니다')).toHaveAttribute(
+      'role',
+      'status',
+    )
+    // 질문을 써도 보낼 수 없다 (빈 입력이면 원래 막혀 있으므로 글자를 넣고 본다)
+    await user.type(screen.getByLabelText('질문'), '유지보수 조건은?')
     expect(screen.getByRole('button', { name: '질문 보내기' })).toHaveAttribute(
       'aria-disabled',
       'true',
     )
+    expect(screen.queryByRole('button', { name: '다시 묻기' })).not.toBeInTheDocument()
 
     expect(
       await screen.findByText('예산은 3억 5천만 원입니다. [1]', undefined, { timeout: 8000 }),
     ).toBeInTheDocument()
     expect(within(main).queryByRole('status')).not.toBeInTheDocument()
     expect(within(main).queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '질문 보내기' })).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    expect(userBubbles()).toHaveLength(1)
   }, 15000)
 
   it('busy: 앞 질문에 답하는 중이면(409) BE 문구를 보이고 질문을 남긴다', async () => {
