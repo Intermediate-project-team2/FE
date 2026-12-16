@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, describe, test } from 'node:test'
@@ -201,6 +201,18 @@ describe('settings.json', () => {
     assert.ok(
       commands('PostToolUse').some((c) => /^Edit\|Write\|MultiEdit .*guard\.mjs" lint$/.test(c)),
     )
+  })
+
+  // 훅 파일만 지우고 설정을 남기면 그 훅이 걸리는 모든 도구 호출이 실패한다 (docs/phases/01-remove-meeting-gate.md)
+  test('훅 명령이 가리키는 .claude/hooks/*.mjs 파일이 모두 있다', () => {
+    const scripts = Object.values(settings.hooks)
+      .flat()
+      .flatMap((h) => h.hooks.map((x) => x.command))
+      .flatMap((command) =>
+        [...command.matchAll(/\.claude\/hooks\/[\w.-]+\.mjs/g)].map((m) => m[0]),
+      )
+    assert.ok(scripts.length > 0)
+    for (const script of scripts) assert.ok(existsSync(join(repo, script)), `${script}가 없습니다`)
   })
 })
 
