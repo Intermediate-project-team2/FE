@@ -32,10 +32,10 @@ describe('apiClient', () => {
   })
 
   it('쿠키를 보내고, 본문이 있으면 JSON으로 보낸다', async () => {
-    const fetchMock = stubFetch(201, { 'conversation-id': 'c_1' })
+    const fetchMock = stubFetch(201, { conversation_id: 'c_1' })
 
     await expect(apiClient.post('/conversations', { a: 1 })).resolves.toEqual({
-      'conversation-id': 'c_1',
+      conversation_id: 'c_1',
     })
     const init = (fetchMock.mock.calls[0] as unknown as [URL, RequestInit])[1]
     expect(init).toMatchObject({ method: 'POST', credentials: 'include', body: '{"a":1}' })
