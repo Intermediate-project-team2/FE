@@ -1,13 +1,20 @@
 export {
-  createConversation,
   conversationKeys,
   conversationListQuery,
-  conversationQuery,
+  createConversation,
+  messagesPath,
+  messagesQuery,
 } from './api/conversation-queries'
+export { toMessage } from './model/map-dto'
 export type {
-  CreateConversationResponse,
-  Conversation,
-  ConversationListResponse,
+  Citation,
+  ConversationStream,
   ConversationSummary,
+  ErrorEventDto,
+  Message,
+  MessageDto,
+  MessagePage,
+  MessageType,
+  StatusEventDto,
 } from './model/types'
 export { ConversationNavLink } from './ui/ConversationNavLink'

@@ -18,7 +18,7 @@ type ConversationNavLinkProps = {
 export function ConversationNavLink({ conversation, onNavigate }: ConversationNavLinkProps) {
   return (
     <NavLink
-      to={routes.thread(conversation.id)}
+      to={routes.thread(conversation.conversationId)}
       onClick={onNavigate}
       title={conversation.title}
       className={({ isActive }) =>

@@ -37,14 +37,14 @@ export function ConversationHistory({ onNavigate }: { onNavigate?: () => void })
     )
   }
 
-  if (conversations.data.threads.length === 0) {
+  if (conversations.data.length === 0) {
     return <p className="px-3 text-caption text-muted-foreground">아직 질문이 없습니다</p>
   }
 
   return (
     <ul className="space-y-0.5">
-      {conversations.data.threads.map((conversation) => (
-        <li key={conversation.id}>
+      {conversations.data.map((conversation) => (
+        <li key={conversation.conversationId}>
           <ConversationNavLink conversation={conversation} onNavigate={onNavigate} />
         </li>
       ))}
