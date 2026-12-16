@@ -277,6 +277,15 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - **첫 화면**: 제목(`text-h1`, 데스크톱 `text-display`)과 질문창을 세로 가운데보다 조금 위(`pb-[10vh]`)에 둔다.
 - 사이드바의 "최근"은 제목 태그가 아니라 `nav`의 이름표(`aria-labelledby`)다. DOM에서 사이드바가 페이지 `h1`보다 앞에 있어서 제목 순서가 꼬이지 않게 했다.
 
+- **대화 화면** ([phase 04](phases/04-conversation-api.md))
+  - 질문은 제목이다. 첫 질문은 `h1`, 다음부터 `h2`, 모두 `text-h1 font-semibold`.
+  - 질문이 120자를 넘거나 줄바꿈이 있으면 3줄(`line-clamp-3`)까지 보이고, "질문 전체 보기" 링크 버튼(`aria-expanded`)으로 펼친다.
+  - 답변은 phase 04에서 `text-body-lg` 글자 그대로(`whitespace-pre-wrap`)다. Markdown은 phase 05.
+  - 진행 문구: 틸 점(8px) + `text-brand` 문구, `role="status"`. 첫 문구가 오기 전에는 "질문을 보내는 중입니다".
+  - 실패·답 없는 질문: `bg-muted` 상자(`rounded-lg p-4`, `role="alert"`)에 문구와 `outline` `sm` "다시 묻기".
+  - 후속 질문창: 본문 아래에 붙고(`sticky bottom-0`, `bg-background`), 위로 겹치는 내용과는 `shadow-float`로 나눈다. 답하는 중에는 보내기가 `aria-disabled`다.
+  - 브라우저 탭 제목은 첫 질문의 앞 30자 + "…" (`shortTitle`).
+
 ## 5. 모션
 
 - 원본에는 모션 값이 없다. 기본 전환은 200ms `ease-out`(`--default-transition-duration`)이고 색 변화에 쓴다.
@@ -310,3 +319,4 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - 2026-12-16: diegesis-labs/FE의 구조를 가져와 프로젝트를 세팅했다. 토큰 구조와 규칙은 가져오고 값은 중립 값으로 비웠다.
 - 2026-12-16: [phase 02](phases/02-design-system.md). OpenAI DESIGN.md(getdesign.md)를 기준으로 토큰과 버튼·입력창·카드를 정했다. 포인트 색은 틸, AI가 만든 것에만 쓴다. 대비 때문에 보조 글자·placeholder·컨트롤 테두리를 원본보다 진하게 했다.
 - 2026-12-16: [phase 03](phases/03-app-shell.md). chat UI(Perplexity형) 앱 틀과 질문창 규칙(4.8).
+- 2026-12-16: [phase 04](phases/04-conversation-api.md). 대화 화면의 질문 제목(긴 질문 3줄 + 펼치기), 진행 문구, 실패·다시 묻기, 후속 질문창 규칙(4.8).
