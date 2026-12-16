@@ -68,9 +68,10 @@ phase 03에서 FE가 가정한 대화 API를 **BE API 계약 초안**에 맞춰 
    - 스트림이 시작되기 전 HTTP 오류(401·404·409·422·500)는 `ApiError`로 던진다.
    - `EventSource`는 GET만 되어서 쓸 수 없다.
    - SSE 조각 나누기(`parseSseChunk`)는 순수 함수로 따로 둔다.
+   - 응답이 성공해 스트림이 열리면 이벤트를 읽기 전에 `onOpen`을 부른다 (첫 질문의 화면 이동에 쓴다).
    - `apiClient`와 같은 기본 주소·쿠키·헤더 규칙을 쓴다. `fetch`는 `shared/api` 안에서만 쓰는 가드레일을 지킨다.
 3. **질문 보내기** (`features/ask-question`의 `sendMessage`)
-   1. 대화가 없으면(첫 화면) `POST /conversations`로 만들고 대화 화면으로 이동한다.
+   1. 대화가 없으면(첫 화면) `POST /conversations`로 만든다. 대화 화면으로는 메시지 스트림이 열린 뒤(`onOpen`) 이동한다. 메시지 보내기가 스트림 전에 거절되면(`409`·`422`) 첫 화면 질문창에 이유를 보이고 질문을 남겨야 하기 때문이다.
    2. 사용자 메시지를 메시지 캐시에 먼저 붙인다(임시 id). 질문이 바로 보이게 하려고.
    3. `POST /conversations/:id/messages`를 SSE로 보내고, 진행 상태를 쿼리 캐시(`conversationKeys.stream(id)`)에 쓴다: 진행 문구, 실패 문구.
       - `accepted` 이벤트(FE 제안)가 오면 임시 사용자 메시지를 저장된 메시지로 바꾼다.
@@ -78,6 +79,8 @@ phase 03에서 FE가 가정한 대화 API를 **BE API 계약 초안**에 맞춰 
       - 모르는 이벤트는 무시한다.
    4. `result`가 오면 그 메시지를 캐시에 붙이고, 메시지와 대화 목록을 무효화한다. 다시 받으면 임시 id가 저장된 id로 맞춰진다(`accepted`가 없을 때).
    5. `error`(`AGENT_FAILED`)나 연결 끊김이면 실패 상태로 둔다.
+   - 스트림이 열리기 전에 거절되면(`ApiError`, 네트워크) 먼저 붙인 사용자 메시지를 되돌리고 에러를 던진다. 질문창이 "질문을 보내지 못했습니다. {설명}"을 보이고 질문을 되살린다.
+   - 대화 화면은 진행 상태를 `streamQuery(id)`(처음 값 `idle`)로 읽는다.
    - 진행 상태를 컴포넌트가 아니라 쿼리 캐시에 두는 이유: 첫 질문은 보내는 도중에 첫 화면에서 대화 화면으로 이동한다. 그래서 컴포넌트가 바뀌어도 스트림 상태가 이어져야 한다.
 4. **대화 화면** (`pages/thread` → `pages/conversation`, 경로 `/conversations/:conversationId`)
    - 메시지를 오래된 순으로 보인다. 사용자 메시지는 질문 제목(첫 질문 `h1`, 다음부터 `h2`)이고, assistant 메시지는 본문 글자 그대로(`whitespace-pre-wrap`)다.
@@ -197,15 +200,15 @@ type MessageDto = {
 
 TDD 대상마다 테스트를 먼저 쓰고 RED 커밋한다. BE 응답은 `vi.stubGlobal('fetch', …)`로 만든다.
 
-| 바꿀 동작                                                                                                                                                                                                                                      | 테스트 파일                                                                              | RED에서 실패할 이유                 |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------- |
-| SSE 나누기: 빈 줄로 이벤트 구분, `event`·`data`, 여러 줄 `data`, `\r\n`, `:` 주석, 조각 경계에 걸친 이벤트(남은 글자 반환)                                                                                                                     | `src/shared/api/parse-sse.test.ts`                                                       | 함수가 없다                         |
-| `postEventStream`: POST 본문·`Accept` 헤더, 이벤트를 순서대로 넘김, 모르는 이벤트도 넘김(거르는 건 부르는 쪽), 시작 전 4xx·5xx는 `ApiError`, 본문 없는 응답                                                                                    | `src/shared/api/event-stream.test.ts`                                                    | 함수가 없다                         |
-| 경계 변환: Dto → camelCase, `null` 그대로, 빈 배열                                                                                                                                                                                             | `src/entities/conversation/model/map-dto.test.ts`                                        | 함수가 없다                         |
-| 쿼리: 목록·메시지 경로(`limit=20`), id 인코딩, 404, `createConversation`                                                                                                                                                                       | `src/entities/conversation/api/conversation-queries.test.ts` (thread 테스트를 옮겨 고침) | 경로·타입이 다르다                  |
-| `sendMessage`: 새 대화면 만들고 이동, 사용자 메시지 먼저 캐시, `status`마다 진행 상태(`step` 있든 없든), `accepted`면 임시 메시지 교체, `result`면 메시지 붙이고 무효화, `error` 이벤트면 실패 상태와 BE 문구, `409`·`422`면 `ApiError`로 실패 | `src/features/ask-question/model/send-message.test.ts`                                   | 함수가 없다                         |
-| `describeError` 409: BE 형식이면 BE `message`가 설명, `retryable: false`                                                                                                                                                                       | `src/shared/api/describe-error.test.ts`(더함)                                            | 409가 기본 규칙(다시 시도)으로 간다 |
-| 제목 줄이기: 30자 이하면 그대로, 넘으면 앞 30자 + "…", 줄바꿈은 공백으로                                                                                                                                                                       | `src/shared/lib/text/short-title.test.ts`                                                | 함수가 없다                         |
+| 바꿀 동작                                                                                                                                                                                                                                                       | 테스트 파일                                                                              | RED에서 실패할 이유                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------- |
+| SSE 나누기: 빈 줄로 이벤트 구분, `event`·`data`, 여러 줄 `data`, `\r\n`, `:` 주석, 조각 경계에 걸친 이벤트(남은 글자 반환)                                                                                                                                      | `src/shared/api/parse-sse.test.ts`                                                       | 함수가 없다                              |
+| `postEventStream`: POST 본문·`Accept` 헤더, 스트림이 열리면 `onOpen`, 이벤트를 순서대로 넘김, 모르는 이벤트도 넘김(거르는 건 부르는 쪽), 시작 전 4xx·5xx는 `ApiError`(`onOpen` 안 부름), 본문 없는 응답                                                         | `src/shared/api/event-stream.test.ts`                                                    | 함수가 없다 (`onOpen`은 단계 5에서 더함) |
+| 경계 변환: Dto → camelCase, `null` 그대로, 빈 배열                                                                                                                                                                                                              | `src/entities/conversation/model/map-dto.test.ts`                                        | 함수가 없다                              |
+| 쿼리: 목록·메시지 경로(`limit=20`), id 인코딩, 404, `createConversation`, `streamQuery` 처음 값 `idle`                                                                                                                                                          | `src/entities/conversation/api/conversation-queries.test.ts` (thread 테스트를 옮겨 고침) | 경로·타입이 다르다                       |
+| `sendMessage`: 새 대화면 만들고 스트림이 열리면 이동, 사용자 메시지 먼저 캐시, `status`마다 진행 상태(`step` 있든 없든), `accepted`면 임시 메시지 교체, `result`면 메시지 붙이고 무효화, `error` 이벤트면 실패 상태와 BE 문구, 스트림 전 거절이면 되돌리고 던짐 | `src/features/ask-question/model/send-message.test.ts`                                   | 함수가 없다                              |
+| `describeError` 409: BE 형식이면 BE `message`가 설명, `retryable: false`                                                                                                                                                                                        | `src/shared/api/describe-error.test.ts`(더함)                                            | 409가 기본 규칙(다시 시도)으로 간다      |
+| 제목 줄이기: 30자 이하면 그대로, 넘으면 앞 30자 + "…", 줄바꿈은 공백으로                                                                                                                                                                                        | `src/shared/lib/text/short-title.test.ts`                                                | 함수가 없다                              |
 
 - 통합 테스트(`app/app-flow.test.tsx`)를 새 흐름에 맞게 고치고 더한다.
   - 첫 질문 → 이동 → 진행 문구 → 답 → 사이드바 갱신
@@ -256,3 +259,4 @@ TDD 대상마다 테스트를 먼저 쓰고 RED 커밋한다. BE 응답은 `vi.s
 - 2026-12-16: 작성. 처음에는 FE 가정(턴·폴링·관련 질문)으로 "답변 화면"을 썼다가, BE 계약 초안(PR #9)을 보고 계약 맞추기(04)와 렌더링(05)으로 다시 썼다.
 - 2026-12-16: PR #9의 FE 리뷰 코멘트를 반영. 질문 길이 제한 없앰, 422·409·`AGENT_FAILED`는 BE 문구, 제안 중인 `accepted`·`step`·snake_case에 대비, 8·9번 M3, 끊김 규칙 미정.
 - 2026-12-16: phase 05(PR #12)와 겹치는 것을 뺐다: 질문 길이 제한 삭제, 422 처리, 목 `ask-invalid`. 05 리뷰가 넘긴 긴 질문 표시와 409 안내를 더했다. 선행 phase에 05를 넣었다.
+- 2026-12-16: 구현 중 변경. 첫 질문은 대화를 만든 직후가 아니라 메시지 스트림이 열린 뒤 이동한다(`postEventStream`의 `onOpen`). 스트림 전 `409`·`422`를 첫 화면 질문창에 보이고 질문을 남기려고. 대화 화면은 `streamQuery`로 진행 상태를 읽는다.
