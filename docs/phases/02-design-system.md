@@ -1,11 +1,11 @@
 # Phase 02: 디자인 시스템 — 토큰과 기본 컴포넌트
 
-- 상태: 승인됨
+- 상태: 진행 중
 - 선행 phase: [01 회의록 게이트 제거](01-remove-meeting-gate.md) (완료)
 - 관련 이슈: #6
 - 브랜치: `design/6-design-system`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `32da01a`
+- 구현 커밋: `6f1af7a`
 - 리뷰 문서: [02-design-system-review.md](../reviews/02-design-system-review.md)
 
 ## 목표
@@ -223,13 +223,13 @@
 
 ## 작업 단계
 
-- [ ] 1. `index.css`: 팔레트, 의미 토큰(라이트·다크), 서체 토큰, `shadow-float`, `--radius`, `body` 기본 글자. `brand` 토큰을 틸로 채우고 `brand-soft`, `placeholder` 토큰을 더한다.
-- [ ] 2. `eslint.config.js`의 `OUR_PALETTE`를 `ink|tide|danger`로 바꾸고, `scripts/check-guardrails.mjs` 사례를 고친다.
-- [ ] 3. `Button` 변형·크기를 고치고 `brand`를 지운다.
-- [ ] 4. shadcn으로 `input`, `card`를 받아 4장에 맞게 고친다.
-- [ ] 5. `RootLayout`, `Header`, `HomePage`(견본)를 고친다.
-- [ ] 6. `docs/design-system.md`를 채운다 (출처, 원본과 다른 점, 대비 표). `CLAUDE.md`의 토큰 예시를 고친다.
-- [ ] 7. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`를 통과시킨다.
+- [x] 1. `index.css`: 팔레트, 의미 토큰(라이트·다크), 서체 토큰, `shadow-float`, `--radius`, `body` 기본 글자. `brand` 토큰을 틸로 채우고 `brand-soft`, `placeholder` 토큰을 더한다.
+- [x] 2. `eslint.config.js`의 `OUR_PALETTE`를 `ink|tide|danger`로 바꾸고, `scripts/check-guardrails.mjs` 사례를 고친다.
+- [x] 3. `Button` 변형·크기를 고치고 `brand`를 지운다.
+- [x] 4. shadcn으로 `input`, `card`를 받아 4장에 맞게 고친다.
+- [x] 5. `RootLayout`, `Header`, `HomePage`(견본)를 고친다.
+- [x] 6. `docs/design-system.md`를 채운다 (출처, 원본과 다른 점, 대비 표). `CLAUDE.md`의 토큰 예시를 고친다.
+- [x] 7. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`를 통과시킨다.
 
 ## 완료 기준
 
