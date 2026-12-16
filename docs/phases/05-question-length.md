@@ -1,11 +1,11 @@
 # Phase 05: 질문 길이 제한 없애기
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: [03 앱 틀과 첫 화면](03-app-shell.md) (완료)
 - 관련 이슈: #11
 - 브랜치: `fix/11-question-length`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `872f54c`
+- 구현 커밋: `fff300c`
 - 리뷰 문서: [05-question-length-review.md](../reviews/05-question-length-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -96,11 +96,11 @@
 
 ## 작업 단계
 
-- [ ] 1. 테스트 계획의 테스트를 쓰고, `pnpm test`로 실패 이유를 확인한 뒤 RED 커밋
-- [ ] 2. `normalizeQuestion` 길이 검사 삭제, `describeError` 422 규칙 (`fix`)
-- [ ] 3. 질문창 실패 문구를 `describeError`로, 목 API 바꾸기 (`fix`)
-- [ ] 4. `architecture.md` 3장: API 가정 표, 목 시나리오 표, "BE와 합의할 것"의 질문 길이 항목 (`docs`)
-- [ ] 5. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process` 통과
+- [x] 1. 테스트 계획의 테스트를 쓰고, `pnpm test`로 실패 이유를 확인한 뒤 RED 커밋
+- [x] 2. `normalizeQuestion` 길이 검사 삭제, `describeError` 422 규칙 (`fix`)
+- [x] 3. 질문창 실패 문구를 `describeError`로, 목 API 바꾸기 (`fix`)
+- [x] 4. `architecture.md` 3장: API 가정 표, 목 시나리오 표, "BE와 합의할 것"의 질문 길이 항목 (`docs`)
+- [x] 5. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process` 통과
 
 ## 완료 기준
 
@@ -123,3 +123,4 @@
 ## 변경 기록
 
 - 2026-12-16: 작성. 처음에는 04로 썼다가, 04(답변 화면)가 이미 시작된 것을 보고 05로 바꿨다. 승인됨.
+- 2026-12-16: 구현. 계획대로 했다. 목 `ask-invalid`의 거절 문구는 "질문이 너무 깁니다. 줄여서 다시 보내 주세요."로 정했다 (실제 문구는 BE가 정한다).
