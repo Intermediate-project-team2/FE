@@ -33,28 +33,32 @@ src/
 ├── app/                      # 앱 초기화
 │   ├── App.tsx               # Provider 조립, 전역 스타일 import
 │   ├── index.ts
+│   ├── app-flow.test.tsx     # 앱 흐름 통합 테스트 (실제 라우터 + 목 API)
 │   ├── api/query-client.ts   # TanStack Query 기본 설정
-│   ├── layouts/              # RootLayout(헤더 + 본문), AppLoading
+│   ├── layouts/              # RootLayout(사이드바 + 본문), AppLoading
 │   ├── mocks/                # 개발용 MSW 목 API (3장 "목 API")
 │   ├── router/               # 모든 라우트 정의, 화면 이동 때 h1로 포커스 옮기기
 │   └── styles/index.css      # 전역 스타일, 디자인 토큰
 ├── pages/                    # 라우트 하나 = 슬라이스 하나
-│   ├── home/                 # / 첫 화면 (자리만 잡아 둠)
+│   ├── home/                 # / 첫 화면: 제목, 질문창, 예시 질문
+│   ├── thread/               # /threads/:threadId 대화 화면 (phase 04에서 답변을 채움)
 │   ├── not-found/
 │   └── route-error/          # 라우터 ErrorBoundary
 ├── widgets/
-│   └── header/               # 워드마크 + 테마 버튼
+│   └── app-sidebar/          # 데스크톱 사이드바, 모바일 위쪽 막대와 서랍, 대화 기록
 ├── features/
-│   └── theme-toggle/         # 사용자 동작 "테마 바꾸기"
-├── entities/                 # (아직 없음) 비즈니스 개념이 생기면 슬라이스로 만든다
+│   ├── ask-question/         # 질문창: 질문 정리, Enter 보내기, 새 대화 만들기
+│   └── theme-toggle/         # 테마 바꾸기
+├── entities/
+│   └── thread/               # 대화 타입, 쿼리(목록·조회·생성), 기록 한 줄 링크
 └── shared/
     ├── api/                  # apiClient(fetch 래퍼), ApiError, describeError
-    ├── config/               # 화면 주소 등 상수
+    ├── config/               # 화면 주소(routes)
     ├── lib/
     │   ├── dom/              # 브라우저 구독 훅: 문서 제목, 미디어 쿼리
     │   ├── theme/            # ThemeProvider, useTheme
-    │   └── utils.ts          # cn()
-    └── ui/                   # shadcn/ui 컴포넌트 (pnpm dlx shadcn add <name>)
+    │   └── utils.ts          # cn() (우리 토큰을 아는 tailwind-merge)
+    └── ui/                   # shadcn/ui 컴포넌트 (pnpm exec shadcn add <name>)
 ```
 
 규칙 요약 (자세한 것은 CLAUDE.md):
@@ -89,14 +93,38 @@ export const postDetailQuery = (postId: string) =>
 // 쓰는 곳: const post = useQuery(postDetailQuery(postId))
 ```
 
+### 대화 API (가정)
+
+BE가 아직 없어서 FE가 정한 가정이다 ([phase 03](phases/03-app-shell.md) "API"). 목으로 구현했고, BE와 합의하면 `entities/thread`와 `app/mocks`를 바꾼다.
+
+| 메서드·경로                  | 요청                   | 응답                                                     |
+| ---------------------------- | ---------------------- | -------------------------------------------------------- |
+| `GET /api/threads`           | –                      | `{ threads: { id, title, updated_at }[] }` 최근 순       |
+| `POST /api/threads`          | `{ question: string }` | `201 { id, title }`. 질문이 비었거나 1000자 넘으면 `400` |
+| `GET /api/threads/:threadId` | –                      | `{ id, title, created_at, updated_at }`. 없으면 `404`    |
+
+- 대화 제목은 첫 질문이다.
+- 턴(질문-답 묶음), 에이전트 단계, 출처는 phase 04에서 정한다.
+
 ### 목 API (MSW)
 
-BE가 구현되기 전에는 [MSW](https://mswjs.io)로 BE API 문서 형식 그대로 응답하는 목을 쓴다. 네트워크 단에서 가로채므로 화면 코드는 실제 BE와 똑같이 `apiClient`를 쓴다.
+BE가 구현되기 전에는 [MSW](https://mswjs.io)로 위 API를 흉내 내는 목을 쓴다. 네트워크 단에서 가로채므로 화면 코드는 실제 BE와 똑같이 `apiClient`를 쓴다.
 
 - 켜기: `.env.local`에 `VITE_API_MOCK=true`를 넣고 `pnpm dev`. 값이 없으면 목 코드가 번들에 들어가지 않는다.
-- 위치: `src/app/mocks/` (`handlers.ts`, `browser.ts`, `enable-mocking.ts`). 목은 엔티티 타입을 쓰게 되므로 모든 레이어를 import 할 수 있는 `app`에 둔다.
-- 지금은 예시 핸들러(`GET /api/health`) 하나만 있다. BE에 새 엔드포인트가 생기면 화면을 만들기 전에 목 핸들러부터 추가한다.
-- 응답 시나리오(빈 목록, 401, 500 등)를 바꿔 보고 싶으면 `localStorage` 값으로 고르는 방식을 쓴다. 키는 `team2-mock`처럼 프로젝트 접두사를 붙인다.
+- 위치: `src/app/mocks/` (`handlers.ts`, `threads.ts`, `browser.ts`, `enable-mocking.ts`). 목은 엔티티 타입을 쓰므로 모든 레이어를 import 할 수 있는 `app`에 둔다.
+- 대화 기록은 `localStorage`의 `team2-mock-threads`에 남는다. 처음에는 견본 대화 2개가 있다. 지우려면 `localStorage.removeItem('team2-mock-threads')`.
+- 응답은 300~500ms 늦게 온다 (불러오는 중 화면을 보려고).
+- 시나리오: 브라우저 콘솔에서 `localStorage.setItem('team2-mock', '<값>')` 후 새로고침. 되돌리기는 `localStorage.removeItem('team2-mock')`.
+
+  | 값          | 동작                              |
+  | ----------- | --------------------------------- |
+  | `empty`     | 대화 기록이 비었다                |
+  | `error`     | 대화 기록·대화 조회가 500         |
+  | `ask-error` | 질문 보내기(새 대화 만들기)가 500 |
+
+- 없는 대화(`/threads/nope`)는 404다.
+- 같은 핸들러를 통합 테스트(`src/app/app-flow.test.tsx`)가 MSW node로 쓴다. 핸들러를 바꾸면 이 테스트도 돌려 본다.
+- BE에 새 엔드포인트가 생기면 화면을 만들기 전에 목 핸들러부터 추가한다.
 - `public/mockServiceWorker.js`는 `msw init`이 만드는 파일이라 고치지 않는다. MSW를 올리면 `pnpm exec msw init public`으로 다시 만든다.
 
 ### BE와 합의할 것
@@ -106,6 +134,8 @@ BE가 구현되기 전에는 [MSW](https://mswjs.io)로 BE API 문서 형식 그
 - [ ] 에러 응답 형식 (지금 가정: `{ code, message }`, `ApiError`가 읽는다)
 - [ ] API 스펙 공유 방법 (OpenAPI 등). 타입 자동 생성을 검토한다.
 - [ ] 헬스체크 엔드포인트
+- [ ] 대화 API (위 "대화 API (가정)"): 경로, 필드 이름(snake_case), 대화 제목을 누가 정하는지, 질문 길이 제한
+- [ ] 대화 기록의 주인: 로그인이 없을 때 BE가 사용자(브라우저·세션)를 어떻게 구분하는지
 
 ## 4. 의존성 보안 (공급망 공격 대비)
 

@@ -3,6 +3,7 @@ import { createBrowserRouter } from 'react-router'
 import { HomePage } from '@/pages/home'
 import { NotFoundPage } from '@/pages/not-found'
 import { RouteErrorPage } from '@/pages/route-error'
+import { ThreadPage } from '@/pages/thread'
 
 import { AppLoading } from '../layouts/AppLoading'
 import { RootLayout } from '../layouts/RootLayout'
@@ -17,6 +18,7 @@ function createRouter() {
       ErrorBoundary: RouteErrorPage,
       children: [
         { index: true, Component: HomePage },
+        { path: 'threads/:threadId', Component: ThreadPage },
         { path: '*', Component: NotFoundPage },
       ],
     },
