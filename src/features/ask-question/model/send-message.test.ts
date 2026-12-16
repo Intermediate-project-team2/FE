@@ -184,6 +184,33 @@ describe('sendMessage: 스트림', () => {
     expect(messages('c_1').map((m) => m.messageId)).toEqual(['m_u1', 'm_a1'])
   })
 
+  it('result나 error로 끝나면 isAnswering을 false로 둔다 (보내는 도중 다시 받아 true가 들어와 있어도) (리뷰 06)', async () => {
+    for (const [event, data] of [
+      ['result', answerDto],
+      ['error', { code: 'AGENT_FAILED', message: '답변을 만들지 못했습니다.' }],
+    ] as const) {
+      const { queryClient, navigate } = setup()
+      const s = controllableStream()
+      stubBackend({ message: s.response })
+
+      const sending = sendMessage('예산?', { conversationId: 'c_1', queryClient, navigate })
+      s.send('accepted', userDto('m_u1', '예산?'))
+      // 보내는 도중 메시지를 다시 받았다: BE는 run이 도는 중이라 is_answering: true를 줬다
+      queryClient.setQueryData<MessagePage>(conversationKeys.messages('c_1'), (page) => ({
+        messages: page?.messages ?? [],
+        hasMore: false,
+        isAnswering: true,
+      }))
+      s.send(event, data)
+      s.close()
+      await sending
+
+      expect(
+        queryClient.getQueryData<MessagePage>(conversationKeys.messages('c_1'))?.isAnswering,
+      ).toBe(false)
+    }
+  })
+
   it('모르는 이벤트는 무시한다', async () => {
     const { queryClient, navigate, stream } = setup()
     const s = controllableStream()
