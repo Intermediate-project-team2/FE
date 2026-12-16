@@ -37,6 +37,9 @@ afterEach(() => server.resetHandlers())
 
 const history = () => screen.getByRole('navigation', { name: '최근' })
 
+/** 대화 화면의 내 질문 말풍선들 (phase 04 리뷰 뒤 변경: 질문은 제목이 아니라 말풍선) */
+const userBubbles = () => Array.from(document.querySelectorAll('[data-message-role="user"]'))
+
 describe('첫 화면에서 질문하기', () => {
   it('Enter로 보내면 새 대화 화면으로 가고, 사이드바 기록 맨 위에 선택 상태로 생긴다', async () => {
     const user = userEvent.setup()
@@ -49,6 +52,8 @@ describe('첫 화면에서 질문하기', () => {
       await screen.findByRole('heading', { level: 1, name: '하자 보수 기간은?' }),
     ).toBeInTheDocument()
     expect(window.location.pathname).toMatch(/^\/conversations\/.+/)
+    expect(userBubbles()).toHaveLength(1)
+    expect(userBubbles()[0]).toHaveTextContent('내 질문: 하자 보수 기간은?')
 
     expect(await screen.findByText(/목 API의 견본 답변입니다/)).toBeInTheDocument()
     expect(within(screen.getByRole('main')).queryByRole('status')).not.toBeInTheDocument()
@@ -68,9 +73,13 @@ describe('첫 화면에서 질문하기', () => {
     await user.paste(long)
     await user.keyboard('{Enter}')
 
-    expect(await screen.findByRole('heading', { level: 1, name: long })).toBeInTheDocument()
+    // 보이지 않는 h1은 대화 제목(앞 30자), 말풍선은 질문 전체
+    expect(
+      await screen.findByRole('heading', { level: 1, name: `${'가'.repeat(30)}…` }),
+    ).toBeInTheDocument()
+    expect(userBubbles()[0]).toHaveTextContent(long)
     expect(window.location.pathname).toMatch(/^\/conversations\/.+/)
-    // 긴 질문은 3줄로 자르고 펼칠 수 있다. 탭 제목은 30자로 줄인다 (phase 05 리뷰 → 04)
+    // 긴 질문 말풍선은 6줄로 자르고 펼칠 수 있다. 탭 제목은 30자로 줄인다 (phase 05 리뷰 → 04)
     const toggle = screen.getByRole('button', { name: '질문 전체 보기' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await user.click(toggle)
@@ -139,7 +148,7 @@ describe('답 받기와 후속 질문 (phase 04)', () => {
     expect(within(main).queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('후속 질문은 같은 대화에 h2로 붙는다', async () => {
+  it('후속 질문은 같은 대화에 말풍선으로 붙고, 질문은 제목 태그가 아니다', async () => {
     const user = userEvent.setup()
     await renderApp()
 
@@ -149,12 +158,14 @@ describe('답 받기와 후속 질문 (phase 04)', () => {
 
     await user.type(screen.getByLabelText('질문'), '그 사업 보안 요구사항 정리해줘{Enter}')
 
-    expect(
-      await screen.findByRole('heading', { level: 2, name: '그 사업 보안 요구사항 정리해줘' }),
-    ).toBeInTheDocument()
     expect(await screen.findByText(/보안 요구사항은 다음과 같습니다/)).toBeInTheDocument()
+    expect(userBubbles().map((bubble) => bubble.textContent)).toEqual([
+      '내 질문: 스마트 가로등 사업 예산 얼마야?',
+      '내 질문: 그 사업 보안 요구사항 정리해줘',
+    ])
     expect(window.location.pathname).toBe(path)
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0)
   })
 
   it('보내는 중에 다른 대화로 가면, 그 대화의 질문창은 앞 대화의 보내는 상태를 물려받지 않는다 (리뷰 04)', async () => {
@@ -210,9 +221,7 @@ describe('답 받기와 후속 질문 (phase 04)', () => {
     await user.type(await screen.findByLabelText('질문'), '스마트 가로등 사업 예산 얼마야?{Enter}')
 
     expect(await screen.findByText('예산은 3억 5천만 원입니다. [1]')).toBeInTheDocument()
-    expect(
-      screen.getAllByRole('heading', { name: '스마트 가로등 사업 예산 얼마야?' }),
-    ).toHaveLength(1)
+    expect(userBubbles()).toHaveLength(1)
   })
 })
 
