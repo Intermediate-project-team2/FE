@@ -1,6 +1,6 @@
 # Phase 06: BE API 계약 v2 반영
 
-- 상태: 진행 중
+- 상태: 완료
 - 선행 phase: [04 BE API 계약에 맞춘 대화 흐름](04-conversation-api.md) (완료)
 - 관련 이슈: #14
 - 브랜치: `feat/14-contract-v2`
@@ -144,15 +144,15 @@ FE를 BE API 계약 **Draft v2**에 맞춘다. 이 phase가 끝나면 다음이 
 
 ## 완료 기준
 
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
-- [ ] `entities/conversation`의 Dto와 목이 v2 키(snake_case)를 쓴다. kebab-case 키가 `src`에 없다.
-- [ ] 목 기본 흐름에서 `accepted`와 `step`이 항상 오고, 화면 결과는 phase 04와 같다.
-- [ ] `answering`: 답변 중 새로고침하면 "답변을 만드는 중입니다"가 보이고 질문창이 막히며, 답이 저장되면 다시 받아 답이 보이고 질문창이 풀린다.
-- [ ] 스트림이 답 없이 끊기면 실패 문구 대신 메시지를 다시 받아 답변 중 표시나 답으로 이어진다.
-- [ ] 답 없이 끝난 질문(마지막 메시지)에는 문구 없이 재시도 버튼만 보이고, 누르면 같은 질문으로 답을 받는다. 질문 말풍선은 하나다.
-- [ ] 4,001자 질문은 "질문을 보내지 못했습니다. 질문은 4,000자까지 보낼 수 있습니다."가 보이고 질문이 남는다. FE 코드에 4,000이라는 숫자가 없다(목 제외).
-- [ ] `docs/architecture.md`가 v2 계약, `is_answering`, 재시도 규칙, 시나리오를 설명한다.
-- [ ] 새 의존성이 없다.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
+- [x] `entities/conversation`의 Dto와 목이 v2 키(snake_case)를 쓴다. kebab-case 키가 `src`에 없다.
+- [x] 목 기본 흐름에서 `accepted`와 `step`이 항상 오고, 화면 결과는 phase 04와 같다.
+- [x] `answering`: 답변 중 새로고침하면 "답변을 만드는 중입니다"가 보이고 질문창이 막히며, 답이 저장되면 다시 받아 답이 보이고 질문창이 풀린다.
+- [x] 스트림이 답 없이 끊기면 실패 문구 대신 메시지를 다시 받아 답변 중 표시나 답으로 이어진다.
+- [x] 답 없이 끝난 질문(마지막 메시지)에는 문구 없이 재시도 버튼만 보이고, 누르면 같은 질문으로 답을 받는다. 질문 말풍선은 하나다.
+- [x] 4,001자 질문은 "질문을 보내지 못했습니다. 질문은 4,000자까지 보낼 수 있습니다."가 보이고 질문이 남는다. FE 코드에 4,000이라는 숫자가 없다(목 제외).
+- [x] `docs/architecture.md`가 v2 계약, `is_answering`, 재시도 규칙, 시나리오를 설명한다.
+- [x] 새 의존성이 없다.
 
 ## 위험과 열린 질문
 
