@@ -1,11 +1,11 @@
 # Phase 07: Claude Code 훅이 worktree를 기준으로 판단하게 하기
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: 없음
 - 관련 이슈: #15
 - 브랜치: `fix/15-guard-worktree`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `b6961b8`
+- 구현 커밋: `1f2d6a8`
 - 리뷰 문서: [07-guard-worktree-review.md](../reviews/07-guard-worktree-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -95,11 +95,11 @@
 
 ## 작업 단계
 
-- [ ] 1. 위 테스트를 쓰고 `pnpm test:scripts`로 실패를 확인한 뒤 RED 커밋
-- [ ] 2. `guard.mjs`: worktree 찾기(`cd`·`-C`·`cwd` → 실행 위치, 파일 → 소속 worktree, 같은 레포 판정)
-- [ ] 3. bash·edit·lint가 2의 기준으로 판단, worktree 파일에 settings.json `ask` 규칙 적용
-- [ ] 4. `docs/guardrails.md` 훅 설명
-- [ ] 5. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`
+- [x] 1. 위 테스트를 쓰고 `pnpm test:scripts`로 실패를 확인한 뒤 RED 커밋
+- [x] 2. `guard.mjs`: worktree 찾기(`cd`·`-C`·`cwd` → 실행 위치, 파일 → 소속 worktree, 같은 레포 판정)
+- [x] 3. bash·edit·lint가 2의 기준으로 판단, worktree 파일에 settings.json `ask` 규칙 적용
+- [x] 4. `docs/guardrails.md` 훅 설명
+- [x] 5. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`
 
 ## 완료 기준
 
@@ -121,3 +121,4 @@
 
 - 2026-12-16: 작성. 승인됨 (훅 `.claude/hooks/guard.mjs` 수정 승인 포함).
 - 2026-12-16: 완료 기준 3 변경. 훅은 프로젝트 폴더에 체크아웃된 버전이 돌아서(위험 5) 머지 전에는 이 phase의 커밋으로 고친 훅을 확인할 수 없다. 실제 레포 배치에서 고친 훅을 직접 실행해 확인하고, 프로젝트 폴더가 `main`인 경우는 훅 테스트로 본다. 프로젝트 폴더는 다른 세션이 쓰므로 `main`으로 바꾸지 않는다.
+- 2026-12-16: 구현. 계획대로 했다. RED `7c56de3`에서 새 사례 13개가 실패했고(나머지 5개는 지금도 통과하는 회귀 방지 사례), 구현 뒤 훅 테스트 73개가 모두 통과한다. 명령줄에 `main`을 직접 적은 푸시(`git push origin main`)는 다른 레포여도 지금처럼 확인을 받는다(보수적으로 둠).
