@@ -52,14 +52,14 @@ describe('postEventStream', () => {
       sseResponse([
         'event: status\ndata: {"message":"공고를 찾는 중입니다"}\n\nevent: sta',
         'tus\ndata: {"message":"답변을 작성하는 중입니다"}\n\n',
-        'event: result\ndata: {"message-id":"m_2"}\n\n',
+        'event: result\ndata: {"message_id":"m_2"}\n\n',
       ]),
     )
 
     await expect(collect('/x', {})).resolves.toEqual([
       { event: 'status', data: '{"message":"공고를 찾는 중입니다"}' },
       { event: 'status', data: '{"message":"답변을 작성하는 중입니다"}' },
-      { event: 'result', data: '{"message-id":"m_2"}' },
+      { event: 'result', data: '{"message_id":"m_2"}' },
     ])
   })
 

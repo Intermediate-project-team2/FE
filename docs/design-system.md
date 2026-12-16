@@ -285,7 +285,9 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
   - 질문은 제목 태그가 아니다. 페이지 `h1`은 보이지 않는 대화 제목(`sr-only`, 첫 질문 앞 30자)이다. 화면 이동 때 포커스가 여기로 간다.
   - 질문과 답, 다음 질문 사이는 24px(`space-y-6`).
   - 진행 문구: 틸 점(8px) + `text-brand` 문구, `role="status"`. 첫 문구가 오기 전에는 "질문을 보내는 중입니다".
-  - 실패·답 없는 질문: `bg-muted` 상자(`rounded-lg p-4`, `role="alert"`)에 문구와 `outline` `sm` "다시 묻기".
+  - 스트림 실패(`AGENT_FAILED`): `bg-muted` 상자(`rounded-lg p-4`, `role="alert"`)에 BE 문구와 `outline` `sm` "다시 묻기".
+  - 답 없이 끝난 마지막 질문: 문구 없이 `outline` `sm` "다시 묻기"만, 질문 말풍선 아래 오른쪽 ([phase 06](phases/06-contract-v2.md)).
+  - 답변 중(`is_answering`): 진행 문구와 같은 모양으로 "답변을 만드는 중입니다", 질문창은 막힌다.
   - 후속 질문창: 본문 아래에 붙고(`sticky bottom-0`, `bg-background`), 위로 겹치는 내용과는 `shadow-float`로 나눈다. 답하는 중에는 보내기가 `aria-disabled`다.
   - 브라우저 탭 제목은 첫 질문의 앞 30자 + "…" (`shortTitle`).
 
@@ -323,3 +325,4 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - 2026-12-16: [phase 02](phases/02-design-system.md). OpenAI DESIGN.md(getdesign.md)를 기준으로 토큰과 버튼·입력창·카드를 정했다. 포인트 색은 틸, AI가 만든 것에만 쓴다. 대비 때문에 보조 글자·placeholder·컨트롤 테두리를 원본보다 진하게 했다.
 - 2026-12-16: [phase 03](phases/03-app-shell.md). chat UI(Perplexity형) 앱 틀과 질문창 규칙(4.8).
 - 2026-12-16: [phase 04](phases/04-conversation-api.md). 대화 화면 규칙(4.8): 내 질문 말풍선(긴 질문 6줄 + 펼치기)과 본문 폭 AI 답, 보이지 않는 `h1`, 진행 문구, 실패·다시 묻기, 후속 질문창.
+- 2026-12-16: [phase 06](phases/06-contract-v2.md). 답 없는 질문은 재시도 버튼만, 답변 중 표시(4.8).

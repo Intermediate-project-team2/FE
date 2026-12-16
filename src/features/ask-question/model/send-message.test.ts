@@ -3,14 +3,16 @@ import { describe, expect, it, vi } from 'vitest'
 
 import {
   conversationKeys,
+  toMessage,
   type ConversationStream,
+  type MessageDto,
   type MessagePage,
 } from '@/entities/conversation'
 import { ApiError } from '@/shared/api'
 
 import { sendMessage } from './send-message'
 
-// BE 계약 초안(team2-rfp-insight PR #9) 5·6번. 스트림은 테스트가 조각을 직접 흘려보낸다.
+// BE 계약 Draft v2(team2-rfp-insight PR #9, 00933cb) 5·6번. 스트림은 테스트가 조각을 직접 흘려보낸다.
 
 type Controller = ReadableStreamDefaultController<Uint8Array>
 
@@ -33,7 +35,7 @@ const json = (status: number, body: unknown) =>
 function stubBackend({ create, message }: { create?: Response; message: Response }) {
   const fetchMock = vi.fn(async (url: URL) => {
     const path = new URL(url).pathname
-    if (path === '/api/conversations') return create ?? json(201, { 'conversation-id': 'c_new' })
+    if (path === '/api/conversations') return create ?? json(201, { conversation_id: 'c_new' })
     return message
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -41,25 +43,25 @@ function stubBackend({ create, message }: { create?: Response; message: Response
 }
 
 const userDto = (id: string, content: string) => ({
-  'message-id': id,
+  message_id: id,
   role: 'user',
   type: null,
   content,
   citations: [],
   options: [],
-  'created-at': '2026-12-19T10:00:00+09:00',
+  created_at: '2026-12-19T10:00:00+09:00',
 })
 
 const answerDto = {
-  'message-id': 'm_a1',
+  message_id: 'm_a1',
   role: 'assistant',
   type: 'answer',
   content: '예산은 3억 5천만 원입니다. [1]',
   citations: [
-    { number: 1, 'doc-id': 'R023', title: '스마트 가로등 통합관제', page: 12, quote: null },
+    { number: 1, doc_id: 'R023', title: '스마트 가로등 통합관제', page: 12, quote: null },
   ],
   options: [],
-  'created-at': '2026-12-19T10:00:05+09:00',
+  created_at: '2026-12-19T10:00:05+09:00',
 }
 
 function setup() {
@@ -92,7 +94,7 @@ describe('sendMessage: 새 대화', () => {
 })
 
 describe('sendMessage: 스트림', () => {
-  it('질문을 먼저 붙이고, status마다 진행 문구를 바꾼다 (step은 있으면 둔다)', async () => {
+  it('질문을 먼저 붙이고, status마다 진행 문구와 step을 바꾼다', async () => {
     const { queryClient, navigate, messages, stream } = setup()
     const s = controllableStream()
     stubBackend({ message: s.response })
@@ -112,9 +114,9 @@ describe('sendMessage: 스트림', () => {
       step: null,
     })
 
-    s.send('status', { message: '공고를 찾는 중입니다' })
+    s.send('status', { step: 'find', message: '공고를 찾는 중입니다' })
     await vi.waitFor(() =>
-      expect(stream('c_1')).toMatchObject({ status: '공고를 찾는 중입니다', step: null }),
+      expect(stream('c_1')).toMatchObject({ status: '공고를 찾는 중입니다', step: 'find' }),
     )
 
     s.send('status', { step: 'write', message: '답변을 작성하는 중입니다' })
@@ -148,7 +150,7 @@ describe('sendMessage: 스트림', () => {
     expect(queryClient.getQueryState(conversationKeys.messages('c_1'))?.isInvalidated).toBe(true)
   })
 
-  it('accepted(FE 제안)가 오면 임시 질문을 저장된 메시지로 바꾸고, 메시지는 다시 받지 않는다', async () => {
+  it('accepted가 오면 임시 질문을 저장된 메시지로 바꾸고, 메시지는 다시 받지 않는다', async () => {
     const { queryClient, navigate, messages } = setup()
     const s = controllableStream()
     stubBackend({ message: s.response })
@@ -161,6 +163,52 @@ describe('sendMessage: 스트림', () => {
 
     expect(messages('c_1').map((m) => m.messageId)).toEqual(['m_u1', 'm_a1'])
     expect(queryClient.getQueryState(conversationKeys.messages('c_1'))?.isInvalidated).toBe(false)
+  })
+
+  it('accepted의 메시지가 캐시에 이미 있으면(같은 질문 다시 보내기) 하나만 남긴다', async () => {
+    const { queryClient, navigate, messages } = setup()
+    queryClient.setQueryData(conversationKeys.messages('c_1'), {
+      messages: [toMessage(userDto('m_u1', '예산?') as MessageDto)],
+      hasMore: false,
+      isAnswering: false,
+    })
+    const s = controllableStream()
+    stubBackend({ message: s.response })
+
+    const sending = sendMessage('예산?', { conversationId: 'c_1', queryClient, navigate })
+    s.send('accepted', userDto('m_u1', '예산?'))
+    s.send('result', answerDto)
+    s.close()
+    await sending
+
+    expect(messages('c_1').map((m) => m.messageId)).toEqual(['m_u1', 'm_a1'])
+  })
+
+  it('result나 error로 끝나면 isAnswering을 false로 둔다 (보내는 도중 다시 받아 true가 들어와 있어도) (리뷰 06)', async () => {
+    for (const [event, data] of [
+      ['result', answerDto],
+      ['error', { code: 'AGENT_FAILED', message: '답변을 만들지 못했습니다.' }],
+    ] as const) {
+      const { queryClient, navigate } = setup()
+      const s = controllableStream()
+      stubBackend({ message: s.response })
+
+      const sending = sendMessage('예산?', { conversationId: 'c_1', queryClient, navigate })
+      s.send('accepted', userDto('m_u1', '예산?'))
+      // 보내는 도중 메시지를 다시 받았다: BE는 run이 도는 중이라 is_answering: true를 줬다
+      queryClient.setQueryData<MessagePage>(conversationKeys.messages('c_1'), (page) => ({
+        messages: page?.messages ?? [],
+        hasMore: false,
+        isAnswering: true,
+      }))
+      s.send(event, data)
+      s.close()
+      await sending
+
+      expect(
+        queryClient.getQueryData<MessagePage>(conversationKeys.messages('c_1'))?.isAnswering,
+      ).toBe(false)
+    }
   })
 
   it('모르는 이벤트는 무시한다', async () => {
@@ -200,20 +248,19 @@ describe('sendMessage: 실패', () => {
     expect(messages('c_1')).toMatchObject([{ role: 'user', content: '예산?' }])
   })
 
-  it('result 없이 스트림이 끝나면(끊김) 고정 문구로 실패 상태', async () => {
+  it('result 없이 스트림이 끝나면(끊김) 실패로 두지 않고 idle로 돌리고 메시지를 다시 받는다 (계약 v2: run은 끝까지 돈다)', async () => {
     const { queryClient, navigate, stream } = setup()
     const s = controllableStream()
     stubBackend({ message: s.response })
 
     const sending = sendMessage('예산?', { conversationId: 'c_1', queryClient, navigate })
-    s.send('status', { message: '공고를 찾는 중입니다' })
+    s.send('accepted', userDto('m_u1', '예산?'))
+    s.send('status', { step: 'find', message: '공고를 찾는 중입니다' })
     s.close()
     await sending
 
-    expect(stream('c_1')).toMatchObject({
-      state: 'failed',
-      message: '답변을 만들지 못했습니다. 다시 시도해 주세요.',
-    })
+    expect(stream('c_1')).toEqual({ state: 'idle' })
+    expect(queryClient.getQueryState(conversationKeys.messages('c_1'))?.isInvalidated).toBe(true)
   })
 
   it('스트림 전에 거절되면(409) 질문을 되돌리고 ApiError를 던진다. 이동하지 않는다', async () => {
@@ -240,5 +287,34 @@ describe('sendMessage: 실패', () => {
 
     await expect(sendMessage('예산?', { queryClient, navigate })).rejects.toBeInstanceOf(ApiError)
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('sendMessage: 다시 묻기 (계약 v2 재시도)', () => {
+  it('retry면 임시 질문을 붙이지 않고, 기존 질문 뒤에 답을 붙인다', async () => {
+    const { queryClient, navigate, messages, stream } = setup()
+    queryClient.setQueryData(conversationKeys.messages('c_1'), {
+      messages: [toMessage(userDto('m_u1', '평가 배점표 보여줘') as MessageDto)],
+      hasMore: false,
+      isAnswering: false,
+    })
+    const s = controllableStream()
+    stubBackend({ message: s.response })
+
+    const sending = sendMessage('평가 배점표 보여줘', {
+      conversationId: 'c_1',
+      queryClient,
+      navigate,
+      retry: true,
+    })
+    await vi.waitFor(() => expect(stream('c_1')).toMatchObject({ state: 'streaming' }))
+    expect(messages('c_1').map((m) => m.messageId)).toEqual(['m_u1'])
+
+    s.send('accepted', userDto('m_u1', '평가 배점표 보여줘'))
+    s.send('result', answerDto)
+    s.close()
+    await sending
+
+    expect(messages('c_1').map((m) => m.messageId)).toEqual(['m_u1', 'm_a1'])
   })
 })

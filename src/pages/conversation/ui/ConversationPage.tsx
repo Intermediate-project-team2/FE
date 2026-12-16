@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { AskQuestionForm, sendMessage } from '@/features/ask-question'
 import {
   messagesQuery,
+  messagesRefetchInterval,
   streamQuery,
   type ConversationStream,
   type Message,
@@ -19,8 +20,9 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { QuestionBubble } from './QuestionBubble'
 
 /**
- * 대화 화면 (phase 04). 메시지를 오래된 순으로 보이고, 보내는 중이면 진행 문구를, 실패면 다시 묻기를 둔다.
- * 답변은 글자 그대로 보인다. Markdown·출처·선택지 버튼은 phase 06.
+ * 대화 화면 (phase 04·06). 메시지를 오래된 순으로 보이고, 보내는 중이나 답변 중(is_answering)이면 진행 문구를,
+ * 스트림 실패면 문구와 다시 묻기를, 답 없이 끝난 마지막 질문이면 재시도 버튼만 둔다 (계약 v2).
+ * 답변은 글자 그대로 보인다. Markdown·출처·선택지 버튼은 phase 07.
  */
 export function ConversationPage() {
   const { conversationId = '' } = useParams()
@@ -30,8 +32,13 @@ export function ConversationPage() {
 }
 
 function ConversationView({ conversationId }: { conversationId: string }) {
-  const messages = useQuery(messagesQuery(conversationId))
   const { data: stream } = useQuery(streamQuery(conversationId))
+  const messages = useQuery({
+    ...messagesQuery(conversationId),
+    // 답변 중(is_answering)이면 다시 받는다. 이 화면에서 보내는 중이면 스트림이 알려 주므로 받지 않는다.
+    refetchInterval: (query) =>
+      stream.state === 'streaming' ? false : messagesRefetchInterval(query.state.data),
+  })
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 
@@ -40,10 +47,10 @@ function ConversationView({ conversationId }: { conversationId: string }) {
     (stream.state === 'idle' ? undefined : stream.question)
   useDocumentTitle(firstQuestion === undefined ? undefined : shortTitle(firstQuestion))
 
-  // 다시 묻기: 같은 질문을 한 번 더 보낸다 (계약에 재시도 방법이 없어서, PR #9 리뷰 900행)
+  // 다시 묻기: 같은 질문을 다시 보낸다. 계약 v2는 새로 저장하지 않고 그 질문으로 다시 실행한다.
   const resend = useMutation({
     mutationFn: (question: string) =>
-      sendMessage(question, { conversationId, queryClient, navigate }),
+      sendMessage(question, { conversationId, queryClient, navigate, retry: true }),
   })
 
   if (messages.isPending) {
@@ -59,7 +66,9 @@ function ConversationView({ conversationId }: { conversationId: string }) {
     )
   }
 
-  if (messages.isError) {
+  // 받은 적이 없을 때만 에러 화면. 이미 받았는데 다시 받기(답변 중 폴링 등)가 실패하면 보던 대화를 그대로 두고
+  // 다음 다시 받기를 기다린다 (리뷰 06).
+  if (messages.data === undefined) {
     return (
       <ErrorState
         error={messages.error}
@@ -76,8 +85,29 @@ function ConversationView({ conversationId }: { conversationId: string }) {
 
   const list = messages.data.messages
   const last = list.at(-1)
-  const unanswered = stream.state === 'idle' && last?.role === 'user' ? last.content : null
-  const retryQuestion = stream.state === 'failed' ? stream.question : unanswered
+  // BE에서 run이 아직 도는 중 (새로고침했거나 스트림이 끊김)
+  const answering = stream.state !== 'streaming' && messages.data.isAnswering
+  // 답 없이 끝난 마지막 질문: 문구 없이 재시도 버튼만 (FE 승인 코멘트, PR #9)
+  const unanswered =
+    stream.state === 'idle' && !answering && last?.role === 'user' ? last.content : null
+
+  const resendButton = (question: string) => (
+    <Button
+      variant="outline"
+      size="sm"
+      aria-disabled={resend.isPending}
+      onClick={() => {
+        if (!resend.isPending) resend.mutate(question)
+      }}
+    >
+      다시 묻기
+    </Button>
+  )
+  const resendError = resend.isError && (
+    <p className="text-caption text-destructive">
+      질문을 보내지 못했습니다. {describeError(resend.error).description}
+    </p>
+  )
 
   return (
     <div className="flex flex-1 flex-col">
@@ -95,28 +125,20 @@ function ConversationView({ conversationId }: { conversationId: string }) {
           <MessageBlock key={message.messageId} message={message} />
         ))}
 
-        <StreamStatus stream={stream} />
+        <StreamStatus stream={stream} answering={answering} />
 
-        {retryQuestion !== null && (
+        {unanswered !== null && (
+          <div className="flex flex-col items-end gap-1">
+            {resendButton(unanswered)}
+            {resendError}
+          </div>
+        )}
+
+        {stream.state === 'failed' && (
           <div role="alert" className="space-y-3 rounded-lg bg-muted p-4">
-            <p className="text-body text-foreground">
-              {stream.state === 'failed' ? stream.message : '답을 받지 못한 질문입니다.'}
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              aria-disabled={resend.isPending}
-              onClick={() => {
-                if (!resend.isPending) resend.mutate(retryQuestion)
-              }}
-            >
-              다시 묻기
-            </Button>
-            {resend.isError && (
-              <p className="text-caption text-destructive">
-                질문을 보내지 못했습니다. {describeError(resend.error).description}
-              </p>
-            )}
+            <p className="text-body text-foreground">{stream.message}</p>
+            {resendButton(stream.question)}
+            {resendError}
           </div>
         )}
       </div>
@@ -124,7 +146,7 @@ function ConversationView({ conversationId }: { conversationId: string }) {
       <div className="sticky bottom-0 -mx-4 bg-background px-4 pt-2 pb-4 shadow-float md:-mx-10 md:px-10">
         <AskQuestionForm
           conversationId={conversationId}
-          disabled={stream.state === 'streaming'}
+          disabled={stream.state === 'streaming' || answering}
           placeholder="이어서 질문하세요"
         />
       </div>
@@ -152,13 +174,19 @@ function MessageBlock({ message }: { message: Message }) {
   )
 }
 
-/** 보내는 중의 진행 문구. 틸은 AI가 일하는 표시 (design-system 1.2) */
-function StreamStatus({ stream }: { stream: ConversationStream }) {
-  if (stream.state !== 'streaming') return null
+/** 보내는 중이나 답변 중의 진행 문구. 틸은 AI가 일하는 표시 (design-system 1.2) */
+function StreamStatus({ stream, answering }: { stream: ConversationStream; answering: boolean }) {
+  const text =
+    stream.state === 'streaming'
+      ? (stream.status ?? '질문을 보내는 중입니다')
+      : answering
+        ? '답변을 만드는 중입니다'
+        : null
+  if (text === null) return null
   return (
     <p role="status" className="flex items-center gap-2 text-body text-brand">
       <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-brand" />
-      {stream.status ?? '질문을 보내는 중입니다'}
+      {text}
     </p>
   )
 }

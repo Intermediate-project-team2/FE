@@ -1,24 +1,24 @@
-// BE API 계약 초안 (team2-rfp-insight PR #9, docs/API.md Draft v1). 계약이 바뀌면 *Dto와 map-dto.ts만 바꾼다.
+// BE API 계약 (team2-rfp-insight PR #9, docs/API.md Draft v2 `00933cb`). 계약이 바뀌면 *Dto와 map-dto.ts만 바꾼다.
 // 화면 코드는 *Dto가 아니라 아래 camelCase 타입만 쓴다.
 
-// ── 계약 그대로 (kebab-case) ──────────────────────────────────────
+// ── 계약 그대로 (snake_case) ─────────────────────────────────────
 
 /** 8번 GET /conversations의 한 줄 */
 export type ConversationSummaryDto = {
-  'conversation-id': string
+  conversation_id: string
   /** 첫 질문의 앞 30자 */
   title: string
-  'updated-at': string
+  updated_at: string
 }
 
 export type ConversationListDto = { conversations: ConversationSummaryDto[] }
 
 /** 5번 POST /conversations */
-export type CreateConversationDto = { 'conversation-id': string }
+export type CreateConversationDto = { conversation_id: string }
 
 export type CitationDto = {
   number: number
-  'doc-id': string
+  doc_id: string
   title: string
   /** PDF page (1부터). null이면 첫 page */
   page: number | null
@@ -30,7 +30,7 @@ export type MessageType = 'answer' | 'clarification' | 'abstain'
 
 /** 6번 event: result, 9번 messages[] */
 export type MessageDto = {
-  'message-id': string
+  message_id: string
   role: 'user' | 'assistant'
   /** 사용자 메시지면 null */
   type: MessageType | null
@@ -39,14 +39,22 @@ export type MessageDto = {
   citations: CitationDto[]
   /** clarification의 선택지 */
   options: string[]
-  'created-at': string
+  created_at: string
 }
 
-/** 9번 GET /conversations/{id}/messages */
-export type MessagePageDto = { messages: MessageDto[]; 'has-more': boolean }
+/** 9번 GET /conversations/{conversation_id}/messages */
+export type MessagePageDto = {
+  messages: MessageDto[]
+  has_more: boolean
+  /** 마지막 질문의 답변을 만드는 중. true면 잠시 뒤 다시 조회 (답변 중 새로고침) */
+  is_answering: boolean
+}
 
-/** 6번 event: status. `step`은 FE가 제안한 키다(PR #9 리뷰). 없을 수 있다 */
-export type StatusEventDto = { message: string; step?: string }
+/** 6번 event: status. step은 7종이고 순서가 없으며 반복될 수 있다 */
+export type StatusEventDto = {
+  step: 'analyze' | 'find' | 'summary' | 'search' | 'calculate' | 'answer' | 'verify'
+  message: string
+}
 
 /** 6번 event: error (스트림 시작 후) */
 export type ErrorEventDto = { code: string; message: string }
@@ -77,7 +85,7 @@ export type Message = {
   createdAt: string
 }
 
-export type MessagePage = { messages: Message[]; hasMore: boolean }
+export type MessagePage = { messages: Message[]; hasMore: boolean; isAnswering: boolean }
 
 /**
  * 질문을 보내는 동안의 상태 (쿼리 캐시 `conversationKeys.stream(id)`).
