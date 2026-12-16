@@ -1,80 +1,168 @@
-// 개발용 목 API (MSW). BE 없이 화면을 만들 때 쓴다. 켜는 법과 시나리오: docs/architecture.md 3장 "목 API".
-// 응답 형식은 FE가 정한 가정이다 (docs/phases/03-app-shell.md "API"). BE와 합의하면 맞춰 바꾼다.
+// 개발용 목 API (MSW). BE 계약 초안(team2-rfp-insight PR #9, docs/API.md Draft v1)을 흉내 낸다.
+// 켜는 법과 시나리오: docs/architecture.md 3장 "목 API".
 import { delay, http, HttpResponse } from 'msw'
 
-import type { CreateThreadResponse, ThreadListResponse } from '@/entities/thread'
+import type { MessageDto } from '@/entities/conversation'
 
-import { addThread, findThread, listThreads } from './threads'
+import { answerFor, STATUS_STEPS } from './answers'
+import {
+  appendMessage,
+  busyConversations,
+  createConversation,
+  findMessages,
+  listConversations,
+} from './conversations'
 
 const API = '/api'
 
 /**
  * 목 응답 시나리오. 브라우저 콘솔에서 localStorage.setItem('team2-mock', 'empty') 처럼 바꾸고 새로고침한다.
  * - empty: 대화 기록이 비었다
- * - error: 대화 기록·대화 조회가 500
- * - ask-error: 질문 보내기(새 대화)가 500
- * - ask-invalid: 질문 보내기가 422. BE가 질문 상한을 넘었다고 거절하는 경우
+ * - error: 대화 기록·메시지 조회가 500
+ * - ask-error: 대화 만들기가 500
+ * - ask-invalid: 메시지 보내기가 422. BE가 질문 상한을 넘었다고 거절하는 경우 (phase 05)
+ * - busy: 메시지 보내기가 409 CONVERSATION_BUSY
+ * - agent-fail: 스트림 도중 event: error (AGENT_FAILED). 사용자 메시지만 남는다 (계약 9번 Case 4)
+ * - proposal: FE가 제안한 event: accepted와 status.step을 보낸다 (PR #9 리뷰)
  */
-type Scenario = 'normal' | 'empty' | 'error' | 'ask-error' | 'ask-invalid'
+const SCENARIOS = ['empty', 'error', 'ask-error', 'ask-invalid', 'busy', 'agent-fail', 'proposal']
+type Scenario = 'normal' | (typeof SCENARIOS)[number]
 
 function scenario(): Scenario {
   try {
     const value = localStorage.getItem('team2-mock')
-    if (
-      value === 'empty' ||
-      value === 'error' ||
-      value === 'ask-error' ||
-      value === 'ask-invalid'
-    ) {
-      return value
-    }
+    if (value && SCENARIOS.includes(value)) return value
   } catch {
     // 저장소를 못 쓰면 기본 시나리오
   }
   return 'normal'
 }
 
+/** SSE 이벤트 사이 간격(ms). 통합 테스트는 localStorage 'team2-mock-delay'를 0으로 둔다 */
+function stepDelay() {
+  try {
+    const raw = localStorage.getItem('team2-mock-delay')
+    if (raw !== null && Number.isFinite(Number(raw))) return Number(raw)
+  } catch {
+    // 기본값
+  }
+  return 400
+}
+
 const error = (status: number, code: string, message: string) =>
   HttpResponse.json({ code, message }, { status })
 
-const serverError = () => error(500, 'INTERNAL_ERROR', '잠시 뒤 다시 시도해 주세요.')
+const serverError = () =>
+  error(500, 'INTERNAL_ERROR', '서버에 문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.')
+
+const notFound = () => error(404, 'NOT_FOUND', '대화를 찾을 수 없습니다.')
+
+/** `data`는 한 줄 JSON (FE 리뷰 제안) */
+const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
+
+/** 계약 6번: status 여러 번 → result 또는 error 한 번 */
+function answerStream(
+  conversationId: string,
+  question: string,
+  userMessage: MessageDto,
+  s: Scenario,
+) {
+  const encoder = new TextEncoder()
+  const wait = stepDelay()
+  return new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (event: string, data: unknown) =>
+        controller.enqueue(encoder.encode(sse(event, data)))
+      try {
+        if (s === 'proposal') send('accepted', userMessage)
+        const steps = s === 'agent-fail' ? STATUS_STEPS.slice(0, 2) : STATUS_STEPS
+        for (const { step, message } of steps) {
+          await delay(wait)
+          send('status', s === 'proposal' ? { step, message } : { message })
+        }
+        await delay(wait)
+        if (s === 'agent-fail') {
+          send('error', {
+            code: 'AGENT_FAILED',
+            message: '답변을 만들지 못했습니다. 다시 시도해 주세요.',
+          })
+          return
+        }
+        send('result', appendMessage(conversationId, { role: 'assistant', ...answerFor(question) }))
+      } finally {
+        busyConversations.delete(conversationId)
+        controller.close()
+      }
+    },
+  })
+}
 
 export const handlers = [
   http.get(`${API}/health`, () => HttpResponse.json({ status: 'ok' })),
 
-  http.get(`${API}/threads`, async () => {
+  // 8. 대화 목록
+  http.get(`${API}/conversations`, async () => {
     await delay(300)
     const s = scenario()
     if (s === 'error') return serverError()
-    const threads = s === 'empty' ? [] : listThreads()
-    return HttpResponse.json<ThreadListResponse>({
-      threads: threads.map(({ id, title, updated_at }) => ({ id, title, updated_at })),
-    })
+    return HttpResponse.json({ conversations: s === 'empty' ? [] : listConversations() })
   }),
 
-  http.post(`${API}/threads`, async ({ request }) => {
-    await delay(500)
+  // 5. 대화 만들기
+  http.post(`${API}/conversations`, async () => {
+    await delay(300)
+    if (scenario() === 'ask-error') return serverError()
+    return HttpResponse.json({ 'conversation-id': createConversation() }, { status: 201 })
+  }),
+
+  // 9. 지난 메시지 (최신 페이지부터, 페이지 안은 오래된 순)
+  http.get(`${API}/conversations/:conversationId/messages`, async ({ params, request }) => {
+    await delay(300)
+    if (scenario() === 'error') return serverError()
+    const messages = findMessages(String(params.conversationId))
+    if (!messages) return notFound()
+
+    const url = new URL(request.url)
+    const limit = Number(url.searchParams.get('limit') ?? 20)
+    const before = url.searchParams.get('before')
+    const end = before ? messages.findIndex((m) => m['message-id'] === before) : messages.length
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100 || end === -1) {
+      return error(422, 'INVALID_INPUT', '요청 값이 올바르지 않습니다.')
+    }
+    const start = Math.max(0, end - limit)
+    return HttpResponse.json({ messages: messages.slice(start, end), 'has-more': start > 0 })
+  }),
+
+  // 6. 질문 보내기 (SSE)
+  http.post(`${API}/conversations/:conversationId/messages`, async ({ params, request }) => {
+    const conversationId = String(params.conversationId)
     const s = scenario()
-    if (s === 'ask-error') return serverError()
+    if (!findMessages(conversationId)) return notFound()
+    if (s === 'busy' || busyConversations.has(conversationId)) {
+      return error(
+        409,
+        'CONVERSATION_BUSY',
+        '앞 질문에 답변하는 중입니다. 답변이 끝난 뒤 다시 보내 주세요.',
+      )
+    }
     // 질문 상한은 BE가 정한다 (phase 05). 목은 길이를 보지 않고, 거절은 이 시나리오로 흉내 낸다.
     if (s === 'ask-invalid') {
       return error(422, 'INVALID_INPUT', '질문이 너무 깁니다. 줄여서 다시 보내 주세요.')
     }
-    const body = (await request.json().catch(() => null)) as { question?: unknown } | null
-    const question = typeof body?.question === 'string' ? body.question.trim() : ''
-    if (!question) return error(422, 'INVALID_INPUT', '질문을 입력해 주세요.')
-    const thread = addThread(question)
-    return HttpResponse.json<CreateThreadResponse>(
-      { id: thread.id, title: thread.title },
-      { status: 201 },
-    )
-  }),
+    const body = (await request.json().catch(() => null)) as { content?: unknown } | null
+    const content = typeof body?.content === 'string' ? body.content.trim() : ''
+    if (!content) return error(422, 'INVALID_INPUT', '질문을 입력해 주세요.')
 
-  http.get(`${API}/threads/:threadId`, async ({ params }) => {
-    await delay(300)
-    if (scenario() === 'error') return serverError()
-    const thread = findThread(String(params.threadId))
-    if (!thread) return error(404, 'NOT_FOUND', '요청한 대상을 찾을 수 없습니다.')
-    return HttpResponse.json(thread)
+    busyConversations.add(conversationId)
+    const userMessage = appendMessage(conversationId, {
+      role: 'user',
+      type: null,
+      content,
+      citations: [],
+      options: [],
+    })
+    return new HttpResponse(answerStream(conversationId, content, userMessage, s), {
+      headers: { 'Content-Type': 'text/event-stream' },
+    })
   }),
 ]

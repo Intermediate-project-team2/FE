@@ -35,9 +35,28 @@ export class ApiError extends Error {
   }
 }
 
+type Query = Record<string, string | number | boolean | undefined>
+
 type RequestOptions = Omit<RequestInit, 'body' | 'method'> & {
   body?: unknown
-  query?: Record<string, string | number | boolean | undefined>
+  query?: Query
+}
+
+/** BE 주소. 같은 출처의 기본 경로 아래이고, 쿼리에서 undefined는 뺀다. SSE 요청(event-stream.ts)도 쓴다. */
+export function apiUrl(path: string, query?: Query) {
+  const url = new URL(BASE_URL + path, window.location.origin)
+  if (query) {
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined) url.searchParams.set(key, String(value))
+    }
+  }
+  return url
+}
+
+/** 응답 본문. JSON이면 파싱하고 아니면 글자 그대로 */
+export async function readBody(response: Response): Promise<unknown> {
+  const isJson = response.headers.get('Content-Type')?.includes('application/json')
+  return isJson ? response.json() : response.text()
 }
 
 async function request<T>(method: string, path: string, options: RequestOptions = {}) {
@@ -45,14 +64,7 @@ async function request<T>(method: string, path: string, options: RequestOptions 
   // FormData는 그대로 보낸다. Content-Type은 브라우저가 boundary와 함께 붙인다.
   const isFormData = body instanceof FormData
 
-  const url = new URL(BASE_URL + path, window.location.origin)
-  if (query) {
-    for (const [key, value] of Object.entries(query)) {
-      if (value !== undefined) url.searchParams.set(key, String(value))
-    }
-  }
-
-  const response = await fetch(url, {
+  const response = await fetch(apiUrl(path, query), {
     ...init,
     method,
     credentials: 'include',
@@ -64,8 +76,7 @@ async function request<T>(method: string, path: string, options: RequestOptions 
     body: isFormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
   })
 
-  const isJson = response.headers.get('Content-Type')?.includes('application/json')
-  const data: unknown = isJson ? await response.json() : await response.text()
+  const data = await readBody(response)
 
   if (!response.ok) throw new ApiError(response.status, data)
   return data as T

@@ -45,6 +45,19 @@ describe('describeError', () => {
     })
   })
 
+  it('409(앞 질문에 답하는 중)는 지금 다시 보내도 안 되고, BE message를 설명에 쓴다 (phase 04)', () => {
+    expect(
+      describeError(apiError(409, 'CONVERSATION_BUSY'), { failed: '질문을 보내지 못했습니다' }),
+    ).toEqual({ title: '질문을 보내지 못했습니다', description: 'BE 문구', retryable: false })
+  })
+
+  it('409인데 BE 형식이 아니면 고정 문구', () => {
+    expect(describeError(apiError(409))).toMatchObject({
+      description: '앞 질문에 답하는 중입니다. 답이 끝난 뒤 다시 보내 주세요.',
+      retryable: false,
+    })
+  })
+
   it('그 밖의 상태는 다시 시도할 수 있고, BE message를 설명에 쓰지 않는다', () => {
     const d = describeError(apiError(500, 'INTERNAL_ERROR'), {
       failed: '게시글을 불러오지 못했습니다',

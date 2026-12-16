@@ -41,21 +41,22 @@ src/
 │   └── styles/index.css      # 전역 스타일, 디자인 토큰
 ├── pages/                    # 라우트 하나 = 슬라이스 하나
 │   ├── home/                 # / 첫 화면: 제목, 질문창, 예시 질문
-│   ├── thread/               # /threads/:threadId 대화 화면 (phase 04에서 답변을 채움)
+│   ├── conversation/         # /conversations/:conversationId 대화 화면: 메시지, 진행 문구, 다시 묻기, 후속 질문창
 │   ├── not-found/
 │   └── route-error/          # 라우터 ErrorBoundary
 ├── widgets/
 │   └── app-sidebar/          # 데스크톱 사이드바, 모바일 위쪽 막대와 서랍, 대화 기록
 ├── features/
-│   ├── ask-question/         # 질문창: 질문 정리, Enter 보내기, 새 대화 만들기
+│   ├── ask-question/         # 질문창과 sendMessage(대화 만들기 → SSE 받기 → 캐시 갱신)
 │   └── theme-toggle/         # 테마 바꾸기
 ├── entities/
-│   └── thread/               # 대화 타입, 쿼리(목록·조회·생성), 기록 한 줄 링크
+│   └── conversation/         # 계약 Dto와 화면 타입, 경계 변환(map-dto), 쿼리(목록·메시지·진행 상태), 기록 링크
 └── shared/
-    ├── api/                  # apiClient(fetch 래퍼), ApiError, describeError
+    ├── api/                  # apiClient(fetch 래퍼), ApiError, describeError, postEventStream(SSE)
     ├── config/               # 화면 주소(routes)
     ├── lib/
     │   ├── dom/              # 브라우저 구독 훅: 문서 제목, 미디어 쿼리
+    │   ├── text/             # shortTitle (탭 제목 30자)
     │   ├── theme/            # ThemeProvider, useTheme
     │   └── utils.ts          # cn() (우리 토큰을 아는 tailwind-merge)
     └── ui/                   # shadcn/ui 컴포넌트 (pnpm exec shadcn add <name>)
@@ -69,7 +70,7 @@ src/
 
 ## 3. BE API 연동
 
-- BE의 엔드포인트와 요청·응답 형식은 BE 레포의 API 문서가 기준이다. (BE 문서 주소가 정해지면 여기에 링크한다.)
+- BE의 엔드포인트와 요청·응답 형식은 BE 레포의 API 계약이 기준이다: `team2-rfp-insight`의 `docs/API.md` (Draft v1, [PR #9](https://github.com/Intermediate-project-team2/team2-rfp-insight/pull/9)에서 합의 중). BE 구현 뒤에는 FastAPI의 `/openapi.json`이 기준이 된다.
 - 모든 요청은 `apiClient`(`src/shared/api/client.ts`)를 거친다. JSON 직렬화, 쿼리스트링, 에러(`ApiError`, `status`/`body`/`code` 포함)를 한곳에서 처리한다. BE 에러 본문이 `{ code, message }` 형식이면 `message`가 `ApiError.message`, `code`가 `ApiError.code`가 된다.
 - 화면에 에러를 보여 줄 때는 `describeError()`(문구)나 `shared/ui/error-state.tsx`(안내 + 다시 시도)를 쓴다. 4xx는 다시 요청해도 같으므로 쿼리가 재시도하지 않는다 (`app/api/query-client.ts`).
 - 기본 주소는 `VITE_API_BASE_URL`, 비어 있으면 같은 출처의 `/api`로 보낸다. 쿠키 인증을 쓰면 이 값은 같은 출처의 상대 경로(`/api`)여야 한다. 절대 주소를 넣으면 다른 출처라 쿠키가 붙지 않는다.
@@ -93,51 +94,73 @@ export const postDetailQuery = (postId: string) =>
 // 쓰는 곳: const post = useQuery(postDetailQuery(postId))
 ```
 
-### 대화 API (가정)
+### 대화 API (계약 Draft v1)
 
-BE가 아직 없어서 FE가 정한 가정이다 ([phase 03](phases/03-app-shell.md) "API"). 목으로 구현했고, BE와 합의하면 `entities/thread`와 `app/mocks`를 바꾼다.
+[phase 04](phases/04-conversation-api.md)에서 계약에 맞췄다. FE가 쓰는 것은 아래 넷이다. 계약이 바뀌면 `entities/conversation`과 `app/mocks`만 고친다.
 
-| 메서드·경로                  | 요청                   | 응답                                                  |
-| ---------------------------- | ---------------------- | ----------------------------------------------------- |
-| `GET /api/threads`           | –                      | `{ threads: { id, title, updated_at }[] }` 최근 순    |
-| `POST /api/threads`          | `{ question: string }` | `201 { id, title }`. 질문이 비면 `422`                |
-| `GET /api/threads/:threadId` | –                      | `{ id, title, created_at, updated_at }`. 없으면 `404` |
+| #   | 메서드·경로                                    | 요청            | 응답                                                                                    |
+| --- | ---------------------------------------------- | --------------- | --------------------------------------------------------------------------------------- |
+| 5   | `POST /api/conversations`                      | –               | `201 { "conversation-id" }`                                                             |
+| 6   | `POST /api/conversations/:id/messages`         | `{ "content" }` | SSE: `status` 여러 번 → `result`(메시지) 또는 `error` 한 번. 시작 전 404·409·422·500    |
+| 8   | `GET /api/conversations`                       | –               | `{ conversations: [{ "conversation-id", title, "updated-at" }] }` 최근 순, 빈 대화 제외 |
+| 9   | `GET /api/conversations/:id/messages?limit=20` | –               | `{ messages, "has-more" }` (페이지 안은 오래된 순). 없으면 404                          |
 
-- 대화 제목은 첫 질문이다.
-- 질문 길이는 FE가 제한하지 않는다. 상한은 BE가 정하고, 넘으면 `422 { code: "INVALID_INPUT", message }`로 이유를 알려 준다. 질문창은 그 `message`를 보여 준다 ([phase 05](phases/05-question-length.md)).
-- 턴(질문-답 묶음), 에이전트 단계, 출처는 phase 04에서 정한다.
+- **경계 변환**: 계약 키는 kebab-case다(`message-id`). `entities/conversation/model/map-dto.ts`가 화면용 camelCase 타입으로 바꾼다. 화면 코드는 Dto를 쓰지 않는다. FE는 snake_case를 제안했다(PR #9 리뷰). 정해지면 Dto·변환·목만 바꾼다.
+- **SSE**: `EventSource`는 GET만 돼서 `shared/api/postEventStream`이 `fetch` 본문을 읽는다. 조각 나누기는 `parseSseChunk`다. `:` 주석 줄(heartbeat)은 무시한다. 스트림 전 실패는 `ApiError`, 열리면 `onOpen`.
+- **질문 보내기** (`features/ask-question/model/send-message.ts`)
+  1. 대화가 없으면 만든다.
+  2. 질문을 메시지 캐시에 먼저 붙인다.
+  3. 진행 상태를 `conversationKeys.stream(id)`에 쓴다. 대화 화면은 `streamQuery`로 읽는다.
+  4. 첫 질문은 스트림이 열린 뒤 대화 화면으로 이동한다.
+  5. `result`면 답을 붙이고, 목록·메시지를 무효화한다.
+- FE 제안 이벤트(아직 계약 밖)도 처리한다: `accepted`(저장된 사용자 메시지로 임시 질문 교체), `status.step`. 모르는 이벤트는 무시한다.
+- **오류 문구**
+  - 보내기 거절 `409`·`422`는 `describeError`가 BE `message`를 설명으로 준다. 질문창이 "질문을 보내지 못했습니다. {설명}"을 보이고 질문을 되살린다.
+  - 스트림 중 `error`(`AGENT_FAILED`)와 끊김은 대화 화면에 문구와 "다시 묻기"를 보인다.
+- 질문 길이는 FE가 제한하지 않는다. 상한은 BE가 정하고 `422 { code: "INVALID_INPUT", message }`로 알린다 ([phase 05](phases/05-question-length.md)).
+- 대화 화면 제목은 첫 사용자 메시지다(대화 하나를 받는 API가 없다). 탭 제목은 앞 30자로 줄인다.
 
 ### 목 API (MSW)
 
-BE가 구현되기 전에는 [MSW](https://mswjs.io)로 위 API를 흉내 내는 목을 쓴다. 네트워크 단에서 가로채므로 화면 코드는 실제 BE와 똑같이 `apiClient`를 쓴다.
+BE가 구현되기 전에는 [MSW](https://mswjs.io)로 위 계약을 흉내 내는 목을 쓴다. 네트워크 단에서 가로채므로 화면 코드는 실제 BE와 똑같이 `apiClient`를 쓴다.
 
 - 켜기: `.env.local`에 `VITE_API_MOCK=true`를 넣고 `pnpm dev`. 값이 없으면 목 코드가 번들에 들어가지 않는다.
-- 위치: `src/app/mocks/` (`handlers.ts`, `threads.ts`, `browser.ts`, `enable-mocking.ts`). 목은 엔티티 타입을 쓰므로 모든 레이어를 import 할 수 있는 `app`에 둔다.
-- 대화 기록은 `localStorage`의 `team2-mock-threads`에 남는다. 처음에는 견본 대화 2개가 있다. 지우려면 `localStorage.removeItem('team2-mock-threads')`.
-- 응답은 300~500ms 늦게 온다 (불러오는 중 화면을 보려고).
+- 위치: `src/app/mocks/` (`handlers.ts`, `conversations.ts` 저장소, `answers.ts` 견본 답, `browser.ts`, `enable-mocking.ts`). 목은 엔티티 타입을 쓰므로 모든 레이어를 import 할 수 있는 `app`에 둔다.
+- 대화와 메시지는 `localStorage`의 `team2-mock-conversations`에 계약 Dto 그대로 남는다. 처음에는 견본 대화 1개가 있다. 지우려면 `localStorage.removeItem('team2-mock-conversations')`.
+- 조회는 300ms 늦게 온다(불러오는 중 화면을 보려고). SSE는 진행 문구 4개를 400ms 간격으로 보낸 뒤 결과를 보낸다. 간격은 `localStorage.setItem('team2-mock-delay', '<ms>')`로 바꾼다(통합 테스트는 0).
+- 답은 질문 낱말로 계약 문서의 예시를 고른다: `비교`(표), `예산`, `보안`·`요구사항`(목록·원문 인용), `마감`(clarification 선택지), `R023: …`(선택지에 답함), `낙찰`(abstain). 그 밖에는 견본 답 한 줄이다.
 - 시나리오: 브라우저 콘솔에서 `localStorage.setItem('team2-mock', '<값>')` 후 새로고침. 되돌리기는 `localStorage.removeItem('team2-mock')`.
 
-  | 값            | 동작                                               |
-  | ------------- | -------------------------------------------------- |
-  | `empty`       | 대화 기록이 비었다                                 |
-  | `error`       | 대화 기록·대화 조회가 500                          |
-  | `ask-error`   | 질문 보내기(새 대화 만들기)가 500                  |
-  | `ask-invalid` | 질문 보내기가 422 (BE가 질문 상한을 넘었다고 거절) |
+  | 값            | 동작                                                                       |
+  | ------------- | -------------------------------------------------------------------------- |
+  | `empty`       | 대화 기록이 비었다                                                         |
+  | `error`       | 대화 기록·메시지 조회가 500                                                |
+  | `ask-error`   | 대화 만들기가 500                                                          |
+  | `ask-invalid` | 메시지 보내기가 422 (BE가 질문 상한을 넘었다고 거절, phase 05)             |
+  | `busy`        | 메시지 보내기가 409 `CONVERSATION_BUSY`                                    |
+  | `agent-fail`  | 스트림 도중 `event: error`(`AGENT_FAILED`). 질문만 남는다(계약 9번 Case 4) |
+  | `proposal`    | FE가 제안한 `event: accepted`와 `status.step`을 보낸다                     |
 
-- 없는 대화(`/threads/nope`)는 404다.
+- 없는 대화(`/conversations/nope`)는 404다.
 - 같은 핸들러를 통합 테스트(`src/app/app-flow.test.tsx`)가 MSW node로 쓴다. 핸들러를 바꾸면 이 테스트도 돌려 본다.
 - BE에 새 엔드포인트가 생기면 화면을 만들기 전에 목 핸들러부터 추가한다.
 - `public/mockServiceWorker.js`는 `msw init`이 만드는 파일이라 고치지 않는다. MSW를 올리면 `pnpm exec msw init public`으로 다시 만든다.
 
 ### BE와 합의할 것
 
-- [ ] API 기본 경로와 로컬 포트 (지금 설정: `/api`, `8080`)
-- [ ] 인증 방식 (쿠키 / 토큰). 쿠키면 지금 설정(`credentials: 'include'`) 그대로 쓴다.
-- [ ] 에러 응답 형식 (지금 가정: `{ code, message }`, `ApiError`가 읽는다)
-- [ ] API 스펙 공유 방법 (OpenAPI 등). 타입 자동 생성을 검토한다.
-- [ ] 헬스체크 엔드포인트
-- [ ] 대화 API (위 "대화 API (가정)"): 경로, 필드 이름(snake_case), 대화 제목을 누가 정하는지, 질문 상한(BE가 정하고 422 `message`로 알림. BE PR `team2-rfp-insight#9` 리뷰에서 요청)
-- [ ] 대화 기록의 주인: 로그인이 없을 때 BE가 사용자(브라우저·세션)를 어떻게 구분하는지
+BE 계약 초안(PR #9)의 "합의 체크리스트"와 FE 리뷰 기준이다.
+
+- [x] API 기본 경로와 로컬 포트: `/api`, `8080` (계약과 같음)
+- [x] 인증 방식: `session` 쿠키. FE는 `credentials: 'include'` 그대로
+- [x] 에러 응답 형식: `{ code, message }`. `ApiError`가 읽는다
+- [x] API 스펙 공유: 합의 전에는 계약 문서, 구현 뒤에는 `/openapi.json`
+- [x] 헬스체크: `GET /api/health`
+- [ ] JSON 키 형식: FE는 snake_case를 제안했다 (PR #9 리뷰)
+- [ ] SSE `data`는 한 줄 JSON, 첫 이벤트 `accepted`, `status.step` (FE 제안)
+- [ ] 끊겼을 때 run·저장 규칙과 `CONVERSATION_BUSY` 해제 시점 (FE 리뷰 900행)
+- [ ] 질문 상한 N과 422 `message` (phase 05)
+- [ ] M2에는 8·9번(대화 목록·지난 메시지)이 없다(M3). 실제 BE에 붙일 때 사이드바와 지난 대화를 어떻게 처리할지 정한다
+- [ ] 배포 때: cookie `SameSite`·`Secure`, 프록시의 SSE 버퍼링(`X-Accel-Buffering: no`, heartbeat)
 
 ## 4. 의존성 보안 (공급망 공격 대비)
 

@@ -1,0 +1,124 @@
+import { QueryClient } from '@tanstack/react-query'
+import { describe, expect, it, vi } from 'vitest'
+
+import {
+  conversationKeys,
+  conversationListQuery,
+  createConversation,
+  messagesQuery,
+  streamQuery,
+} from './conversation-queries'
+
+function stubFetch(status: number, body: unknown) {
+  const fetchMock = vi.fn(
+    async () =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+  )
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+/** fetch에 넘어간 요청: 경로, 쿼리, 메서드, 본문 */
+function requestOf(fetchMock: ReturnType<typeof stubFetch>) {
+  const [url, init] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit]
+  const parsed = new URL(url)
+  return {
+    path: parsed.pathname,
+    search: parsed.search,
+    method: init.method,
+    body: init.body === undefined ? undefined : JSON.parse(String(init.body)),
+  }
+}
+
+const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+describe('conversationKeys', () => {
+  it('목록·메시지·진행 상태 키는 모두 conversations 아래에 있다 (한 번에 무효화)', () => {
+    expect(conversationKeys.all).toEqual(['conversations'])
+    expect(conversationKeys.list()).toEqual(['conversations', 'list'])
+    expect(conversationKeys.messages('c_7')).toEqual(['conversations', 'c_7', 'messages'])
+    expect(conversationKeys.stream('c_7')).toEqual(['conversations', 'c_7', 'stream'])
+  })
+})
+
+describe('conversationListQuery', () => {
+  it('GET /api/conversations 응답을 화면용 목록으로 바꾼다 (계약 8번)', async () => {
+    const fetchMock = stubFetch(200, {
+      conversations: [
+        {
+          'conversation-id': 'c_7',
+          title: '예산 얼마야?',
+          'updated-at': '2026-12-19T10:13:00+09:00',
+        },
+      ],
+    })
+
+    await expect(newClient().fetchQuery(conversationListQuery())).resolves.toEqual([
+      { conversationId: 'c_7', title: '예산 얼마야?', updatedAt: '2026-12-19T10:13:00+09:00' },
+    ])
+    expect(requestOf(fetchMock)).toMatchObject({ path: '/api/conversations', method: 'GET' })
+    expect(conversationListQuery().queryKey).toEqual(conversationKeys.list())
+  })
+})
+
+describe('messagesQuery', () => {
+  it('GET /api/conversations/:id/messages?limit=20, id는 인코딩한다 (계약 9번)', async () => {
+    const fetchMock = stubFetch(200, { messages: [], 'has-more': false })
+
+    await expect(newClient().fetchQuery(messagesQuery('a/b'))).resolves.toEqual({
+      messages: [],
+      hasMore: false,
+    })
+    expect(requestOf(fetchMock)).toMatchObject({
+      path: '/api/conversations/a%2Fb/messages',
+      search: '?limit=20',
+      method: 'GET',
+    })
+    expect(messagesQuery('a/b').queryKey).toEqual(conversationKeys.messages('a/b'))
+  })
+
+  it('404면 ApiError로 실패한다', async () => {
+    stubFetch(404, { code: 'NOT_FOUND', message: '대화를 찾을 수 없습니다.' })
+
+    await expect(newClient().fetchQuery(messagesQuery('nope'))).rejects.toMatchObject({
+      status: 404,
+      code: 'NOT_FOUND',
+    })
+  })
+})
+
+describe('createConversation', () => {
+  it('POST /api/conversations를 본문 없이 보내고 conversationId를 준다 (계약 5번)', async () => {
+    const fetchMock = stubFetch(201, { 'conversation-id': 'c_8' })
+
+    await expect(createConversation()).resolves.toBe('c_8')
+    expect(requestOf(fetchMock)).toEqual({
+      path: '/api/conversations',
+      search: '',
+      method: 'POST',
+      body: undefined,
+    })
+  })
+})
+
+describe('streamQuery', () => {
+  it('보내는 쪽이 쓰기 전에는 idle이고, 서버에 묻지 않는다', async () => {
+    const fetchMock = stubFetch(200, {})
+    const client = newClient()
+
+    await expect(client.fetchQuery(streamQuery('c_7'))).resolves.toEqual({ state: 'idle' })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(streamQuery('c_7').queryKey).toEqual(conversationKeys.stream('c_7'))
+  })
+
+  it('보내는 쪽이 캐시에 쓴 값을 그대로 읽는다', async () => {
+    const client = newClient()
+    const streaming = { state: 'streaming', question: 'q', status: null, step: null } as const
+    client.setQueryData(conversationKeys.stream('c_7'), streaming)
+
+    await expect(client.fetchQuery(streamQuery('c_7'))).resolves.toEqual(streaming)
+  })
+})
