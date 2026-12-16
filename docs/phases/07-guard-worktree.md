@@ -1,12 +1,12 @@
 # Phase 07: Claude Code 훅이 worktree를 기준으로 판단하게 하기
 
-- 상태: 리뷰 중
+- 상태: 완료
 - 선행 phase: 없음
 - 관련 이슈: #15
 - 브랜치: `fix/15-guard-worktree`
 - 계획 커밋: `b6961b8`
 - 구현 커밋: `1f2d6a8`
-- 리뷰 문서: [07-guard-worktree-review.md](../reviews/07-guard-worktree-review.md) (리뷰 단계에서 작성)
+- 리뷰 문서: [07-guard-worktree-review.md](../reviews/07-guard-worktree-review.md)
 
 ## 목표
 
@@ -103,11 +103,11 @@
 
 ## 완료 기준
 
-- [ ] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
-- [ ] 테스트 계획 표의 사례가 모두 테스트로 있고 통과한다. 기존 훅 사례도 그대로 통과한다.
-- [ ] 실제 레포 배치(프로젝트 폴더 `FE`, worktree `FE-guard-worktree`)에서 고친 훅을 직접 실행하면, worktree를 가리키는 커밋·수정·lint를 그 worktree 기준으로 판단한다. 프로젝트 폴더가 `main`인 경우는 훅 테스트로 확인한다.
-- [ ] 훅에 `.claude/**` 같은 확인 대상 파일 목록을 새로 적지 않았다 (settings.json에서 읽는다).
-- [ ] `docs/guardrails.md`가 worktree 기준 판단을 설명한다.
+- [x] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
+- [x] 테스트 계획 표의 사례가 모두 테스트로 있고 통과한다. 기존 훅 사례도 그대로 통과한다.
+- [x] 실제 레포 배치(프로젝트 폴더 `FE`, worktree `FE-guard-worktree`)에서 고친 훅을 직접 실행하면, worktree를 가리키는 커밋·수정·lint를 그 worktree 기준으로 판단한다. 프로젝트 폴더가 `main`인 경우는 훅 테스트로 확인한다.
+- [x] 훅에 `.claude/**` 같은 확인 대상 파일 목록을 새로 적지 않았다 (settings.json에서 읽는다).
+- [x] `docs/guardrails.md`가 worktree 기준 판단을 설명한다.
 
 ## 위험과 열린 질문
 
@@ -122,3 +122,4 @@
 - 2026-12-16: 작성. 승인됨 (훅 `.claude/hooks/guard.mjs` 수정 승인 포함).
 - 2026-12-16: 완료 기준 3 변경. 훅은 프로젝트 폴더에 체크아웃된 버전이 돌아서(위험 5) 머지 전에는 이 phase의 커밋으로 고친 훅을 확인할 수 없다. 실제 레포 배치에서 고친 훅을 직접 실행해 확인하고, 프로젝트 폴더가 `main`인 경우는 훅 테스트로 본다. 프로젝트 폴더는 다른 세션이 쓰므로 `main`으로 바꾸지 않는다.
 - 2026-12-16: 구현. 계획대로 했다. RED `7c56de3`에서 새 사례 13개가 실패했고(나머지 5개는 지금도 통과하는 회귀 방지 사례), 구현 뒤 훅 테스트 73개가 모두 통과한다. 명령줄에 `main`을 직접 적은 푸시(`git push origin main`)는 다른 레포여도 지금처럼 확인을 받는다(보수적으로 둠).
+- 2026-12-16: 리뷰 수정 후 통과. 아직 없는 폴더로 cd하는 명령에서 브랜치 검사를 건너뛰던 것과 edit의 deny·ask 순서를 고쳤다 (`ffe22c1`, 리뷰 발견 1·2).
