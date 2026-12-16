@@ -4,8 +4,8 @@
 - 선행 phase: [06 BE API 계약 v2 반영](06-contract-v2.md) (완료)
 - 관련 이슈: #18
 - 브랜치: `feat/18-answer-rendering`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `f8c946b` (계획 변경 `9162c53`)
+- 구현 커밋: `f038ecf` (RED `f27a41e`·`63a341a`, 구현 `5710b62`·`f5ae3d4`·`cc059a8`)
 - 리뷰 문서: [07-answer-rendering-review.md](../reviews/07-answer-rendering-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -166,14 +166,14 @@ AI 답을 글자 그대로가 아니라 계약대로 그린다. 이 phase가 끝
 
 ## 작업 단계
 
-- [ ] 1. 의존성 추가(`react-markdown@10.1.0`, `remark-gfm@4.0.1`), 설치 결과 확인
-- [ ] 2. `lib`: `documentPdfUrl`, `remarkCitations`, `composerHint` (테스트 먼저)
-- [ ] 3. `ui`: `AnswerMarkdown`, `CitationList` (컴포넌트 테스트 먼저)
-- [ ] 4. `ConversationPage`: type별 표시, 선택지 보내기, 질문창 안내 문구
-- [ ] 5. 목 Case 10, 통합 테스트
-- [ ] 6. Playwright로 라이트·다크·모바일 화면 확인
-- [ ] 7. 문서: `design-system.md` 4.8, `architecture.md`
-- [ ] 8. `pnpm format:check`, `lint`, `typecheck`, `build`, `test`, `test:scripts`, `check:process` 통과
+- [x] 1. 의존성 추가(`react-markdown@10.1.0`, `remark-gfm@4.0.1`), 설치 결과 확인
+- [x] 2. `lib`: `documentPdfUrl`, `remarkCitations`, `composerHint` (테스트 먼저)
+- [x] 3. `ui`: `AnswerMarkdown`, `CitationList` (컴포넌트 테스트 먼저)
+- [x] 4. `ConversationPage`: type별 표시, 선택지 보내기, 질문창 안내 문구
+- [x] 5. 목 Case 10, 통합 테스트
+- [x] 6. Playwright로 라이트·다크·모바일 화면 확인
+- [x] 7. 문서: `design-system.md` 4.8, `architecture.md`
+- [x] 8. `pnpm format:check`, `lint`, `typecheck`, `build`, `test`, `test:scripts`, `check:process` 통과
 
 ## 완료 기준
 
