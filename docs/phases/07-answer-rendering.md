@@ -58,7 +58,7 @@ AI 답을 글자 그대로가 아니라 계약대로 그린다. 이 phase가 끝
    - 누르면 그 값을 새 질문으로 보낸다(`sendMessage`, `retry` 아님).
    - 마지막 메시지가 clarification이면 질문창 안내 문구를 바꾼다. 선택지가 있으면 "답을 입력하거나 위에서 고르세요", 없으면 "답을 입력하세요"다.
 5. **abstain**: 본문을 `text-muted-foreground`로 보인다. 계약상 출처가 없으니 출처 목록도 없다.
-6. **목 API**: 견본 답에 Case 10(선택지 없는 clarification, `요약`)을 더한다. 나머지 Case(표, 목록·quote, clarification 선택지, abstain)는 이미 있다.
+6. **목 API**: 견본 답에 계약 Case 5(번호 목록, `page` null, `보여줘`)와 Case 10(선택지 없는 clarification, `요약`)을 더한다. 나머지 Case(표, 목록·quote, clarification 선택지, abstain)는 이미 있다. `answers.ts`의 Case 번호 주석을 계약 v2 번호로 고친다.
 7. **문서**: `design-system.md` 4.8에 답 렌더링 규칙을 적는다. `architecture.md`에는 Markdown 의존성과 PDF 주소 규칙을 적는다.
 
 ### 하지 않는 것
@@ -123,7 +123,7 @@ AI 답을 글자 그대로가 아니라 계약대로 그린다. 이 phase가 끝
 | ------ | ------------------ | ------------------------------------------------------------------------------------------------------------------- |
 | pages  | `conversation/lib` | `document-url.ts`(`documentPdfUrl`), `remark-citations.ts`(`[n]` → 출처 링크), `composer-hint.ts`(질문창 안내 문구) |
 | pages  | `conversation/ui`  | `AnswerMarkdown.tsx`, `CitationList.tsx`, `MessageBlock`의 type별 표시와 선택지                                     |
-| app    | `mocks`            | 견본 답 Case 10                                                                                                     |
+| app    | `mocks`            | 견본 답 Case 5·10                                                                                                   |
 
 `documentPdfUrl`은 `@/shared/api`의 `apiUrl`로 주소를 만든다(`/api` 기본 경로를 따른다).
 
@@ -161,6 +161,7 @@ AI 답을 글자 그대로가 아니라 계약대로 그린다. 이 phase가 끝
   - `비교`: 표 머리글과 칸이 보인다.
   - `마감`: 선택지 두 개가 보이고 질문창 안내 문구가 바뀐다. 하나를 누르면 그 값이 말풍선이 되고 답이 붙으며 선택지는 사라진다.
   - `요약`: 선택지 없는 clarification이면 안내 문구가 "답을 입력하세요"다.
+  - `보여줘`: 번호 목록이 보이고, `page`가 null인 출처는 쪽수 없이 `#page` 없는 주소다.
   - `낙찰`: abstain 본문이 보이고 출처 목록이 없다.
 
 ## 작업 단계
@@ -196,3 +197,4 @@ AI 답을 글자 그대로가 아니라 계약대로 그린다. 이 phase가 끝
 ## 변경 기록
 
 - 2026-12-16: 작성, 승인
+- 2026-12-16: 목에 계약 Case 5(번호 목록, `page` null)를 더한다. 쪽수 없는 출처 줄을 화면과 통합 테스트로 확인하려는 것이다. 계약 문서를 다시 보니 `answers.ts`의 Case 번호 주석이 v2 번호와 달라서(예: abstain은 Case 11) 같이 고친다.
