@@ -105,7 +105,7 @@
 
 - [ ] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
 - [ ] 테스트 계획 표의 사례가 모두 테스트로 있고 통과한다. 기존 훅 사례도 그대로 통과한다.
-- [ ] 프로젝트 폴더가 `main`일 때 이 phase의 worktree에서 Claude가 `cd <worktree> && git commit`으로 커밋할 수 있다 (이 phase의 커밋으로 실제 확인).
+- [ ] 실제 레포 배치(프로젝트 폴더 `FE`, worktree `FE-guard-worktree`)에서 고친 훅을 직접 실행하면, worktree를 가리키는 커밋·수정·lint를 그 worktree 기준으로 판단한다. 프로젝트 폴더가 `main`인 경우는 훅 테스트로 확인한다.
 - [ ] 훅에 `.claude/**` 같은 확인 대상 파일 목록을 새로 적지 않았다 (settings.json에서 읽는다).
 - [ ] `docs/guardrails.md`가 worktree 기준 판단을 설명한다.
 
@@ -120,3 +120,4 @@
 ## 변경 기록
 
 - 2026-12-16: 작성. 승인됨 (훅 `.claude/hooks/guard.mjs` 수정 승인 포함).
+- 2026-12-16: 완료 기준 3 변경. 훅은 프로젝트 폴더에 체크아웃된 버전이 돌아서(위험 5) 머지 전에는 이 phase의 커밋으로 고친 훅을 확인할 수 없다. 실제 레포 배치에서 고친 훅을 직접 실행해 확인하고, 프로젝트 폴더가 `main`인 경우는 훅 테스트로 본다. 프로젝트 폴더는 다른 세션이 쓰므로 `main`으로 바꾸지 않는다.
