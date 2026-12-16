@@ -18,7 +18,7 @@ const PRODUCT_LAYERS = ['src/{pages,widgets,features,entities}/**/*.{ts,tsx}']
 const API_SEGMENT = ['src/shared/api/**']
 
 // src/app/styles/index.css의 @theme 팔레트 이름. 팔레트를 바꾸면 같이 고친다.
-const OUR_PALETTE = 'ink|danger'
+const OUR_PALETTE = 'ink|tide|danger'
 const TAILWIND_PALETTE =
   'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|mauve|olive|mist|taupe'
 const OUR_PALETTE_CLASS = String.raw`\b[a-z-]+-(${OUR_PALETTE})-\d+\b`

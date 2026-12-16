@@ -44,6 +44,11 @@ const CASES = [
     expect: 'no-restricted-syntax',
   },
   {
+    file: 'src/features/x/ui/X.tsx',
+    code: `export const X = () => <span className="bg-tide-600 text-ink-0" />`,
+    expect: 'no-restricted-syntax',
+  },
+  {
     file: 'src/pages/x/ui/X.tsx',
     code: `export const c = 'bg-(--color-ink-100)'`,
     expect: 'no-restricted-syntax',
@@ -70,7 +75,7 @@ const CASES = [
   },
   {
     file: 'src/pages/x/ui/X.tsx',
-    code: `export const c = 'flex whitespace-nowrap bg-background text-muted-foreground text-brand border-transparent bg-chart-1 text-primary-foreground'`,
+    code: `export const c = 'flex whitespace-nowrap bg-background text-muted-foreground text-brand bg-brand-soft placeholder:text-placeholder text-body border-transparent bg-chart-1 text-primary-foreground'`,
     expect: null,
   },
 
