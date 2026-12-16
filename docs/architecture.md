@@ -134,7 +134,7 @@ BE가 구현되기 전에는 [MSW](https://mswjs.io)로 위 계약을 흉내 내
 
 - 켜기: `.env.local`에 `VITE_API_MOCK=true`를 넣고 `pnpm dev`. 값이 없으면 목 코드가 번들에 들어가지 않는다.
 - 위치: `src/app/mocks/` (`handlers.ts`, `conversations.ts` 저장소, `answers.ts` 견본 답, `browser.ts`, `enable-mocking.ts`). 목은 엔티티 타입을 쓰므로 모든 레이어를 import 할 수 있는 `app`에 둔다.
-- 대화와 메시지는 `localStorage`의 `team2-mock-conversations`에 계약 Dto 그대로 남는다. 처음에는 견본 대화 1개가 있다. 지우려면 `localStorage.removeItem('team2-mock-conversations')`.
+- 대화와 메시지는 `localStorage`의 `team2-mock-conversations`에 계약 Dto 그대로 남는다. 처음에는 견본 대화 1개가 있다. 지우려면 `localStorage.removeItem('team2-mock-conversations')`. `answering` 시나리오의 뒤에서 도는 run은 `team2-mock-pending`에 답이 저장될 시각으로 남는다. 브라우저 목은 페이지 안에서 돌아서, 메모리에 두면 새로고침할 때 사라지기 때문이다.
 - 조회는 300ms 늦게 온다(불러오는 중 화면을 보려고). SSE는 `accepted` 뒤 진행 문구 5개를 400ms 간격으로 보내고 결과를 보낸다. 간격은 `localStorage.setItem('team2-mock-delay', '<ms>')`로 바꾼다(통합 테스트는 0).
 - 4,000자를 넘는 질문은 422 "질문은 4,000자까지 보낼 수 있습니다."(계약 v2 Case 19). 답 없이 끝난 마지막 질문과 같은 내용을 다시 보내면 새로 저장하지 않는다.
 - 답은 질문 낱말로 계약 문서의 예시를 고른다: `비교`(표), `예산`, `보안`·`요구사항`(목록·원문 인용), `마감`(clarification 선택지), `R023: …`(선택지에 답함), `낙찰`(abstain). 그 밖에는 견본 답 한 줄이다.
