@@ -37,6 +37,9 @@ afterEach(() => server.resetHandlers())
 
 const history = () => screen.getByRole('navigation', { name: '최근' })
 
+/** 계약 Case 3의 답. 본문의 [1]은 출처 번호 알약이라 글자로는 찾지 않는다 (phase 07) */
+const BUDGET_ANSWER = /^예산은 3억 5천만 원입니다\./
+
 /** 대화 화면의 내 질문 말풍선들 (phase 04 리뷰 뒤 변경: 질문은 제목이 아니라 말풍선) */
 const userBubbles = () => Array.from(document.querySelectorAll('[data-message-role="user"]'))
 
@@ -146,7 +149,7 @@ describe('답 받기와 후속 질문 (phase 04)', () => {
 
     const main = screen.getByRole('main')
     expect(await within(main).findByRole('status')).toHaveTextContent(/중입니다/)
-    expect(await screen.findByText('예산은 3억 5천만 원입니다. [1]')).toBeInTheDocument()
+    expect(await screen.findByText(BUDGET_ANSWER)).toBeInTheDocument()
     expect(within(main).queryByRole('status')).not.toBeInTheDocument()
   })
 
@@ -155,7 +158,7 @@ describe('답 받기와 후속 질문 (phase 04)', () => {
     await renderApp()
 
     await user.type(await screen.findByLabelText('질문'), '스마트 가로등 사업 예산 얼마야?{Enter}')
-    await screen.findByText('예산은 3억 5천만 원입니다. [1]')
+    await screen.findByText(BUDGET_ANSWER)
     const path = window.location.pathname
 
     await user.type(screen.getByLabelText('질문'), '그 사업 보안 요구사항 정리해줘{Enter}')
@@ -175,7 +178,7 @@ describe('답 받기와 후속 질문 (phase 04)', () => {
     window.history.replaceState(null, '', '/conversations/c_seed_budget')
     const user = userEvent.setup()
     await renderApp()
-    await screen.findByText('예산은 3억 5천만 원입니다. [1]')
+    await screen.findByText(BUDGET_ANSWER)
     await user.click(screen.getAllByRole('link', { name: '새 질문' })[0]!)
 
     await user.type(await screen.findByLabelText('질문'), '하자 보수 기간은?{Enter}')
@@ -229,7 +232,7 @@ describe('시나리오', () => {
     localStorage.removeItem('team2-mock')
     await user.click(within(alert).getByRole('button', { name: '다시 묻기' }))
 
-    expect(await screen.findByText('예산은 3억 5천만 원입니다. [1]')).toBeInTheDocument()
+    expect(await screen.findByText(BUDGET_ANSWER)).toBeInTheDocument()
     // 계약 v2: 같은 질문으로 다시 보내면 새로 저장하지 않는다. 말풍선은 하나다
     expect(userBubbles()).toHaveLength(1)
   })
@@ -252,7 +255,7 @@ describe('시나리오', () => {
     expect(within(main).queryByText(/답을 받지 못한/)).not.toBeInTheDocument()
     await user.click(retry)
 
-    expect(await screen.findByText('예산은 3억 5천만 원입니다. [1]')).toBeInTheDocument()
+    expect(await screen.findByText(BUDGET_ANSWER)).toBeInTheDocument()
     expect(userBubbles()).toHaveLength(1)
     expect(screen.queryByRole('button', { name: '다시 묻기' })).not.toBeInTheDocument()
   })
@@ -287,9 +290,7 @@ describe('시나리오', () => {
     )
     expect(screen.queryByRole('button', { name: '다시 묻기' })).not.toBeInTheDocument()
 
-    expect(
-      await screen.findByText('예산은 3억 5천만 원입니다. [1]', undefined, { timeout: 8000 }),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(BUDGET_ANSWER, undefined, { timeout: 8000 })).toBeInTheDocument()
     expect(within(main).queryByRole('status')).not.toBeInTheDocument()
     expect(within(main).queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: '질문 보내기' })).not.toHaveAttribute(
@@ -321,9 +322,7 @@ describe('시나리오', () => {
     expect(userBubbles()).toHaveLength(1)
 
     localStorage.removeItem('team2-mock')
-    expect(
-      await screen.findByText('예산은 3억 5천만 원입니다. [1]', undefined, { timeout: 8000 }),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(BUDGET_ANSWER, undefined, { timeout: 8000 })).toBeInTheDocument()
     server.events.removeListener('response:mocked', onResponse)
   }, 25000)
 
@@ -398,5 +397,108 @@ describe('시나리오', () => {
       'href',
       '/',
     )
+  })
+})
+
+describe('답 렌더링 (phase 07)', () => {
+  /** 새 대화에서 묻고 답이 올 때까지 기다린다. 답 아래 출처 목록(없으면 null)을 돌려준다 */
+  async function askAndWait(question: string, answer: RegExp) {
+    const user = userEvent.setup()
+    await renderApp()
+    await user.type(await screen.findByLabelText('질문'), `${question}{Enter}`)
+    await screen.findByText(answer)
+    return { user, sources: () => screen.queryByRole('region', { name: '출처' }) }
+  }
+
+  const pdf = (link: HTMLElement) => new URL(link.getAttribute('href') ?? '')
+
+  it('본문의 [n]은 출처 PDF 쪽을 새 탭으로 여는 번호 알약이고, 답 아래에 출처 목록이 있다 (Case 3)', async () => {
+    const { sources } = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
+
+    const pill = screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽, 새 탭' })
+    expect(pdf(pill).pathname).toBe('/api/documents/R023/raw')
+    expect(pdf(pill).hash).toBe('#page=12')
+    expect(pill).toHaveAttribute('target', '_blank')
+
+    const rows = within(sources()!).getAllByRole('link')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toHaveAccessibleName('출처 1: 스마트 가로등 통합관제 · 12쪽, 새 탭')
+    expect(rows[0]).toHaveAttribute('href', pill.getAttribute('href'))
+    expect(rows[0]).toHaveAttribute('target', '_blank')
+  })
+
+  it('목록 답은 list로 그리고, 출처 줄 아래에 근거 원문(quote)이 보인다 (Case 2)', async () => {
+    const { sources } = await askAndWait('그 사업 보안 요구사항 정리해줘', /보안 요구사항은/)
+
+    const main = screen.getByRole('main')
+    expect(within(main).getAllByRole('listitem').length).toBeGreaterThanOrEqual(2)
+    const rows = within(sources()!).getAllByRole('link')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveTextContent(
+      '“개인정보는 안전한 알고리즘으로 암호화하여 저장하여야 한다.”',
+    )
+    expect(pdf(rows[1]!).hash).toBe('#page=32')
+  })
+
+  it('표 답은 table로 그린다 (Case 4)', async () => {
+    await askAndWait('두 사업 예산 비교해줘', /유지보수 사업의 예산이/)
+
+    const table = screen.getByRole('table')
+    expect(within(table).getByRole('columnheader', { name: '공고' })).toBeInTheDocument()
+    expect(within(table).getByRole('cell', { name: '스마트 가로등 유지보수' })).toBeInTheDocument()
+    expect(
+      within(table).getByRole('link', { name: '출처 2: 스마트 가로등 유지보수 8쪽, 새 탭' }),
+    ).toBeInTheDocument()
+  })
+
+  it('page가 null인 출처는 쪽수 없이 #page 없는 주소다 (Case 5)', async () => {
+    const { sources } = await askAndWait(
+      '1월 10일까지 마감하는 가로등 공고 보여줘',
+      /조건에 맞는 공고는 2건입니다/,
+    )
+
+    const rows = within(sources()!).getAllByRole('link')
+    expect(rows[0]).toHaveAccessibleName('출처 1: 스마트 가로등 통합관제, 새 탭')
+    expect(rows[0]).not.toHaveTextContent('쪽')
+    expect(pdf(rows[0]!).pathname).toBe('/api/documents/R023/raw')
+    expect(pdf(rows[0]!).hash).toBe('')
+  })
+
+  it('마지막 clarification의 선택지를 누르면 그 값으로 답을 받고, 선택지와 안내 문구가 돌아간다 (Case 9)', async () => {
+    const { user } = await askAndWait('가로등 사업 마감 언제야?', /어느 공고를 말씀하시는 건가요/)
+
+    const input = screen.getByLabelText('질문')
+    expect(input).toHaveAttribute('placeholder', '답을 입력하거나 위에서 고르세요')
+    const options = within(screen.getByRole('list', { name: '선택지' })).getAllByRole('button')
+    expect(options.map((option) => option.textContent)).toEqual([
+      'R023: 스마트 가로등 통합관제',
+      'R031: 스마트 가로등 유지보수',
+    ])
+
+    await user.click(options[0]!)
+
+    expect(await screen.findByText(/제출 마감은 2027년 1월 5일/)).toBeInTheDocument()
+    expect(userBubbles().at(-1)).toHaveTextContent('내 질문: R023: 스마트 가로등 통합관제')
+    // 지난 clarification의 선택지는 숨긴다
+    expect(screen.queryByRole('list', { name: '선택지' })).not.toBeInTheDocument()
+    expect(input).toHaveAttribute('placeholder', '이어서 질문하세요')
+  })
+
+  it('선택지 없는 clarification이면 안내 문구가 "답을 입력하세요"다 (Case 10)', async () => {
+    await askAndWait('그 공고 요약해줘', /어느 공고를 요약할까요/)
+
+    expect(screen.getByLabelText('질문')).toHaveAttribute('placeholder', '답을 입력하세요')
+    expect(screen.queryByRole('list', { name: '선택지' })).not.toBeInTheDocument()
+  })
+
+  it('abstain은 흐린 글자이고 출처 목록이 없다 (Case 11)', async () => {
+    const { sources } = await askAndWait(
+      '그 사업 작년 낙찰자 누구야?',
+      /공고 문서에서 관련 내용을 찾지 못했습니다/,
+    )
+
+    const text = screen.getByText(/공고 문서에서 관련 내용을 찾지 못했습니다/)
+    expect(text.closest('.text-muted-foreground')).not.toBeNull()
+    expect(sources()).toBeNull()
   })
 })

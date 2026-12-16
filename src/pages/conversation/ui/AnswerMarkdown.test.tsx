@@ -69,7 +69,7 @@ describe('AnswerMarkdown', () => {
     )
 
     expect(container.querySelector('[href^="javascript"]')).toBeNull()
-    const link = screen.getByRole('link', { name: '공고' })
+    const link = screen.getByRole('link', { name: '공고, 새 탭' })
     expect(link).toHaveAttribute('href', 'https://example.com/a')
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noreferrer')
