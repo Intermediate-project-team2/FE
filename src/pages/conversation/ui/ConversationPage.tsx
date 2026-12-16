@@ -24,6 +24,12 @@ import { QuestionHeading } from './QuestionHeading'
  */
 export function ConversationPage() {
   const { conversationId = '' } = useParams()
+  // 같은 경로의 다른 대화로 옮기면 React Router는 이 컴포넌트를 다시 쓴다. 대화마다 새로 그려서
+  // 질문창·다시 묻기의 보내는 상태와 입력이 다른 대화로 넘어가지 않게 한다 (리뷰 04).
+  return <ConversationView key={conversationId} conversationId={conversationId} />
+}
+
+function ConversationView({ conversationId }: { conversationId: string }) {
   const messages = useQuery(messagesQuery(conversationId))
   const { data: stream } = useQuery(streamQuery(conversationId))
   const queryClient = useQueryClient()
