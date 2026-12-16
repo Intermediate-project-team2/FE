@@ -206,6 +206,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 | `lg`      | 52px               | 24px      | button-outline     |
 | `icon`    | 40×40, 아이콘 20px | –         | button-icon-circle |
 
+- `link` 변형은 크기와 상관없이 높이·좌우 여백이 없다(`compoundVariants`). 글자 링크라서다.
 - 포인트 색 버튼(`brand` 변형)은 없다. 버튼 면에 틸을 쓰지 않는다 (1.2).
 - 아이콘만 있는 버튼은 `size="icon"`에 `aria-label`을 준다. 아이콘에 `size-*`를 따로 주지 않는다.
 - 비활성: 포커스가 남아야 하는 버튼은 `disabled` 대신 `aria-disabled`를 쓰고, 누를 때 동작은 부르는 쪽에서 막는다. `opacity`는 포커스 링까지 흐리게 하므로 `aria-disabled`에는 쓰지 않는다.
@@ -279,7 +280,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 
 - **대화 화면** ([phase 04](phases/04-conversation-api.md))
   - **내 질문은 오른쪽 말풍선**(`QuestionBubble`)이다: `bg-secondary text-secondary-foreground`, 모서리 20px(`rounded-[1.25rem]`), 안쪽 `px-5 py-3`, 최대 너비 85%, `text-body`. 낭독기는 앞에 "내 질문:"을 읽는다.
-  - 질문이 240자를 넘거나 6줄을 넘으면 6줄(`line-clamp-6`)까지 보이고, 말풍선 아래 오른쪽의 "질문 전체 보기" 링크 버튼(`aria-expanded`)으로 펼친다.
+  - 질문이 240자를 넘거나 6줄을 넘으면 6줄(`line-clamp-6`)까지 보이고, 말풍선 **안** 아래 오른쪽의 "질문 전체 보기" 링크 버튼(`text-label text-muted-foreground`, `aria-expanded`)으로 펼친다. 말풍선 바탕 위 대비 라이트 8.06·다크 7.11.
   - **AI 답은 말풍선 없이** 본문 폭 전체에 둔다. 출처 카드와 표가 넓게 들어가야 해서다. phase 04에서는 `text-body-lg` 글자 그대로(`whitespace-pre-wrap`)이고, Markdown은 phase 06.
   - 질문은 제목 태그가 아니다. 페이지 `h1`은 보이지 않는 대화 제목(`sr-only`, 첫 질문 앞 30자)이다. 화면 이동 때 포커스가 여기로 간다.
   - 질문과 답, 다음 질문 사이는 24px(`space-y-6`).
