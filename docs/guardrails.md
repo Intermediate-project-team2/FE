@@ -11,6 +11,8 @@
 
 "Claude Code 훅"은 `.claude/settings.json`의 권한 규칙과 `.claude/hooks/guard.mjs`다. Claude Code가 명령을 실행하거나 파일을 고치기 **전에** 막거나 사용자 확인을 받는다. Claude에게만 걸리고 사람의 터미널 작업에는 걸리지 않는다. 판정 사례는 훅 테스트(`scripts/claude-guard.test.mjs`)에 있다.
 
+훅은 프로젝트 폴더가 아니라 **명령이 실행되는 곳, 고칠 파일이 있는 곳이 속한 worktree**를 기준으로 판단한다. 명령은 같은 줄의 앞선 `cd <경로>`와 `git -C <경로>`로 위치를 정하고, 그 worktree의 브랜치와 스테이징을 본다. 다른 레포면 브랜치·스테이징 검사는 하지 않는다. 따옴표나 변수로 쓴 경로처럼 위치를 읽을 수 없으면 프로젝트 폴더를 기준으로 한다. settings.json의 `Edit(./…)` 확인 규칙은 Claude Code가 프로젝트 폴더의 파일에만 걸기 때문에, 다른 worktree의 같은 파일은 훅이 대신 확인을 받는다. `Read(./.env)` 금지는 훅을 거치지 않아 다른 worktree에는 걸리지 않는다 ([phase 07](phases/07-guard-worktree.md)).
+
 ## 코드 규칙
 
 | CLAUDE.md 규칙                                                 | 강제 수단                                                                                                                                                                                                                                                                                                                                                            | 위치                                              |
