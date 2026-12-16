@@ -84,7 +84,7 @@ RED 커밋(`test(claude-hooks): RED — 회의록 게이트 훅이 등록돼 있
 ## 완료 기준
 
 - [ ] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
-- [ ] `.claude/settings.json`에 `confluence-gate`가 없고, 레포 전체에서 `confluence-gate`를 가리키는 곳이 없다 (`grep -rn confluence-gate`가 phase·리뷰 문서 밖에서 비어 있다).
+- [ ] `.claude/settings.json`에 `confluence-gate`가 없고, 레포 전체에서 `confluence-gate`를 가리키는 곳이 없다 (`grep -rn confluence-gate`가 phase·리뷰 문서와 `scripts/claude-guard.test.mjs`의 회귀 테스트 밖에서 비어 있다).
 - [ ] `CLAUDE.md` "작업 순서 1"이 회의록 위치(Notion)와 "기계로 검사하지 않는다"를 말한다.
 - [ ] `docs/guardrails.md`의 회의록 규칙 행이 강제 수단 "없음"이다.
 - [ ] 새 Claude 세션에서 Confluence를 읽지 않고도 `docs/phases/`에 문서를 쓸 수 있다.
@@ -97,3 +97,4 @@ RED 커밋(`test(claude-hooks): RED — 회의록 게이트 훅이 등록돼 있
 ## 변경 기록
 
 - 2026-12-16: 작성
+- 2026-12-16: 완료 기준의 `grep` 예외에 회귀 테스트를 더함. 게이트가 다시 등록되지 않는지 보는 테스트가 그 이름을 검사해야 해서 기준과 충돌했다.
