@@ -55,6 +55,20 @@ describe('첫 화면에서 질문하기', () => {
     expect(links[0]).toBe(current)
   })
 
+  it('Enter를 연타해도 대화는 하나만 만들어진다 (리뷰 03)', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    const input = await screen.findByLabelText('질문')
+    await user.type(input, '입찰 마감일은?{Enter}{Enter}{Enter}')
+    await screen.findByRole('heading', { level: 1, name: '입찰 마감일은?' })
+
+    const saved = JSON.parse(localStorage.getItem('team2-mock-threads') ?? '[]') as {
+      title: string
+    }[]
+    expect(saved.filter((thread) => thread.title === '입찰 마감일은?')).toHaveLength(1)
+  })
+
   it('Shift+Enter는 줄을 바꾸고 보내지 않는다. 빈 질문은 보내지 않는다', async () => {
     const user = userEvent.setup()
     await renderApp()
