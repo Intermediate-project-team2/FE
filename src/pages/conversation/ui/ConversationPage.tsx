@@ -66,7 +66,9 @@ function ConversationView({ conversationId }: { conversationId: string }) {
     )
   }
 
-  if (messages.isError) {
+  // 받은 적이 없을 때만 에러 화면. 이미 받았는데 다시 받기(답변 중 폴링 등)가 실패하면 보던 대화를 그대로 두고
+  // 다음 다시 받기를 기다린다 (리뷰 06).
+  if (messages.data === undefined) {
     return (
       <ErrorState
         error={messages.error}
