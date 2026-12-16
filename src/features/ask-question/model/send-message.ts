@@ -15,7 +15,7 @@ import {
 import { routes } from '@/shared/config'
 import { postEventStream, type SseEvent } from '@/shared/api'
 
-/** 스트림이 답 없이 끝났을 때(끊김)와 BE 문구가 비었을 때 보이는 문구 */
+/** AGENT_FAILED의 BE 문구가 비었을 때 보이는 문구 */
 export const AGENT_FAILED_MESSAGE = '답변을 만들지 못했습니다. 다시 시도해 주세요.'
 
 type SendOptions = {
@@ -36,7 +36,9 @@ type SendOptions = {
  * 1. 대화가 없으면 만든다.
  * 2. 질문을 메시지 캐시에 먼저 붙이고(다시 보내기면 붙이지 않음) 진행 상태를 `streaming`으로 둔다. 화면은 `streamQuery`로 읽는다.
  * 3. SSE를 받는다. 스트림이 열리면 새 대화 화면으로 이동한다. 스트림 전에 거절되면(409·422 등) 되돌리고 던진다.
- * 4. status마다 진행 문구를 바꾸고, result면 답을 붙여 idle로, error나 끊김이면 failed로 둔다.
+ * 4. status마다 진행 문구를 바꾸고, result면 답을 붙여 idle로, error면 failed로 둔다.
+ *    답 없이 끊기면 실패로 단정하지 않는다. 계약 v2는 끊겨도 run을 끝까지 돌리므로 idle로 두고 메시지를 다시 받는다
+ *    (답변 중이면 is_answering으로, 끝났으면 답이나 재시도 버튼으로 이어진다).
  * 돌려주는 값은 대화 id다.
  */
 export async function sendMessage(
@@ -118,11 +120,15 @@ export async function sendMessage(
     // 스트림 도중 끊김: 아래에서 실패로 둔다.
   }
 
-  if (!finished) setStream({ state: 'failed', question, message: AGENT_FAILED_MESSAGE })
-
   void queryClient.invalidateQueries({ queryKey: conversationKeys.list() })
-  // accepted가 없으면 임시 질문 id를 저장된 id로 맞추려고 메시지를 다시 받는다.
-  if (!accepted) void queryClient.invalidateQueries({ queryKey: messagesKey })
+  if (!finished) {
+    // 답 없이 끊김: run은 BE에서 계속된다. 다시 받아 is_answering이나 저장된 답을 본다 (계약 v2).
+    setStream({ state: 'idle' })
+    void queryClient.invalidateQueries({ queryKey: messagesKey })
+  } else if (!accepted) {
+    // accepted가 오지 않은 응답이면 임시 질문 id를 저장된 id로 맞추려고 다시 받는다.
+    void queryClient.invalidateQueries({ queryKey: messagesKey })
+  }
 
   return id
 }
