@@ -24,19 +24,24 @@ type SendOptions = {
   queryClient: QueryClient
   /** 새 대화일 때 스트림이 열리면 대화 화면으로 옮긴다 */
   navigate: (to: string) => unknown
+  /**
+   * 답 없이 끝난 질문을 같은 내용으로 다시 보낼 때. 계약 v2는 새로 저장하지 않고 그 질문으로 다시 실행하므로
+   * 임시 질문을 붙이지 않는다.
+   */
+  retry?: boolean
 }
 
 /**
- * 질문을 보내고 답을 받는다 (BE 계약 5·6번, phase 04).
+ * 질문을 보내고 답을 받는다 (BE 계약 v2 5·6번, phase 04·06).
  * 1. 대화가 없으면 만든다.
- * 2. 질문을 메시지 캐시에 먼저 붙이고 진행 상태를 `streaming`으로 둔다. 화면은 `streamQuery`로 읽는다.
+ * 2. 질문을 메시지 캐시에 먼저 붙이고(다시 보내기면 붙이지 않음) 진행 상태를 `streaming`으로 둔다. 화면은 `streamQuery`로 읽는다.
  * 3. SSE를 받는다. 스트림이 열리면 새 대화 화면으로 이동한다. 스트림 전에 거절되면(409·422 등) 되돌리고 던진다.
  * 4. status마다 진행 문구를 바꾸고, result면 답을 붙여 idle로, error나 끊김이면 failed로 둔다.
  * 돌려주는 값은 대화 id다.
  */
 export async function sendMessage(
   question: string,
-  { conversationId, queryClient, navigate }: SendOptions,
+  { conversationId, queryClient, navigate, retry = false }: SendOptions,
 ) {
   const id = conversationId ?? (await createConversation())
   const messagesKey = conversationKeys.messages(id)
@@ -46,6 +51,7 @@ export async function sendMessage(
     queryClient.setQueryData<MessagePage>(messagesKey, (page) => ({
       messages: update(page?.messages ?? []),
       hasMore: page?.hasMore ?? false,
+      isAnswering: page?.isAnswering ?? false,
     }))
 
   const temp: Message = {
@@ -57,7 +63,7 @@ export async function sendMessage(
     options: [],
     createdAt: new Date().toISOString(),
   }
-  updateMessages((messages) => [...messages, temp])
+  if (!retry) updateMessages((messages) => [...messages, temp])
   setStream({ state: 'streaming', question, status: null, step: null })
 
   let accepted = false
@@ -66,13 +72,19 @@ export async function sendMessage(
   function onEvent({ event, data }: SseEvent) {
     if (event === 'status') {
       const status = JSON.parse(data) as StatusEventDto
-      setStream({ state: 'streaming', question, status: status.message, step: status.step ?? null })
+      setStream({ state: 'streaming', question, status: status.message, step: status.step })
     } else if (event === 'accepted') {
-      // FE가 제안한 이벤트 (PR #9 리뷰). 저장된 질문으로 임시 질문을 바꾼다.
+      // 계약 v2: 질문을 저장한 직후 첫 이벤트로 온다. 임시 질문을 저장된 질문으로 바꾼다.
+      // 같은 질문을 다시 보낸 경우 BE가 기존 질문(같은 message_id)을 주므로, 이미 있으면 하나만 남긴다.
       const saved = toMessage(JSON.parse(data) as MessageDto)
-      updateMessages((messages) =>
-        messages.map((m) => (m.messageId === temp.messageId ? saved : m)),
-      )
+      updateMessages((messages) => {
+        const same = (m: Message) =>
+          m.messageId === temp.messageId || m.messageId === saved.messageId
+        const at = messages.findIndex(same)
+        const rest = messages.filter((m) => !same(m))
+        // 원래 자리(임시 질문이나 기존 질문이 처음 나온 곳)에 저장된 질문을 하나만 둔다.
+        return at === -1 ? [...rest, saved] : [...rest.slice(0, at), saved, ...rest.slice(at)]
+      })
       accepted = true
     } else if (event === 'result') {
       const answer = toMessage(JSON.parse(data) as MessageDto)
@@ -98,7 +110,8 @@ export async function sendMessage(
   } catch (error) {
     if (!opened) {
       // 스트림 전 거절(409·422·404·500·네트워크): 보낸 적이 없으니 되돌리고 질문창이 이유를 보이게 던진다.
-      updateMessages((messages) => messages.filter((m) => m.messageId !== temp.messageId))
+      if (!retry)
+        updateMessages((messages) => messages.filter((m) => m.messageId !== temp.messageId))
       setStream({ state: 'idle' })
       throw error
     }
