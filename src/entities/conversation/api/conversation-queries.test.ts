@@ -6,6 +6,7 @@ import {
   conversationListQuery,
   createConversation,
   messagesQuery,
+  messagesRefetchInterval,
   streamQuery,
 } from './conversation-queries'
 
@@ -49,9 +50,9 @@ describe('conversationListQuery', () => {
     const fetchMock = stubFetch(200, {
       conversations: [
         {
-          'conversation-id': 'c_7',
+          conversation_id: 'c_7',
           title: '예산 얼마야?',
-          'updated-at': '2026-12-19T10:13:00+09:00',
+          updated_at: '2026-12-19T10:13:00+09:00',
         },
       ],
     })
@@ -66,11 +67,12 @@ describe('conversationListQuery', () => {
 
 describe('messagesQuery', () => {
   it('GET /api/conversations/:id/messages?limit=20, id는 인코딩한다 (계약 9번)', async () => {
-    const fetchMock = stubFetch(200, { messages: [], 'has-more': false })
+    const fetchMock = stubFetch(200, { messages: [], has_more: false, is_answering: true })
 
     await expect(newClient().fetchQuery(messagesQuery('a/b'))).resolves.toEqual({
       messages: [],
       hasMore: false,
+      isAnswering: true,
     })
     expect(requestOf(fetchMock)).toMatchObject({
       path: '/api/conversations/a%2Fb/messages',
@@ -92,7 +94,7 @@ describe('messagesQuery', () => {
 
 describe('createConversation', () => {
   it('POST /api/conversations를 본문 없이 보내고 conversationId를 준다 (계약 5번)', async () => {
-    const fetchMock = stubFetch(201, { 'conversation-id': 'c_8' })
+    const fetchMock = stubFetch(201, { conversation_id: 'c_8' })
 
     await expect(createConversation()).resolves.toBe('c_8')
     expect(requestOf(fetchMock)).toEqual({
@@ -120,5 +122,19 @@ describe('streamQuery', () => {
     client.setQueryData(conversationKeys.stream('c_7'), streaming)
 
     await expect(client.fetchQuery(streamQuery('c_7'))).resolves.toEqual(streaming)
+  })
+})
+
+describe('messagesRefetchInterval', () => {
+  // 계약 v2 9번: is_answering이 true면 잠시 뒤 다시 조회 (답변 중 새로고침). 간격 2초는 FE가 정했다.
+  it('답변 중이면 2초마다, 아니면 다시 받지 않는다', () => {
+    expect(messagesRefetchInterval({ messages: [], hasMore: false, isAnswering: true })).toBe(2000)
+    expect(messagesRefetchInterval({ messages: [], hasMore: false, isAnswering: false })).toBe(
+      false,
+    )
+  })
+
+  it('아직 받지 않았으면 다시 받지 않는다', () => {
+    expect(messagesRefetchInterval(undefined)).toBe(false)
   })
 })

@@ -3,23 +3,23 @@ import { describe, expect, it } from 'vitest'
 import { toConversationSummary, toMessage, toMessagePage } from './map-dto'
 import type { MessageDto } from './types'
 
-// BE 계약 초안(team2-rfp-insight PR #9, docs/API.md) 6·8·9번의 예시를 그대로 옮겼다.
+// BE 계약 Draft v2(team2-rfp-insight PR #9, 00933cb) 6·8·9번의 예시를 그대로 옮겼다. 키는 snake_case.
 const answerDto: MessageDto = {
-  'message-id': 'm_104',
+  message_id: 'm_104',
   role: 'assistant',
   type: 'answer',
   content: '보안 요구사항은 다음과 같습니다.\n\n- 개인정보는 암호화해 저장해야 합니다. [1]',
   citations: [
     {
       number: 1,
-      'doc-id': 'R023',
+      doc_id: 'R023',
       title: '스마트 가로등 통합관제',
       page: 31,
       quote: '개인정보는 안전한 알고리즘으로 암호화하여 저장하여야 한다.',
     },
   ],
   options: [],
-  'created-at': '2026-12-19T10:02:10+09:00',
+  created_at: '2026-12-19T10:02:10+09:00',
 }
 
 describe('toMessage', () => {
@@ -48,7 +48,7 @@ describe('toMessage', () => {
       ...answerDto,
       role: 'user',
       type: null,
-      citations: [{ number: 1, 'doc-id': 'R031', title: 'x', page: null, quote: null }],
+      citations: [{ number: 1, doc_id: 'R031', title: 'x', page: null, quote: null }],
     })
     expect(message.type).toBeNull()
     expect(message.citations[0]).toMatchObject({ page: null, quote: null })
@@ -69,10 +69,11 @@ describe('toMessage', () => {
 })
 
 describe('toMessagePage', () => {
-  it('메시지들과 has-more를 바꾼다', () => {
-    expect(toMessagePage({ messages: [answerDto], 'has-more': true })).toEqual({
+  it('메시지들과 has_more, is_answering을 바꾼다', () => {
+    expect(toMessagePage({ messages: [answerDto], has_more: true, is_answering: true })).toEqual({
       messages: [toMessage(answerDto)],
       hasMore: true,
+      isAnswering: true,
     })
   })
 })
@@ -81,9 +82,9 @@ describe('toConversationSummary', () => {
   it('대화 목록 한 줄', () => {
     expect(
       toConversationSummary({
-        'conversation-id': 'c_7',
+        conversation_id: 'c_7',
         title: '스마트 가로등 사업 예산 얼마야?',
-        'updated-at': '2026-12-19T10:13:00+09:00',
+        updated_at: '2026-12-19T10:13:00+09:00',
       }),
     ).toEqual({
       conversationId: 'c_7',
