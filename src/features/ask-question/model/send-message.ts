@@ -68,6 +68,14 @@ export async function sendMessage(
   if (!retry) updateMessages((messages) => [...messages, temp])
   setStream({ state: 'streaming', question, status: null, step: null })
 
+  // run이 끝났다. 보내는 도중 메시지를 다시 받아 is_answering: true가 남아 있으면
+  // 답이 온 뒤에도 "답변을 만드는 중"이 보이고 질문창이 막히므로 끈다 (리뷰 06).
+  const runEnded = () =>
+    queryClient.setQueryData<MessagePage>(
+      messagesKey,
+      (page) => page && { ...page, isAnswering: false },
+    )
+
   let accepted = false
   let finished = false
 
@@ -93,10 +101,12 @@ export async function sendMessage(
       updateMessages((messages) => [...messages, answer])
       setStream({ state: 'idle' })
       finished = true
+      runEnded()
     } else if (event === 'error') {
       const { message } = JSON.parse(data) as ErrorEventDto
       setStream({ state: 'failed', question, message: message || AGENT_FAILED_MESSAGE })
       finished = true
+      runEnded()
     }
     // 모르는 이벤트는 무시한다 (계약이 늘어도 깨지지 않게).
   }
