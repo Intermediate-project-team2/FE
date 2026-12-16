@@ -59,7 +59,7 @@ const IDLE: ConversationStream = { state: 'idle' }
  * 쓴 적이 없으면 idle이다.
  */
 export const streamQuery = (conversationId: string) =>
-  queryOptions({
+  queryOptions<ConversationStream>({
     queryKey: conversationKeys.stream(conversationId),
     queryFn: () => IDLE,
     initialData: IDLE,
