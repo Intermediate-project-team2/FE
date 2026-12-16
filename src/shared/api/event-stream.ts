@@ -11,7 +11,14 @@ export async function postEventStream(
   path: string,
   body: unknown,
   onEvent: (event: SseEvent) => void,
-  { signal }: { signal?: AbortSignal } = {},
+  {
+    signal,
+    onOpen,
+  }: {
+    signal?: AbortSignal
+    /** 응답이 성공해 스트림이 열렸을 때. 이벤트를 넘기기 전에 부른다 */
+    onOpen?: () => void
+  } = {},
 ) {
   const response = await fetch(apiUrl(path), {
     method: 'POST',
@@ -22,6 +29,7 @@ export async function postEventStream(
   })
 
   if (!response.ok) throw new ApiError(response.status, await readBody(response))
+  onOpen?.()
   if (!response.body) return
 
   const reader = response.body.getReader()

@@ -3,7 +3,12 @@ import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from '@/shared/api'
 
 import { toConversationSummary, toMessagePage } from '../model/map-dto'
-import type { ConversationListDto, CreateConversationDto, MessagePageDto } from '../model/types'
+import type {
+  ConversationListDto,
+  ConversationStream,
+  CreateConversationDto,
+  MessagePageDto,
+} from '../model/types'
 
 /** 지난 메시지를 한 번에 받는 개수 (계약 9번 limit 기본값과 같다). 이전 페이지는 phase 05 */
 const MESSAGE_PAGE_SIZE = 20
@@ -46,6 +51,20 @@ export async function createConversation() {
   const dto = await apiClient.post<CreateConversationDto>('/conversations')
   return dto['conversation-id']
 }
+
+const IDLE: ConversationStream = { state: 'idle' }
+
+/**
+ * 질문을 보내는 동안의 상태. 서버에 묻지 않고, 보내는 쪽(features/ask-question)이 캐시에 쓴 값을 읽는다.
+ * 쓴 적이 없으면 idle이다.
+ */
+export const streamQuery = (conversationId: string) =>
+  queryOptions({
+    queryKey: conversationKeys.stream(conversationId),
+    queryFn: () => IDLE,
+    initialData: IDLE,
+    staleTime: Infinity,
+  })
 
 /** 메시지 보내기(SSE) 경로 (계약 6번) */
 export const messagesPath = (conversationId: string) => `${path(conversationId)}/messages`

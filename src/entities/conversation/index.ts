@@ -4,6 +4,7 @@ export {
   createConversation,
   messagesPath,
   messagesQuery,
+  streamQuery,
 } from './api/conversation-queries'
 export { toMessage } from './model/map-dto'
 export type {

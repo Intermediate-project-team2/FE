@@ -22,7 +22,7 @@ export type ErrorTitles = {
  * 쿼리 에러를 화면에 보여 줄 문구로 바꾼다. BE 에러 형식은 `client.ts`의 `ApiErrorBody`.
  * 설명에는 `error.message`를 쓰지 않고 다음에 할 일을 적은 고정 문구를 쓴다.
  * BE 형식이 아닌 응답이면 `API 요청 실패 (500)` 같은 개발용 문장이 들어 있기 때문이다.
- * 예외는 BE 형식의 422다. 무엇이 잘못됐는지는 BE만 알아서 BE `message`를 설명으로 쓴다.
+ * 예외는 BE 형식의 409·422다. 무엇이 잘못됐는지, 언제 되는지는 BE만 알아서 BE `message`를 설명으로 쓴다.
  */
 export function describeError(error: unknown, titles?: ErrorTitles): ErrorDescription {
   if (error instanceof ApiError) {
@@ -44,6 +44,16 @@ export function describeError(error: unknown, titles?: ErrorTitles): ErrorDescri
       return {
         title: titles?.notFound ?? titles?.failed ?? '찾을 수 없습니다',
         description: '주소가 바뀌었거나 없어졌을 수 있습니다.',
+        retryable: false,
+      }
+    }
+    if (error.status === 409) {
+      // 앞 질문에 답하는 중(CONVERSATION_BUSY). 지금 다시 보내도 같다. 언제 되는지는 BE 문구가 알린다 (phase 04).
+      return {
+        title: titles?.failed ?? '요청을 처리하지 못했습니다',
+        description: error.code
+          ? error.message
+          : '앞 질문에 답하는 중입니다. 답이 끝난 뒤 다시 보내 주세요.',
         retryable: false,
       }
     }
