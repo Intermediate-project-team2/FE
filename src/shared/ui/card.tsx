@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { cn } from 'cn'
+import { cn } from '../lib/utils'
 
 // 디자인 시스템 4.3 카드: 모서리 6px(rounded-lg), 안쪽 여백 24px, 그림자 없음.
 // 바탕은 쓰임에 따라 className으로 고른다: 기본 bg-card, 면을 나누면 bg-muted, 경계가 필요하면 border.

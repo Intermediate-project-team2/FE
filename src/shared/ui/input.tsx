@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { cn } from 'cn'
+import { cn } from '../lib/utils'
 
 // 디자인 시스템 4.2 입력창: 높이 56px 알약, control-border 테두리, placeholder 토큰.
 // 포커스 표시는 전역 :focus-visible(4.6)을 쓴다. 오류는 aria-invalid로 테두리를 destructive로 바꾼다.
