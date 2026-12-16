@@ -48,6 +48,28 @@ const CASES = [
     code: `export const X = () => <span className="bg-tide-600 text-ink-0" />`,
     expect: 'no-restricted-syntax',
   },
+
+  // cn: 패키지를 직접 쓰면 우리 토큰을 모르는 cn이 글자 크기를 지운다 (리뷰 02). 우리 cn을 만드는 cn/config는 허용
+  {
+    file: 'src/shared/ui/x.tsx',
+    code: `import { cn } from 'cn'\nvoid cn`,
+    expect: 'no-restricted-imports',
+  },
+  {
+    file: 'src/pages/x/ui/X.tsx',
+    code: `import { cn } from 'cn'\nvoid cn`,
+    expect: 'no-restricted-imports',
+  },
+  {
+    file: 'src/shared/lib/utils.ts',
+    code: `import { createCn } from 'cn/config'\nvoid createCn`,
+    expect: null,
+  },
+  {
+    file: 'src/pages/x/ui/X.tsx',
+    code: `import { cn } from '@/shared/lib/utils'\nvoid cn`,
+    expect: null,
+  },
   {
     file: 'src/pages/x/ui/X.tsx',
     code: `export const c = 'bg-(--color-ink-100)'`,
