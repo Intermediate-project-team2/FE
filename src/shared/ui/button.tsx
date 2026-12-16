@@ -17,7 +17,8 @@ const buttonVariants = cva(
         outline: 'border border-control-border bg-background text-foreground hover:bg-secondary',
         // `aria-disabled`는 글자색만 흐리게 한다. `opacity`는 포커스 링까지 흐리게 한다.
         ghost: 'hover:bg-accent hover:text-accent-foreground aria-disabled:text-foreground/50',
-        link: 'h-auto rounded-none px-0 text-foreground underline underline-offset-2 hover:decoration-2',
+        // 높이·좌우 여백 없음은 아래 compoundVariants에 둔다. 여기 두면 뒤에 붙는 크기 클래스(h-12 px-4)가 덮어쓴다.
+        link: 'rounded-none text-foreground underline underline-offset-2 hover:decoration-2',
         destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
       },
       size: {
@@ -31,6 +32,8 @@ const buttonVariants = cva(
         icon: "size-10 [&_svg:not([class*='size-'])]:size-5",
       },
     },
+    // compoundVariants는 크기 클래스 뒤에 붙어서 크기보다 우선한다 (리뷰 04: 링크 버튼이 48px 높이에 16px 여백이었다).
+    compoundVariants: [{ variant: 'link', class: 'h-auto px-0 has-[>svg]:px-0' }],
     defaultVariants: {
       variant: 'default',
       size: 'default',
