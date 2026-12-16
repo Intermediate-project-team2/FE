@@ -32,6 +32,19 @@ describe('describeError', () => {
     expect(describeError(e).title).toBe('찾을 수 없습니다')
   })
 
+  it('422는 입력 문제라 다시 시도하지 않고, BE message를 설명에 쓴다', () => {
+    expect(
+      describeError(apiError(422, 'INVALID_INPUT'), { failed: '질문을 보내지 못했습니다' }),
+    ).toEqual({ title: '질문을 보내지 못했습니다', description: 'BE 문구', retryable: false })
+  })
+
+  it('422인데 BE 형식이 아니면 고정 문구', () => {
+    expect(describeError(apiError(422))).toMatchObject({
+      description: '입력한 내용을 확인해 주세요.',
+      retryable: false,
+    })
+  })
+
   it('그 밖의 상태는 다시 시도할 수 있고, BE message를 설명에 쓰지 않는다', () => {
     const d = describeError(apiError(500, 'INTERNAL_ERROR'), {
       failed: '게시글을 불러오지 못했습니다',

@@ -55,6 +55,19 @@ describe('첫 화면에서 질문하기', () => {
     expect(links[0]).toBe(current)
   })
 
+  it('긴 질문(1001자)도 보낼 수 있다 (phase 05)', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    const long = '가'.repeat(1001)
+    await user.click(await screen.findByLabelText('질문'))
+    await user.paste(long)
+    await user.keyboard('{Enter}')
+
+    expect(await screen.findByRole('heading', { level: 1, name: long })).toBeInTheDocument()
+    expect(window.location.pathname).toMatch(/^\/threads\/.+/)
+  })
+
   it('Enter를 연타해도 대화는 하나만 만들어진다 (리뷰 03)', async () => {
     const user = userEvent.setup()
     await renderApp()
@@ -107,6 +120,21 @@ describe('시나리오', () => {
     await user.type(input, '평가 기준은?{Enter}')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('질문을 보내지 못했습니다')
+    expect(input).toHaveValue('평가 기준은?')
+    expect(window.location.pathname).toBe('/')
+  })
+
+  it('ask-invalid: BE가 입력을 거절하면 BE가 보낸 이유를 보이고 질문을 남긴다', async () => {
+    localStorage.setItem('team2-mock', 'ask-invalid')
+    const user = userEvent.setup()
+    await renderApp()
+
+    const input = await screen.findByLabelText('질문')
+    await user.type(input, '평가 기준은?{Enter}')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '질문을 보내지 못했습니다. 질문이 너무 깁니다.',
+    )
     expect(input).toHaveValue('평가 기준은?')
     expect(window.location.pathname).toBe('/')
   })

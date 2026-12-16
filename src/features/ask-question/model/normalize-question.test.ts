@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { MAX_QUESTION_LENGTH, normalizeQuestion } from './normalize-question'
+import { normalizeQuestion } from './normalize-question'
 
 describe('normalizeQuestion', () => {
   it('앞뒤 공백과 줄바꿈을 지운다', () => {
@@ -15,15 +15,8 @@ describe('normalizeQuestion', () => {
     expect(normalizeQuestion(raw)).toBeNull()
   })
 
-  it('최대 길이까지는 받고, 넘으면 null', () => {
-    expect(MAX_QUESTION_LENGTH).toBe(1000)
-    expect(normalizeQuestion('가'.repeat(MAX_QUESTION_LENGTH))).toHaveLength(MAX_QUESTION_LENGTH)
-    expect(normalizeQuestion('가'.repeat(MAX_QUESTION_LENGTH + 1))).toBeNull()
-  })
-
-  it('길이는 공백을 지운 뒤로 잰다', () => {
-    expect(normalizeQuestion(` ${'가'.repeat(MAX_QUESTION_LENGTH)} `)).toHaveLength(
-      MAX_QUESTION_LENGTH,
-    )
+  it('길이를 제한하지 않는다. 상한은 BE가 정한다', () => {
+    const long = '가'.repeat(100_000)
+    expect(normalizeQuestion(` ${long}\n`)).toBe(long)
   })
 })

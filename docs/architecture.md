@@ -97,13 +97,14 @@ export const postDetailQuery = (postId: string) =>
 
 BE가 아직 없어서 FE가 정한 가정이다 ([phase 03](phases/03-app-shell.md) "API"). 목으로 구현했고, BE와 합의하면 `entities/thread`와 `app/mocks`를 바꾼다.
 
-| 메서드·경로                  | 요청                   | 응답                                                     |
-| ---------------------------- | ---------------------- | -------------------------------------------------------- |
-| `GET /api/threads`           | –                      | `{ threads: { id, title, updated_at }[] }` 최근 순       |
-| `POST /api/threads`          | `{ question: string }` | `201 { id, title }`. 질문이 비었거나 1000자 넘으면 `400` |
-| `GET /api/threads/:threadId` | –                      | `{ id, title, created_at, updated_at }`. 없으면 `404`    |
+| 메서드·경로                  | 요청                   | 응답                                                  |
+| ---------------------------- | ---------------------- | ----------------------------------------------------- |
+| `GET /api/threads`           | –                      | `{ threads: { id, title, updated_at }[] }` 최근 순    |
+| `POST /api/threads`          | `{ question: string }` | `201 { id, title }`. 질문이 비면 `422`                |
+| `GET /api/threads/:threadId` | –                      | `{ id, title, created_at, updated_at }`. 없으면 `404` |
 
 - 대화 제목은 첫 질문이다.
+- 질문 길이는 FE가 제한하지 않는다. 상한은 BE가 정하고, 넘으면 `422 { code: "INVALID_INPUT", message }`로 이유를 알려 준다. 질문창은 그 `message`를 보여 준다 ([phase 05](phases/05-question-length.md)).
 - 턴(질문-답 묶음), 에이전트 단계, 출처는 phase 04에서 정한다.
 
 ### 목 API (MSW)
@@ -116,11 +117,12 @@ BE가 구현되기 전에는 [MSW](https://mswjs.io)로 위 API를 흉내 내는
 - 응답은 300~500ms 늦게 온다 (불러오는 중 화면을 보려고).
 - 시나리오: 브라우저 콘솔에서 `localStorage.setItem('team2-mock', '<값>')` 후 새로고침. 되돌리기는 `localStorage.removeItem('team2-mock')`.
 
-  | 값          | 동작                              |
-  | ----------- | --------------------------------- |
-  | `empty`     | 대화 기록이 비었다                |
-  | `error`     | 대화 기록·대화 조회가 500         |
-  | `ask-error` | 질문 보내기(새 대화 만들기)가 500 |
+  | 값            | 동작                                               |
+  | ------------- | -------------------------------------------------- |
+  | `empty`       | 대화 기록이 비었다                                 |
+  | `error`       | 대화 기록·대화 조회가 500                          |
+  | `ask-error`   | 질문 보내기(새 대화 만들기)가 500                  |
+  | `ask-invalid` | 질문 보내기가 422 (BE가 질문 상한을 넘었다고 거절) |
 
 - 없는 대화(`/threads/nope`)는 404다.
 - 같은 핸들러를 통합 테스트(`src/app/app-flow.test.tsx`)가 MSW node로 쓴다. 핸들러를 바꾸면 이 테스트도 돌려 본다.
@@ -134,7 +136,7 @@ BE가 구현되기 전에는 [MSW](https://mswjs.io)로 위 API를 흉내 내는
 - [ ] 에러 응답 형식 (지금 가정: `{ code, message }`, `ApiError`가 읽는다)
 - [ ] API 스펙 공유 방법 (OpenAPI 등). 타입 자동 생성을 검토한다.
 - [ ] 헬스체크 엔드포인트
-- [ ] 대화 API (위 "대화 API (가정)"): 경로, 필드 이름(snake_case), 대화 제목을 누가 정하는지, 질문 길이 제한
+- [ ] 대화 API (위 "대화 API (가정)"): 경로, 필드 이름(snake_case), 대화 제목을 누가 정하는지, 질문 상한(BE가 정하고 422 `message`로 알림. BE PR `team2-rfp-insight#9` 리뷰에서 요청)
 - [ ] 대화 기록의 주인: 로그인이 없을 때 BE가 사용자(브라우저·세션)를 어떻게 구분하는지
 
 ## 4. 의존성 보안 (공급망 공격 대비)

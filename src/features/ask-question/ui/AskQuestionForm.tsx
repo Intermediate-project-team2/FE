@@ -4,6 +4,7 @@ import { ArrowUp } from 'lucide-react'
 import { useNavigate } from 'react-router'
 
 import { createThread, threadKeys } from '@/entities/thread'
+import { describeError } from '@/shared/api'
 import { routes } from '@/shared/config'
 import { Button } from '@/shared/ui/button'
 
@@ -96,7 +97,7 @@ export function AskQuestionForm({
 
       {ask.isError && (
         <p id={errorId} role="alert" className="ps-5 text-caption text-destructive">
-          질문을 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.
+          질문을 보내지 못했습니다. {describeError(ask.error).description}
         </p>
       )}
 
