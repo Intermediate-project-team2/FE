@@ -299,6 +299,34 @@ describe('시나리오', () => {
     expect(userBubbles()).toHaveLength(1)
   }, 15000)
 
+  it('답변 중 다시 받기가 실패해도 보던 대화를 그대로 두고, 다음 다시 받기에서 답을 보여 준다 (리뷰 06)', async () => {
+    localStorage.setItem('team2-mock', 'answering')
+    localStorage.setItem('team2-mock-delay', '300')
+    const user = userEvent.setup()
+    await renderApp()
+    await user.type(await screen.findByLabelText('질문'), '스마트 가로등 사업 예산 얼마야?{Enter}')
+    await within(screen.getByRole('main')).findByText('답변을 만드는 중입니다')
+
+    // 다시 받기가 500으로 실패하게 한다
+    let failed = 0
+    const onResponse = ({ response }: { response: Response }) => {
+      if (response.status === 500) failed += 1
+    }
+    server.events.on('response:mocked', onResponse)
+    localStorage.setItem('team2-mock', 'error')
+    // 첫 실패 → 재시도 실패(쿼리가 에러가 됨) → 다음 다시 받기까지 기다린다
+    await vi.waitFor(() => expect(failed).toBeGreaterThanOrEqual(3), { timeout: 9000 })
+
+    expect(screen.queryByText('대화를 불러오지 못했습니다')).toBeNull()
+    expect(userBubbles()).toHaveLength(1)
+
+    localStorage.removeItem('team2-mock')
+    expect(
+      await screen.findByText('예산은 3억 5천만 원입니다. [1]', undefined, { timeout: 8000 }),
+    ).toBeInTheDocument()
+    server.events.removeListener('response:mocked', onResponse)
+  }, 25000)
+
   it('busy: 앞 질문에 답하는 중이면(409) BE 문구를 보이고 질문을 남긴다', async () => {
     localStorage.setItem('team2-mock', 'busy')
     const user = userEvent.setup()
