@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest'
+
+import type { Citation } from '@/entities/conversation'
+
+import { documentPdfUrl } from './document-url'
+import { citationLabel, remarkCitations } from './remark-citations'
+
+const citations: Citation[] = [
+  { number: 1, docId: 'R023', title: '스마트 가로등 통합관제', page: 12, quote: null },
+  { number: 2, docId: 'R031', title: '스마트 가로등 유지보수', page: null, quote: '원문' },
+]
+
+const NBSP = ' '
+
+// 손으로 만든 mdast 트리. 실제 Markdown을 거친 결과는 AnswerMarkdown.test.tsx가 본다.
+type Node = { type: string; value?: string; children?: Node[]; [key: string]: unknown }
+
+const text = (value: string): Node => ({ type: 'text', value })
+const paragraph = (...children: Node[]): Node => ({ type: 'paragraph', children })
+const root = (...children: Node[]): Node => ({ type: 'root', children })
+
+function run(tree: Node) {
+  remarkCitations(citations)(tree)
+  return tree
+}
+
+const citationLink = (number: number, docId: string, page: number | null, title: string) => ({
+  type: 'link',
+  url: documentPdfUrl(docId, page),
+  children: [{ type: 'text', value: String(number) }],
+  data: {
+    hProperties: {
+      dataCitation: number,
+      ariaLabel: citationLabel({ number, docId, title, page, quote: null }),
+    },
+  },
+})
+
+describe('remarkCitations', () => {
+  it('글자 속 [n]을 그 출처 PDF 쪽의 링크로 바꾸고, 앞 공백은 줄바꿈 없는 공백으로 둔다', () => {
+    const tree = run(root(paragraph(text('예산은 3억 5천만 원입니다. [1]'))))
+
+    expect(tree.children?.[0]?.children).toEqual([
+      text(`예산은 3억 5천만 원입니다.${NBSP}`),
+      citationLink(1, 'R023', 12, '스마트 가로등 통합관제'),
+    ])
+  })
+
+  it('page가 null인 출처는 #page 없는 주소다', () => {
+    const tree = run(root(paragraph(text('유지보수 [2] 끝'))))
+
+    expect(tree.children?.[0]?.children).toEqual([
+      text(`유지보수${NBSP}`),
+      citationLink(2, 'R031', null, '스마트 가로등 유지보수'),
+      text(' 끝'),
+    ])
+  })
+
+  it('citations에 없는 번호는 글자 그대로 둔다', () => {
+    const tree = run(root(paragraph(text('법 제3조 [3]과 [1]'))))
+
+    expect(tree.children?.[0]?.children).toEqual([
+      text(`법 제3조 [3]과${NBSP}`),
+      citationLink(1, 'R023', 12, '스마트 가로등 통합관제'),
+    ])
+  })
+
+  it('붙은 [1][2]는 각각 링크가 되고 사이에 줄바꿈 없는 공백을 둔다', () => {
+    const tree = run(root(paragraph(text('두 공고[1][2]'))))
+
+    expect(tree.children?.[0]?.children).toEqual([
+      text('두 공고'),
+      citationLink(1, 'R023', 12, '스마트 가로등 통합관제'),
+      text(NBSP),
+      citationLink(2, 'R031', null, '스마트 가로등 유지보수'),
+    ])
+  })
+
+  it('[n] 앞의 줄바꿈·여러 공백도 줄바꿈 없는 공백 하나로 둔다', () => {
+    const tree = run(root(paragraph(text('첫 줄\n  [1]'))))
+
+    expect(tree.children?.[0]?.children?.[0]).toEqual(text(`첫 줄${NBSP}`))
+  })
+
+  it('인라인 코드와 이미 링크인 글자 안의 [n]은 그대로 둔다', () => {
+    const code: Node = { type: 'inlineCode', value: 'arr[1]' }
+    const link: Node = { type: 'link', url: 'https://example.com', children: [text('참고 [1]')] }
+    const tree = run(root(paragraph(code, link)))
+
+    expect(tree.children?.[0]?.children).toEqual([
+      { type: 'inlineCode', value: 'arr[1]' },
+      { type: 'link', url: 'https://example.com', children: [text('참고 [1]')] },
+    ])
+  })
+
+  it('표 칸과 목록 안의 [n]도 바꾼다', () => {
+    const cell: Node = { type: 'tableCell', children: [text('3억 5천만 원 [1]')] }
+    const table: Node = { type: 'table', children: [{ type: 'tableRow', children: [cell] }] }
+    const item: Node = { type: 'listItem', children: [paragraph(text('암호화 [2]'))] }
+    const list: Node = { type: 'list', children: [item] }
+    run(root(table, list))
+
+    expect(cell.children?.[1]).toEqual(citationLink(1, 'R023', 12, '스마트 가로등 통합관제'))
+    expect(item.children?.[0]?.children?.[1]).toEqual(
+      citationLink(2, 'R031', null, '스마트 가로등 유지보수'),
+    )
+  })
+
+  it('citations가 비면 트리를 바꾸지 않는다', () => {
+    const tree = root(paragraph(text('[1]')))
+    remarkCitations([])(tree)
+
+    expect(tree).toEqual(root(paragraph(text('[1]'))))
+  })
+})
+
+describe('citationLabel', () => {
+  it('낭독기 이름: 번호, 사업명, 쪽, 새 탭', () => {
+    expect(citationLabel(citations[0]!)).toBe('출처 1: 스마트 가로등 통합관제 12쪽, 새 탭')
+  })
+
+  it('page가 null이면 쪽을 말하지 않는다', () => {
+    expect(citationLabel(citations[1]!)).toBe('출처 2: 스마트 가로등 유지보수, 새 탭')
+  })
+})
