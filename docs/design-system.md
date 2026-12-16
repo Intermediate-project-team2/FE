@@ -255,6 +255,28 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - 접근 가능한 이름(`aria-label`)도 완성된 문장으로 쓴다. 상태마다 달라지면 상태마다 문장을 둔다 (테마 버튼: `테마 바꾸기, 지금은 다크 모드입니다`).
 - 코드 주석과 개발자용 오류는 이 규칙을 따르지 않아도 된다.
 
+### 4.8 앱 틀과 질문창 (chat UI)
+
+[phase 03](phases/03-app-shell.md). Perplexity형 chat UI의 틀이다.
+
+- **앱 틀** (`app/layouts/RootLayout.tsx`, `widgets/app-sidebar`)
+  - 데스크톱(`md` 이상): 왼쪽 사이드바 256px(`w-64`, `bg-muted`, 경계선 없음) + 본문 최대 768px(`max-w-192`) 가운데 정렬.
+  - 사이드바는 화면 높이에 붙어 있고(`sticky top-0 h-svh`), 대화 기록만 스크롤된다.
+  - 모바일: 위쪽 막대(높이 56px, 아래 `border`)에 메뉴 버튼과 워드마크를 둔다. 메뉴는 사이드바를 왼쪽 서랍(`Sheet`)으로 연다. 기록을 고르면 닫힌다.
+- **대화 기록 한 줄** (`entities/thread`의 `ThreadNavLink`)
+  - 높이 36px 알약, `text-label`, 한 줄 말줄임(전체 제목은 `title`).
+  - hover `bg-accent`. 지금 보는 대화는 `bg-brand-soft text-brand` + `aria-current="page"`.
+  - 선택된 항목에는 hover 바탕을 주지 않는다. 라이트에서 `text-brand`가 `bg-accent` 위 4.42라서다 (1.5).
+- **질문창** (`features/ask-question`)
+  - `textarea` 한 줄 56px에서 6줄(`max-h-48`)까지 내용만큼 늘어난다(`field-sizing: content`).
+  - 모서리는 28px(`rounded-[1.75rem]`)이다. 한 줄일 때 `Input`과 같은 알약이고, 늘어나도 모서리가 찌그러지지 않는다.
+  - 오른쪽 안에 보내기 버튼(검정 아이콘 원, `aria-label="질문 보내기"`)을 둔다. 보낼 수 없으면 `aria-disabled`이고 `bg-muted`로 흐려진다.
+  - Enter 보내기, Shift+Enter 줄바꿈. 한글 조합 중 Enter는 무시한다.
+  - 실패 문장은 질문창 아래에 `text-caption text-destructive` + `role="alert"`로 둔다. 입력한 질문은 지우지 않는다.
+- **예시 질문 칩**: `secondary` 버튼, 높이 36px(`h-9 px-4`). 원본의 category-chip이다.
+- **첫 화면**: 제목(`text-h1`, 데스크톱 `text-display`)과 질문창을 세로 가운데보다 조금 위(`pb-[10vh]`)에 둔다.
+- 사이드바의 "최근"은 제목 태그가 아니라 `nav`의 이름표(`aria-labelledby`)다. DOM에서 사이드바가 페이지 `h1`보다 앞에 있어서 제목 순서가 꼬이지 않게 했다.
+
 ## 5. 모션
 
 - 원본에는 모션 값이 없다. 기본 전환은 200ms `ease-out`(`--default-transition-duration`)이고 색 변화에 쓴다.
@@ -278,7 +300,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 
 ## 8. 아직 정할 것
 
-- [ ] 칩, 검색 알약, 내비게이션, 탭, 표 (그 화면의 phase에서)
+- [ ] 탭, 표, 원문 뷰어 (그 화면의 phase에서)
 - [ ] 용어 표 (4.7)
 - [ ] 로고, 파비콘 (6장)
 - [ ] 다크 모드 시안 검토 (1.4)
@@ -287,3 +309,4 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 
 - 2026-12-16: diegesis-labs/FE의 구조를 가져와 프로젝트를 세팅했다. 토큰 구조와 규칙은 가져오고 값은 중립 값으로 비웠다.
 - 2026-12-16: [phase 02](phases/02-design-system.md). OpenAI DESIGN.md(getdesign.md)를 기준으로 토큰과 버튼·입력창·카드를 정했다. 포인트 색은 틸, AI가 만든 것에만 쓴다. 대비 때문에 보조 글자·placeholder·컨트롤 테두리를 원본보다 진하게 했다.
+- 2026-12-16: [phase 03](phases/03-app-shell.md). chat UI(Perplexity형) 앱 틀과 질문창 규칙(4.8).
