@@ -1,12 +1,12 @@
 # Phase 01: 회의록 게이트(Confluence) 제거
 
-- 상태: 진행 중
+- 상태: 완료
 - 선행 phase: 없음
 - 관련 이슈: #4
 - 브랜치: `setup/4-remove-meeting-gate`
 - 계획 커밋: `80106cd`
 - 구현 커밋: `0369b74`
-- 리뷰 문서: [01-remove-meeting-gate-review.md](../reviews/01-remove-meeting-gate-review.md) (리뷰 단계에서 작성)
+- 리뷰 문서: [01-remove-meeting-gate-review.md](../reviews/01-remove-meeting-gate-review.md)
 
 ## 목표
 
@@ -83,10 +83,10 @@ RED 커밋(`test(claude-hooks): RED — 회의록 게이트 훅이 등록돼 있
 
 ## 완료 기준
 
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
-- [ ] `.claude/settings.json`에 `confluence-gate`가 없고, 레포 전체에서 `confluence-gate`를 가리키는 곳이 없다 (`grep -rn confluence-gate`가 phase·리뷰 문서와 `scripts/claude-guard.test.mjs`의 회귀 테스트 밖에서 비어 있다).
-- [ ] `CLAUDE.md` "작업 순서 1"이 회의록 위치(Notion)와 "기계로 검사하지 않는다"를 말한다.
-- [ ] `docs/guardrails.md`의 회의록 규칙 행이 강제 수단 "없음"이다.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
+- [x] `.claude/settings.json`에 `confluence-gate`가 없고, 레포 전체에서 `confluence-gate`를 가리키는 곳이 없다 (`grep -rn confluence-gate`가 phase·리뷰 문서와 `scripts/claude-guard.test.mjs`의 회귀 테스트 밖에서 비어 있다).
+- [x] `CLAUDE.md` "작업 순서 1"이 회의록 위치(Notion)와 "기계로 검사하지 않는다"를 말한다.
+- [x] `docs/guardrails.md`의 회의록 규칙 행이 강제 수단 "없음"이다.
 - [ ] 새 Claude 세션에서 Confluence를 읽지 않고도 `docs/phases/`에 문서를 쓸 수 있다.
 
 ## 위험과 열린 질문
@@ -98,3 +98,4 @@ RED 커밋(`test(claude-hooks): RED — 회의록 게이트 훅이 등록돼 있
 
 - 2026-12-16: 작성
 - 2026-12-16: 완료 기준의 `grep` 예외에 회귀 테스트를 더함. 게이트가 다시 등록되지 않는지 보는 테스트가 그 이름을 검사해야 해서 기준과 충돌했다.
+- 2026-12-16: 리뷰 통과. 완료 기준 5(새 세션)는 이 세션에서 확인할 수 없어 phase 02 세션에서 확인한다 (리뷰 3절).
