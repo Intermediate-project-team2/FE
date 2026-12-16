@@ -221,20 +221,19 @@ describe('sendMessage: 실패', () => {
     expect(messages('c_1')).toMatchObject([{ role: 'user', content: '예산?' }])
   })
 
-  it('result 없이 스트림이 끝나면(끊김) 고정 문구로 실패 상태', async () => {
+  it('result 없이 스트림이 끝나면(끊김) 실패로 두지 않고 idle로 돌리고 메시지를 다시 받는다 (계약 v2: run은 끝까지 돈다)', async () => {
     const { queryClient, navigate, stream } = setup()
     const s = controllableStream()
     stubBackend({ message: s.response })
 
     const sending = sendMessage('예산?', { conversationId: 'c_1', queryClient, navigate })
-    s.send('status', { message: '공고를 찾는 중입니다' })
+    s.send('accepted', userDto('m_u1', '예산?'))
+    s.send('status', { step: 'find', message: '공고를 찾는 중입니다' })
     s.close()
     await sending
 
-    expect(stream('c_1')).toMatchObject({
-      state: 'failed',
-      message: '답변을 만들지 못했습니다. 다시 시도해 주세요.',
-    })
+    expect(stream('c_1')).toEqual({ state: 'idle' })
+    expect(queryClient.getQueryState(conversationKeys.messages('c_1'))?.isInvalidated).toBe(true)
   })
 
   it('스트림 전에 거절되면(409) 질문을 되돌리고 ApiError를 던진다. 이동하지 않는다', async () => {

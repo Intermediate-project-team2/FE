@@ -1,6 +1,6 @@
 // 앱 흐름 통합 테스트 (phase 03·04·05 완료 기준): 실제 라우터와 목 API(MSW node)로 화면을 끝까지 돌린다.
 // 목은 app 레이어에만 있어서 이 테스트도 app에 둔다.
-import { configure, render, screen, within } from '@testing-library/react'
+import { cleanup, configure, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -214,17 +214,6 @@ describe('답 받기와 후속 질문 (phase 04)', () => {
     await user.type(screen.getByLabelText('질문'), 'R023: 스마트 가로등 통합관제{Enter}')
     expect(await screen.findByText(/제출 마감은 2027년 1월 5일/)).toBeInTheDocument()
   })
-
-  it('proposal(accepted·step)도 같은 결과이고, 질문이 두 번 보이지 않는다', async () => {
-    localStorage.setItem('team2-mock', 'proposal')
-    const user = userEvent.setup()
-    await renderApp()
-
-    await user.type(await screen.findByLabelText('질문'), '스마트 가로등 사업 예산 얼마야?{Enter}')
-
-    expect(await screen.findByText('예산은 3억 5천만 원입니다. [1]')).toBeInTheDocument()
-    expect(userBubbles()).toHaveLength(1)
-  })
 })
 
 describe('시나리오', () => {
@@ -241,7 +230,54 @@ describe('시나리오', () => {
     await user.click(within(alert).getByRole('button', { name: '다시 묻기' }))
 
     expect(await screen.findByText('예산은 3억 5천만 원입니다. [1]')).toBeInTheDocument()
+    // 계약 v2: 같은 질문으로 다시 보내면 새로 저장하지 않는다. 말풍선은 하나다
+    expect(userBubbles()).toHaveLength(1)
   })
+
+  it('답 없이 끝난 질문은 새로고침 뒤 문구 없이 재시도 버튼만 보이고, 누르면 답이 온다', async () => {
+    localStorage.setItem('team2-mock', 'agent-fail')
+    const user = userEvent.setup()
+    await renderApp()
+    await user.type(await screen.findByLabelText('질문'), '스마트 가로등 사업 예산 얼마야?{Enter}')
+    await screen.findByRole('alert')
+
+    // 새로고침: 앱을 다시 띄운다. 주소와 목 저장소는 그대로다
+    localStorage.removeItem('team2-mock')
+    cleanup()
+    await renderApp()
+
+    const retry = await screen.findByRole('button', { name: '다시 묻기' })
+    const main = screen.getByRole('main')
+    expect(within(main).queryByRole('alert')).not.toBeInTheDocument()
+    expect(within(main).queryByText(/답을 받지 못한/)).not.toBeInTheDocument()
+    await user.click(retry)
+
+    expect(await screen.findByText('예산은 3억 5천만 원입니다. [1]')).toBeInTheDocument()
+    expect(userBubbles()).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: '다시 묻기' })).not.toBeInTheDocument()
+  })
+
+  it('answering: 스트림이 끊겨도 답변 중이면 표시하고 질문창을 막았다가, 답이 저장되면 보여 준다', async () => {
+    localStorage.setItem('team2-mock', 'answering')
+    localStorage.setItem('team2-mock-delay', '50')
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.type(await screen.findByLabelText('질문'), '스마트 가로등 사업 예산 얼마야?{Enter}')
+
+    const main = screen.getByRole('main')
+    expect(await within(main).findByRole('status')).toHaveTextContent('답변을 만드는 중입니다')
+    expect(screen.getByRole('button', { name: '질문 보내기' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+
+    expect(
+      await screen.findByText('예산은 3억 5천만 원입니다. [1]', undefined, { timeout: 8000 }),
+    ).toBeInTheDocument()
+    expect(within(main).queryByRole('status')).not.toBeInTheDocument()
+    expect(within(main).queryByRole('alert')).not.toBeInTheDocument()
+  }, 15000)
 
   it('busy: 앞 질문에 답하는 중이면(409) BE 문구를 보이고 질문을 남긴다', async () => {
     localStorage.setItem('team2-mock', 'busy')
@@ -271,18 +307,20 @@ describe('시나리오', () => {
     expect(window.location.pathname).toBe('/')
   })
 
-  it('ask-invalid: BE가 입력을 거절하면 BE가 보낸 이유를 보이고 질문을 남긴다', async () => {
-    localStorage.setItem('team2-mock', 'ask-invalid')
+  it('4,000자를 넘기면 BE가 보낸 이유를 보이고 질문을 남긴다 (계약 v2 Case 19)', async () => {
     const user = userEvent.setup()
     await renderApp()
 
+    const long = '가'.repeat(4001)
     const input = await screen.findByLabelText('질문')
-    await user.type(input, '평가 기준은?{Enter}')
+    await user.click(input)
+    await user.paste(long)
+    await user.keyboard('{Enter}')
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      '질문을 보내지 못했습니다. 질문이 너무 깁니다.',
+      '질문을 보내지 못했습니다. 질문은 4,000자까지 보낼 수 있습니다.',
     )
-    expect(input).toHaveValue('평가 기준은?')
+    expect(input).toHaveValue(long)
     expect(window.location.pathname).toBe('/')
   })
 
