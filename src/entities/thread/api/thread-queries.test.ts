@@ -25,10 +25,7 @@ function requestOf(fetchMock: ReturnType<typeof stubFetch>) {
   }
 }
 
-const fetchWith = <T>(options: Parameters<QueryClient['fetchQuery']>[0]) =>
-  new QueryClient({ defaultOptions: { queries: { retry: false } } }).fetchQuery(
-    options,
-  ) as Promise<T>
+const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
 describe('threadKeys', () => {
   it('목록과 대화 하나의 키는 모두 threads 아래에 있다 (한 번에 무효화)', () => {
@@ -45,7 +42,7 @@ describe('threadListQuery', () => {
     }
     const fetchMock = stubFetch(200, body)
 
-    await expect(fetchWith(threadListQuery())).resolves.toEqual(body)
+    await expect(newClient().fetchQuery(threadListQuery())).resolves.toEqual(body)
     expect(requestOf(fetchMock)).toMatchObject({ path: '/api/threads', method: 'GET' })
     expect(threadListQuery().queryKey).toEqual(threadKeys.list())
   })
@@ -56,7 +53,7 @@ describe('threadQuery', () => {
     const body = { id: 'a/b', title: '질문', created_at: 'x', updated_at: 'x' }
     const fetchMock = stubFetch(200, body)
 
-    await expect(fetchWith(threadQuery('a/b'))).resolves.toEqual(body)
+    await expect(newClient().fetchQuery(threadQuery('a/b'))).resolves.toEqual(body)
     expect(requestOf(fetchMock)).toMatchObject({ path: '/api/threads/a%2Fb', method: 'GET' })
     expect(threadQuery('a/b').queryKey).toEqual(threadKeys.detail('a/b'))
   })
@@ -64,7 +61,7 @@ describe('threadQuery', () => {
   it('404면 ApiError로 실패한다', async () => {
     stubFetch(404, { code: 'NOT_FOUND', message: '요청한 대상을 찾을 수 없습니다.' })
 
-    await expect(fetchWith(threadQuery('nope'))).rejects.toMatchObject({
+    await expect(newClient().fetchQuery(threadQuery('nope'))).rejects.toMatchObject({
       status: 404,
       code: 'NOT_FOUND',
     })
