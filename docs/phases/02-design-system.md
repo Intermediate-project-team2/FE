@@ -1,6 +1,6 @@
 # Phase 02: 디자인 시스템 — 토큰과 기본 컴포넌트
 
-- 상태: 진행 중
+- 상태: 리뷰 중
 - 선행 phase: [01 회의록 게이트 제거](01-remove-meeting-gate.md) (완료)
 - 관련 이슈: #6
 - 브랜치: `design/6-design-system`
@@ -233,14 +233,14 @@
 
 ## 완료 기준
 
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
-- [ ] `index.css`의 팔레트와 의미 토큰이 위 표와 같다.
-- [ ] 의미 토큰 조합이 라이트·다크 모두 AA를 넘는다: 글자 4.5, 컨트롤 테두리·포커스 링 3. 리뷰에서 실제 값으로 계산한다.
-- [ ] `Button`에 `brand` 변형이 없고, 포인트 색은 의미 토큰(`brand`, `brand-soft`, `ring` 등)으로만 쓰인다 (`grep -rn 'tide-' src`가 `index.css` 밖에서 비어 있다).
-- [ ] `Button`, `Input`, `Card`가 위 모양을 따르고, `outline-none`·`focus-visible:ring-*` 없이 `pnpm lint`를 통과한다.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
+- [x] `index.css`의 팔레트와 의미 토큰이 위 표와 같다.
+- [x] 의미 토큰 조합이 라이트·다크 모두 AA를 넘는다: 글자 4.5, 컨트롤 테두리·포커스 링 3. 리뷰에서 실제 값으로 계산한다.
+- [x] `Button`에 `brand` 변형이 없고, 포인트 색은 의미 토큰(`brand`, `brand-soft`, `ring` 등)으로만 쓰인다 (`grep -rn 'tide-' src`가 `index.css` 밖에서 비어 있다).
+- [x] `Button`, `Input`, `Card`가 위 모양을 따르고, `outline-none`·`focus-visible:ring-*` 없이 `pnpm lint`를 통과한다.
 - [ ] `HomePage` 견본을 라이트·다크에서 열어 깨진 곳이 없다 (키보드 포커스 링 포함).
-- [ ] `docs/design-system.md`에 출처(getdesign.md OpenAI DESIGN.md, 비공식 분석), 원본과 다른 점, 대비 표가 있다.
-- [ ] `package.json`에 새 의존성이 없다.
+- [x] `docs/design-system.md`에 출처(getdesign.md OpenAI DESIGN.md, 비공식 분석), 원본과 다른 점, 대비 표가 있다.
+- [x] `package.json`에 새 의존성이 없다.
 
 ## 위험과 열린 질문
 
@@ -258,3 +258,4 @@
 
 - 2026-12-16: 작성
 - 2026-12-16: 포인트 색 틸 추가 (사용자 결정). `brand` 토큰을 지우는 대신 틸로 채우고 `brand-soft`를 더함. 포커스 링도 틸. `focus` 팔레트는 쓰지 않음.
+- 2026-12-16: 리뷰에서 `cn`이 글자 크기 토큰을 지우는 버그를 찾아 고침 (리뷰 발견 사항 1·2). 화면 확인(완료 기준 6)은 사람 확인 대기.
