@@ -1,11 +1,11 @@
 # Phase 01: 회의록 게이트(Confluence) 제거
 
-- 상태: 승인됨
+- 상태: 진행 중
 - 선행 phase: 없음
 - 관련 이슈: #4
 - 브랜치: `setup/4-remove-meeting-gate`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `80106cd`
+- 구현 커밋: `0369b74`
 - 리뷰 문서: [01-remove-meeting-gate-review.md](../reviews/01-remove-meeting-gate-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -75,11 +75,11 @@ RED 커밋(`test(claude-hooks): RED — 회의록 게이트 훅이 등록돼 있
 
 ## 작업 단계
 
-- [ ] 1. 둘째 테스트(훅 파일 존재)를 더하고 통과를 확인한 뒤 커밋한다.
-- [ ] 2. 첫째 테스트(게이트 미등록)를 더하고 실패를 확인한 뒤 RED 커밋한다.
-- [ ] 3. `settings.json`에서 게이트 훅 두 개를 빼고, `confluence-gate.mjs`와 `confluence-gate.test.mjs`를 지운다. 이 커밋을 만들 때 Claude 세션에서는 훅 설정이 바로 바뀌므로, 설정과 파일을 같은 커밋으로 바꾼다.
-- [ ] 4. `CLAUDE.md`, `docs/guardrails.md`를 고친다.
-- [ ] 5. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`를 통과시킨다.
+- [x] 1. 둘째 테스트(훅 파일 존재)를 더하고 통과를 확인한 뒤 커밋한다.
+- [x] 2. 첫째 테스트(게이트 미등록)를 더하고 실패를 확인한 뒤 RED 커밋한다.
+- [x] 3. `settings.json`에서 게이트 훅 두 개를 빼고, `confluence-gate.mjs`와 `confluence-gate.test.mjs`를 지운다. 이 커밋을 만들 때 Claude 세션에서는 훅 설정이 바로 바뀌므로, 설정과 파일을 같은 커밋으로 바꾼다.
+- [x] 4. `CLAUDE.md`, `docs/guardrails.md`를 고친다.
+- [x] 5. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`를 통과시킨다.
 
 ## 완료 기준
 
