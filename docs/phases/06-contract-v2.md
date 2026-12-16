@@ -1,11 +1,11 @@
 # Phase 06: BE API 계약 v2 반영
 
-- 상태: 승인됨
+- 상태: 진행 중
 - 선행 phase: [04 BE API 계약에 맞춘 대화 흐름](04-conversation-api.md) (완료)
 - 관련 이슈: #14
 - 브랜치: `feat/14-contract-v2`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `c37b39b`
+- 구현 커밋: `09c08a8`
 - 리뷰 문서: [06-contract-v2-review.md](../reviews/06-contract-v2-review.md)
 
 ## 목표
@@ -134,13 +134,13 @@ FE를 BE API 계약 **Draft v2**에 맞춘다. 이 phase가 끝나면 다음이 
 
 ## 작업 단계
 
-- [ ] 1. `entities/conversation`: snake_case Dto·변환, `isAnswering`, `messagesRefetchInterval` (테스트 먼저)
-- [ ] 2. `features/ask-question`: v2 스트림, `retry`, 중복 제거 (테스트 먼저)
-- [ ] 3. 목: v2 키·이벤트, `is_answering`, 같은 질문 재사용, 4,000자, 시나리오 정리와 `answering`
-- [ ] 4. `pages/conversation`: 재시도 버튼만, 답변 중 표시·질문창 막기, 메시지 폴링
-- [ ] 5. 통합 테스트 고치고 더하기
-- [ ] 6. 문서: `architecture.md` 3장, `design-system.md` 4.8
-- [ ] 7. `pnpm format:check`, `lint`, `typecheck`, `build`, `test`, `test:scripts`, `check:process` 통과
+- [x] 1. `entities/conversation`: snake_case Dto·변환, `isAnswering`, `messagesRefetchInterval` (테스트 먼저)
+- [x] 2. `features/ask-question`: v2 스트림, `retry`, 중복 제거 (테스트 먼저)
+- [x] 3. 목: v2 키·이벤트, `is_answering`, 같은 질문 재사용, 4,000자, 시나리오 정리와 `answering`
+- [x] 4. `pages/conversation`: 재시도 버튼만, 답변 중 표시·질문창 막기, 메시지 폴링
+- [x] 5. 통합 테스트 고치고 더하기
+- [x] 6. 문서: `architecture.md` 3장, `design-system.md` 4.8
+- [x] 7. `pnpm format:check`, `lint`, `typecheck`, `build`, `test`, `test:scripts`, `check:process` 통과
 
 ## 완료 기준
 
@@ -166,3 +166,4 @@ FE를 BE API 계약 **Draft v2**에 맞춘다. 이 phase가 끝나면 다음이 
 - 2026-12-16: 작성
 - 2026-12-16: 구현 중 변경. 스트림이 답 없이 끊기면 실패로 두지 않고 메시지를 다시 받는다(계약 v2: 끊겨도 run은 끝까지 돌고 저장). 범위 4번으로 더함.
 - 2026-12-16: 작업 폴더를 다른 세션(fe-30)과 함께 쓰다 커밋이 다른 브랜치로 갔다. 제 RED는 그 세션이 옮겨 놓았고(`1485995`), 엔티티 구현은 reflog에서 되살렸다(`6a076f6`). 그 세션에 별도 worktree를 쓰자고 알렸다.
+- 2026-12-16: 구현. `shared/api` 테스트의 예시 응답 키도 snake_case로 바꿨다(완료 기준: `src`에 kebab-case 키 없음).
