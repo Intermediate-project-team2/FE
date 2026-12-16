@@ -1,11 +1,11 @@
 # Phase 04: BE API 계약에 맞춘 대화 흐름 (chat UI 2/3)
 
-- 상태: 승인됨
+- 상태: 진행 중
 - 선행 phase: [03 앱 틀과 첫 화면](03-app-shell.md) (완료), [05 질문 길이 제한 없애기](05-question-length.md) (PR #12). 05가 같은 파일을 고치므로 05를 머지한 `main`에서 시작한다
 - 관련 이슈: #10
 - 브랜치: `feat/10-conversation-api`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `1c13d88`
+- 구현 커밋: `99e6804`
 - 리뷰 문서: [04-conversation-api-review.md](../reviews/04-conversation-api-review.md)
 
 ## 목표
@@ -221,15 +221,15 @@ TDD 대상마다 테스트를 먼저 쓰고 RED 커밋한다. BE 응답은 `vi.s
 ## 작업 단계
 
 - [x] 0. PR #12(phase 05)를 머지한 `main`으로 브랜치를 옮긴다
-- [ ] 1. `shared/api`: `parseSseChunk`, `postEventStream` (테스트 먼저)
-- [ ] 2. `entities/thread` → `entities/conversation` 이름 바꾸기 (`git mv`, 동작 그대로 `refactor`)
-- [ ] 3. `entities/conversation`: Dto·화면 타입, 경계 변환, 쿼리를 계약대로 (테스트 먼저)
-- [ ] 4. 목: 계약 4개, SSE 흉내, 견본 답, 시나리오
-- [ ] 5. `shared/api` `describeError` 409, `shared/lib/text` `shortTitle` (테스트 먼저). `features/ask-question`: `sendMessage` (테스트 먼저), `AskQuestionForm`
-- [ ] 6. `pages/thread` → `pages/conversation`: 메시지, 진행 문구, 실패·다시 묻기, 긴 질문 표시, 후속 질문창. 라우트·사이드바
-- [ ] 7. 통합 테스트 고치고 더하기
-- [ ] 8. 문서: `architecture.md` 3장, `design-system.md` 4.8, phase 05 문서의 04 링크
-- [ ] 9. `pnpm format:check`, `lint`, `typecheck`, `build`, `test`, `test:scripts`, `check:process` 통과
+- [x] 1. `shared/api`: `parseSseChunk`, `postEventStream` (테스트 먼저)
+- [x] 2. `entities/thread` → `entities/conversation` 이름 바꾸기 (`git mv`, 동작 그대로 `refactor`)
+- [x] 3. `entities/conversation`: Dto·화면 타입, 경계 변환, 쿼리를 계약대로 (테스트 먼저)
+- [x] 4. 목: 계약 4개, SSE 흉내, 견본 답, 시나리오
+- [x] 5. `shared/api` `describeError` 409, `shared/lib/text` `shortTitle` (테스트 먼저). `features/ask-question`: `sendMessage` (테스트 먼저), `AskQuestionForm`
+- [x] 6. `pages/thread` → `pages/conversation`: 메시지, 진행 문구, 실패·다시 묻기, 긴 질문 표시, 후속 질문창. 라우트·사이드바
+- [x] 7. 통합 테스트 고치고 더하기
+- [x] 8. 문서: `architecture.md` 3장, `design-system.md` 4.8, phase 05 문서의 04 링크
+- [x] 9. `pnpm format:check`, `lint`, `typecheck`, `build`, `test`, `test:scripts`, `check:process` 통과
 
 ## 완료 기준
 
@@ -260,3 +260,6 @@ TDD 대상마다 테스트를 먼저 쓰고 RED 커밋한다. BE 응답은 `vi.s
 - 2026-12-16: PR #9의 FE 리뷰 코멘트를 반영. 질문 길이 제한 없앰, 422·409·`AGENT_FAILED`는 BE 문구, 제안 중인 `accepted`·`step`·snake_case에 대비, 8·9번 M3, 끊김 규칙 미정.
 - 2026-12-16: phase 05(PR #12)와 겹치는 것을 뺐다: 질문 길이 제한 삭제, 422 처리, 목 `ask-invalid`. 05 리뷰가 넘긴 긴 질문 표시와 409 안내를 더했다. 선행 phase에 05를 넣었다.
 - 2026-12-16: 구현 중 변경. 첫 질문은 대화를 만든 직후가 아니라 메시지 스트림이 열린 뒤 이동한다(`postEventStream`의 `onOpen`). 스트림 전 `409`·`422`를 첫 화면 질문창에 보이고 질문을 남기려고. 대화 화면은 `streamQuery`로 진행 상태를 읽는다.
+- 2026-12-16: 구현. 계획 밖 변경:
+  - `shared/api/client.ts`에 테스트가 없어 TDD 가드가 수정을 막았다. 지금 동작을 고정하는 `client.test.ts`를 먼저 두고, 주소·본문 읽기를 `apiUrl`·`readBody`로 꺼냈다(`refactor`).
+  - clarification 선택지는 phase 05에서 버튼으로 만들 때까지 답변 아래 글자 목록으로 보인다(선택지를 모르면 답할 수 없어서).
