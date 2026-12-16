@@ -7,7 +7,7 @@ export function NotFoundPage() {
   useDocumentTitle('페이지를 찾을 수 없습니다')
   return (
     <section className="space-y-4 text-center">
-      <h1 className="font-display text-3xl leading-tight md:text-4xl">페이지를 찾을 수 없습니다</h1>
+      <h1 className="font-display text-h1 font-semibold">페이지를 찾을 수 없습니다</h1>
       <Button asChild variant="outline">
         <Link to="/">첫 화면으로</Link>
       </Button>

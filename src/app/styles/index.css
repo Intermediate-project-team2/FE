@@ -3,37 +3,74 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
-/* 디자인 시스템: docs/design-system.md
-   지금 값은 디자인이 정해지기 전의 중립 값(무채색)이다. 디자인이 나오면 팔레트와 아래 :root/.dark 매핑만 바꾼다.
+/* 디자인 시스템: docs/design-system.md (phase 02)
+   기준: getdesign.md의 OpenAI DESIGN.md (제3자 분석, OpenAI와 무관). 값만 참고하고 대비·다크 모드·포인트 색은 우리가 정했다.
    팔레트 이름을 바꾸거나 더하면 eslint.config.js의 OUR_PALETTE도 같이 고친다. */
 
 @custom-variant dark (&:is(.dark *));
 
-/* 팔레트와 서체. 컴포넌트에서는 아래 의미 토큰(bg-background 등)만 쓴다. */
+/* 팔레트, 서체, 글자 스타일, 그림자. 컴포넌트에서는 아래 의미 토큰(bg-background 등)만 쓴다. */
 @theme {
   /* Tailwind 기본 팔레트(red-500, white 등)를 끈다. 우리 팔레트와 의미 토큰만 남긴다 (docs/guardrails.md). */
   --color-*: initial;
 
-  /* 무채색 (임시). 바탕, 글자, 테두리 */
-  --color-ink-50: #fafafa;
-  --color-ink-100: #f5f5f5;
-  --color-ink-200: #e5e5e5;
-  --color-ink-300: #d4d4d4;
-  --color-ink-400: #a3a3a3;
-  --color-ink-500: #737373;
-  --color-ink-600: #525252;
-  --color-ink-700: #404040;
-  --color-ink-800: #262626;
+  /* 무채색: 바탕, 글자, 선 */
+  --color-ink-0: #ffffff;
+  --color-ink-50: #f1f1f1;
+  --color-ink-100: #e5e7eb;
+  --color-ink-300: #a3a3a3;
+  --color-ink-400: #7e7e7e;
+  --color-ink-500: #767881;
+  --color-ink-600: #707070;
+  --color-ink-700: #47484f;
+  --color-ink-800: #333333;
+  --color-ink-850: #262626;
   --color-ink-900: #171717;
-  --color-ink-950: #0a0a0a;
+  --color-ink-950: #000000;
+  /* 포인트 색(틸): AI가 만든 것(인용, 에이전트 상태, 선택, 포커스)에만 쓴다 */
+  --color-tide-50: #e8f5f3;
+  --color-tide-200: #81e6d9;
+  --color-tide-300: #4fd1c5;
+  --color-tide-600: #0f766e;
+  --color-tide-700: #0b5c55;
+  --color-tide-950: #0b2422;
   /* 오류 */
   --color-danger-300: #fca5a5;
   --color-danger-700: #b91c1c;
 
   --font-sans:
     'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  /* 제목 서체. 정해지기 전까지 본문 서체와 같다. */
+  /* 제목도 본문 서체를 쓴다. serif·mono는 쓰지 않는다. */
   --font-display: var(--font-sans);
+
+  /* 글자 스타일: 크기, 줄 높이, 자간. 굵기는 font-* 클래스로 따로 준다 (design-system 3.2) */
+  --text-display: 3rem;
+  --text-display--line-height: 1.2;
+  --text-display--letter-spacing: -0.03em;
+  --text-h1: 1.75rem;
+  --text-h1--line-height: 1.25;
+  --text-h1--letter-spacing: -0.01em;
+  --text-h2: 1.375rem;
+  --text-h2--line-height: 1.3;
+  --text-h2--letter-spacing: -0.01em;
+  --text-h3: 1.125rem;
+  --text-h3--line-height: 1.35;
+  --text-h3--letter-spacing: -0.01em;
+  --text-body-lg: 1.0625rem;
+  --text-body-lg--line-height: 1.65;
+  --text-body-lg--letter-spacing: -0.01em;
+  --text-body: 1rem;
+  --text-body--line-height: 1.6;
+  --text-body--letter-spacing: -0.01em;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1;
+  --text-label--letter-spacing: 0;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.3;
+  --text-caption--letter-spacing: 0;
+
+  /* 그림자는 띄우는 요소(검색 알약, 붙어 있는 헤더)에만 */
+  --shadow-float: 0 4px 6px rgb(0 0 0 / 0.02), 0 0 2px rgb(0 0 0 / 0.05);
 
   --ease-out: cubic-bezier(0, 0, 0.58, 1);
   --default-transition-duration: 200ms;
@@ -59,11 +96,13 @@
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-skeleton: var(--skeleton);
   --color-muted-foreground: var(--muted-foreground);
+  --color-placeholder: var(--placeholder);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
@@ -76,66 +115,71 @@
 
 :root {
   color-scheme: light;
-  --radius: 0.625rem;
-  --background: var(--color-ink-50);
-  --foreground: var(--color-ink-900);
-  --card: var(--color-ink-50);
-  --card-foreground: var(--color-ink-900);
-  --popover: var(--color-ink-50);
-  --popover-foreground: var(--color-ink-900);
-  --primary: var(--color-ink-900);
-  --primary-foreground: var(--color-ink-50);
-  --primary-hover: var(--color-ink-700);
-  /* 브랜드 색 (임시). 디자인이 정해지면 브랜드 팔레트로 바꾼다. */
-  --brand: var(--color-ink-800);
-  --brand-foreground: var(--color-ink-50);
-  --brand-hover: var(--color-ink-950);
-  --secondary: var(--color-ink-100);
-  --secondary-foreground: var(--color-ink-900);
-  --muted: var(--color-ink-100);
-  /* 불러오는 중 뼈대. 처음 값은 muted와 같다 */
-  --skeleton: var(--color-ink-100);
-  --muted-foreground: var(--color-ink-600);
-  --accent: var(--color-ink-200);
-  --accent-foreground: var(--color-ink-900);
+  /* 카드 6px. 버튼·입력창·칩은 rounded-full (design-system 2.3) */
+  --radius: 6px;
+  --background: var(--color-ink-0);
+  --foreground: var(--color-ink-950);
+  --card: var(--color-ink-0);
+  --card-foreground: var(--color-ink-950);
+  --popover: var(--color-ink-0);
+  --popover-foreground: var(--color-ink-950);
+  --primary: var(--color-ink-950);
+  --primary-foreground: var(--color-ink-0);
+  --primary-hover: var(--color-ink-800);
+  --brand: var(--color-tide-600);
+  --brand-foreground: var(--color-ink-0);
+  --brand-hover: var(--color-tide-700);
+  --brand-soft: var(--color-tide-50);
+  --secondary: var(--color-ink-50);
+  --secondary-foreground: var(--color-ink-950);
+  --muted: var(--color-ink-50);
+  --skeleton: var(--color-ink-50);
+  /* 원본의 steel(#767881)은 흰 바탕 4.40이라 graphite로 올림 (design-system 1.5) */
+  --muted-foreground: var(--color-ink-700);
+  /* 원본의 mute(#7e7e7e)는 4.06이라 ash로 올림 */
+  --placeholder: var(--color-ink-600);
+  --accent: var(--color-ink-100);
+  --accent-foreground: var(--color-ink-950);
   --destructive: var(--color-danger-700);
-  --destructive-foreground: var(--color-ink-50);
-  --border: var(--color-ink-200);
-  /* 버튼·입력창 테두리: 바탕 위 3:1 이상 (design-system 1.7) */
-  --control-border: var(--color-ink-500);
-  /* 포커스 링: 바탕 위 3:1 이상 (design-system 1.7) */
-  --ring: var(--color-ink-500);
+  --destructive-foreground: var(--color-ink-0);
+  /* 장식 구분선 */
+  --border: var(--color-ink-100);
+  /* 버튼·입력창 테두리: 원본 hairline(1.24:1) 대신 3:1 이상인 mute */
+  --control-border: var(--color-ink-400);
+  --ring: var(--color-tide-600);
   /* 모달·서랍 뒤 배경 */
-  --overlay: rgb(10 10 10 / 0.5);
+  --overlay: rgb(0 0 0 / 0.5);
 }
 
-/* 다크 모드 (docs/design-system.md 1.6) */
+/* 다크 모드: 원본에 없어서 우리가 정한 값 (docs/design-system.md 1.4) */
 .dark {
   color-scheme: dark;
   --background: var(--color-ink-950);
-  --foreground: var(--color-ink-50);
+  --foreground: var(--color-ink-0);
   --card: var(--color-ink-900);
-  --card-foreground: var(--color-ink-50);
+  --card-foreground: var(--color-ink-0);
   --popover: var(--color-ink-900);
-  --popover-foreground: var(--color-ink-50);
-  --primary: var(--color-ink-50);
+  --popover-foreground: var(--color-ink-0);
+  --primary: var(--color-ink-0);
   --primary-foreground: var(--color-ink-950);
-  --primary-hover: var(--color-ink-200);
-  --brand: var(--color-ink-200);
+  --primary-hover: var(--color-ink-100);
+  --brand: var(--color-tide-300);
   --brand-foreground: var(--color-ink-950);
-  --brand-hover: var(--color-ink-50);
-  --secondary: var(--color-ink-800);
-  --secondary-foreground: var(--color-ink-50);
-  --muted: var(--color-ink-800);
-  --skeleton: var(--color-ink-800);
-  --muted-foreground: var(--color-ink-400);
-  --accent: var(--color-ink-700);
-  --accent-foreground: var(--color-ink-50);
+  --brand-hover: var(--color-tide-200);
+  --brand-soft: var(--color-tide-950);
+  --secondary: var(--color-ink-900);
+  --secondary-foreground: var(--color-ink-0);
+  --muted: var(--color-ink-900);
+  --skeleton: var(--color-ink-900);
+  --muted-foreground: var(--color-ink-300);
+  --placeholder: var(--color-ink-300);
+  --accent: var(--color-ink-850);
+  --accent-foreground: var(--color-ink-0);
   --destructive: var(--color-danger-300);
   --destructive-foreground: var(--color-ink-950);
-  --border: rgb(250 250 250 / 0.14);
-  --control-border: var(--color-ink-400);
-  --ring: var(--color-ink-400);
+  --border: var(--color-ink-850);
+  --control-border: var(--color-ink-600);
+  --ring: var(--color-tide-300);
   --overlay: rgb(0 0 0 / 0.6);
 }
 
@@ -152,7 +196,7 @@
   }
   /* 한글은 어절 단위로 줄을 바꾸고, 한 줄보다 긴 낱말·URL만 쪼갠다 (디자인 시스템 3.3) */
   body {
-    @apply bg-background text-sm leading-normal wrap-break-word break-keep text-foreground;
+    @apply bg-background text-body wrap-break-word break-keep text-foreground;
   }
   a {
     @apply underline underline-offset-2;

@@ -18,7 +18,7 @@ const PRODUCT_LAYERS = ['src/{pages,widgets,features,entities}/**/*.{ts,tsx}']
 const API_SEGMENT = ['src/shared/api/**']
 
 // src/app/styles/index.css의 @theme 팔레트 이름. 팔레트를 바꾸면 같이 고친다.
-const OUR_PALETTE = 'ink|danger'
+const OUR_PALETTE = 'ink|tide|danger'
 const TAILWIND_PALETTE =
   'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|mauve|olive|mist|taupe'
 const OUR_PALETTE_CLASS = String.raw`\b[a-z-]+-(${OUR_PALETTE})-\d+\b`
@@ -36,18 +36,19 @@ const FOCUS_RING = String.raw`${CLASS_START}focus(-visible|-within)?:(\S*:)?!?ri
 
 const MSG = {
   palette:
-    '팔레트 색을 직접 쓰지 마세요. 의미 토큰(bg-background, text-muted-foreground, text-brand 등)을 쓰세요. docs/design-system.md 1.5',
+    '팔레트 색을 직접 쓰지 마세요. 의미 토큰(bg-background, text-muted-foreground, text-brand 등)을 쓰세요. docs/design-system.md 1.3',
   tailwindPalette:
-    'Tailwind 기본 색은 꺼져 있어서 이 클래스는 아무 스타일도 만들지 않습니다. 의미 토큰(bg-background, text-foreground 등)을 쓰세요. docs/design-system.md 1.5',
+    'Tailwind 기본 색은 꺼져 있어서 이 클래스는 아무 스타일도 만들지 않습니다. 의미 토큰(bg-background, text-foreground 등)을 쓰세요. docs/design-system.md 1.3',
   focus:
     '포커스 표시를 끄거나 따로 그리지 마세요. 클래스를 지우면 전역 :focus-visible outline(2px, 2px 띄움)이 붙습니다. 스크롤 영역처럼 바깥 outline이 잘리면 focus-visible:-outline-offset-2로 안쪽에 그리세요. docs/design-system.md 4.6',
-  hex: '색 값을 직접 쓰지 마세요. 의미 토큰(bg-background, text-brand 등)을 쓰세요. docs/design-system.md 1.5',
+  hex: '색 값을 직접 쓰지 마세요. 의미 토큰(bg-background, text-brand 등)을 쓰세요. docs/design-system.md 1.3',
   fetch: 'fetch를 직접 쓰지 마세요. @/shared/api의 apiClient를 쓰세요.',
   httpLib: 'HTTP 라이브러리를 추가하지 않습니다. @/shared/api의 apiClient를 쓰세요.',
   effect:
     '제품 코드(pages/widgets/features/entities)에서 Effect를 쓰지 마세요. 서버 데이터는 TanStack Query, 파생 값은 렌더 중 계산, 외부 구독은 shared/lib에 목적이 드러나는 훅으로 만드세요.',
   timer:
     '타이머로 문제를 덮지 마세요. 원인을 고치고, 정말 필요하면 shared/lib에 목적이 드러나는 훅으로 만드세요.',
+  cn: "cn 패키지를 직접 쓰지 마세요. 우리 글자 크기·그림자 토큰을 아는 @/shared/lib/utils의 cn을 쓰세요 (shared 안에서는 '../lib/utils'). shadcn CLI가 받은 컴포넌트도 고치세요.",
 }
 
 const colorSyntax = [
@@ -81,6 +82,8 @@ const httpLibImports = [
   'node-fetch',
   'cross-fetch',
 ].map((name) => ({ name, message: MSG.httpLib }))
+// `cn/config`(우리 cn을 만드는 곳)는 막지 않는다. 패키지 이름 `cn` 그대로만 막는다.
+const cnImports = [{ name: 'cn', message: MSG.cn }]
 const effectImports = [
   {
     name: 'react',
@@ -105,11 +108,11 @@ const timerProperties = GLOBAL_OBJECTS.flatMap((object) =>
 const guardrails = [
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
   {
-    // 모든 소스: 색 규칙, 포커스 표시 규칙, HTTP 라이브러리 금지
+    // 모든 소스: 색 규칙, 포커스 표시 규칙, HTTP 라이브러리 금지, cn 패키지 직접 사용 금지
     files: SRC,
     rules: {
       'no-restricted-syntax': ['error', ...colorSyntax, ...focusSyntax],
-      'no-restricted-imports': ['error', { paths: httpLibImports }],
+      'no-restricted-imports': ['error', { paths: [...httpLibImports, ...cnImports] }],
     },
   },
   {
@@ -127,7 +130,10 @@ const guardrails = [
     linterOptions: { noInlineConfig: true },
     rules: {
       'no-restricted-syntax': ['error', ...colorSyntax, ...focusSyntax, ...effectSyntax],
-      'no-restricted-imports': ['error', { paths: [...httpLibImports, ...effectImports] }],
+      'no-restricted-imports': [
+        'error',
+        { paths: [...httpLibImports, ...cnImports, ...effectImports] },
+      ],
       'no-restricted-globals': ['error', ...fetchGlobals, ...timerGlobals],
       'no-restricted-properties': ['error', ...fetchProperties, ...timerProperties],
     },

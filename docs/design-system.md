@@ -1,116 +1,182 @@
 # team2 디자인 시스템
 
-> 상태: **골격만 있음.** 색·서체·모서리 값은 디자인이 정해지기 전의 중립 값(무채색)이다.
-> 디자인이 나오면 phase를 열어 이 문서의 "정할 것" 칸과 `src/app/styles/index.css`의 값을 함께 채운다.
-> 토큰 **구조**(의미 토큰, 팔레트 차단, 포커스 표시 규칙)는 지금부터 지킨다. 값만 바뀐다.
+> 결정: [phase 02](phases/02-design-system.md) (2026-12-16)
+>
+> 기준: getdesign.md의 [OpenAI DESIGN.md](https://getdesign.md/openai/design-md). Third-party analysis, not affiliated with OpenAI. getdesign.md가 OpenAI 마케팅 사이트를 분석한 것으로, OpenAI의 공식 디자인 시스템이 아니다. 파일은 레포에 넣지 않고 값만 참고했다 ([getdesign.md License](https://getdesign.md/license) 3절: "create your own design system from it").
+>
+> 원본에 없는 것(다크 모드, 오류색, hover, 포인트 색)과 접근성 기준에 못 미치는 값은 우리가 정했다. 원본과 다른 점은 각 절에 적는다.
 
 ## 0. 원칙
 
-- 레퍼런스는 **분위기와 수치를 참고만** 한다. 로고, 사진·일러스트, 유료 폰트 같은 브랜드 자산은 가져오지 않는다.
-- 색상과 수치는 우리 서비스에 맞게 이름을 다시 붙이고, 필요하면 조정한다.
-- 디자인 방향(키워드, 무드보드, 레퍼런스): **정할 것** (관련 이슈를 여기에 링크)
+- 서비스: B2G(공공) RFP 문서를 넣고 묻는 에이전틱 RAG 사내 도구. 포트폴리오용 사이드 프로젝트.
+- **검정은 사람이 하는 동작, 틸은 AI가 만든 결과.** 바탕과 주요 버튼은 흰색·검정이고, 포인트 색(틸)은 AI가 만든 것에만 쓴다.
+- 그림자 대신 1px 선과 면 색 차이로 나눈다. 컨트롤은 알약 모양, 카드는 6px.
+- 레퍼런스의 브랜드 자산(로고, 이름, OpenAI Sans 서체, 일러스트)은 쓰지 않는다. 원본 브랜드로 오인될 만큼 흉내 내지 않는다.
 
 ## 1. 색상
 
 ### 1.1 팔레트
 
-`src/app/styles/index.css`의 `@theme`에 정의한다. Tailwind 기본 팔레트(`red-500`, `white` 등)는 꺼져 있다 (`--color-*: initial`).
+`src/app/styles/index.css`의 `@theme`. Tailwind 기본 팔레트(`red-500`, `white` 등)는 꺼져 있다 (`--color-*: initial`).
 
-| 팔레트   | 단계        | 지금 값 (임시)                 | 용도               |
-| -------- | ----------- | ------------------------------ | ------------------ |
-| `ink`    | 50~950      | 무채색 (Tailwind neutral 계열) | 바탕, 글자, 테두리 |
-| `danger` | 300, 700    | 빨강                           | 오류               |
-| (브랜드) | **정할 것** | 지금은 `ink`로 대신함          | 브랜드 포인트      |
+| 토큰         | 값        | 원본 이름  | 쓰임                                 |
+| ------------ | --------- | ---------- | ------------------------------------ |
+| `ink-0`      | `#ffffff` | canvas     | 라이트 바탕                          |
+| `ink-50`     | `#f1f1f1` | soft-cloud | 보조 면, 보조 버튼                   |
+| `ink-100`    | `#e5e7eb` | hairline   | 구분선, 라이트 hover                 |
+| `ink-300`    | `#a3a3a3` | (우리)     | 다크 보조 글자                       |
+| `ink-400`    | `#7e7e7e` | mute       | 라이트 컨트롤 테두리                 |
+| `ink-500`    | `#767881` | steel      | 큰 글자 전용 (작은 글자는 대비 부족) |
+| `ink-600`    | `#707070` | ash        | placeholder, 다크 컨트롤 테두리      |
+| `ink-700`    | `#47484f` | graphite   | 보조 글자                            |
+| `ink-800`    | `#333333` | charcoal   | 기본 버튼 hover                      |
+| `ink-850`    | `#262626` | (우리)     | 다크 hover, 다크 구분선              |
+| `ink-900`    | `#171717` | (우리)     | 다크 카드, 다크 보조 면              |
+| `ink-950`    | `#000000` | ink        | 글자, 기본 버튼                      |
+| `tide-50`    | `#e8f5f3` | (우리)     | 라이트 포인트 옅은 바탕              |
+| `tide-200`   | `#81e6d9` | (우리)     | 다크 포인트 hover                    |
+| `tide-300`   | `#4fd1c5` | (우리)     | 다크 포인트, 다크 포커스 링          |
+| `tide-600`   | `#0f766e` | (우리)     | 라이트 포인트, 라이트 포커스 링      |
+| `tide-700`   | `#0b5c55` | (우리)     | 라이트 포인트 hover                  |
+| `tide-950`   | `#0b2422` | (우리)     | 다크 포인트 옅은 바탕                |
+| `danger-300` | `#fca5a5` | (우리)     | 다크 오류                            |
+| `danger-700` | `#b91c1c` | (우리)     | 라이트 오류                          |
 
-팔레트 이름을 바꾸거나 더하면 `eslint.config.js`의 `OUR_PALETTE`와 `scripts/check-guardrails.mjs`의 사례도 같이 고친다. 그래야 컴포넌트에서 팔레트 클래스(`bg-ink-700`)를 직접 쓰는 것을 lint가 잡는다.
+팔레트 이름을 바꾸거나 더하면 `eslint.config.js`의 `OUR_PALETTE`와 `scripts/check-guardrails.mjs`의 사례를 같이 고친다. 틸 팔레트를 `teal`이 아니라 `tide`라고 부르는 것은 `teal`이 Tailwind 기본 팔레트 이름이어서다.
 
-### 1.2 브랜드 포인트 컬러
+원본의 이미지 전용 강조색(marigold, honey, coral, ember, plum)은 들이지 않았다. 원본도 UI에 쓰지 말라고 한다.
 
-**정할 것.** 정해지면 팔레트를 더하고 `brand`, `brand-foreground`, `brand-hover`의 값을 바꾼다. 글자용 브랜드 색이 면 색과 대비가 다르면 `brand-ink` 같은 글자 전용 토큰을 따로 둔다.
+### 1.2 포인트 색 (틸)
 
-### 1.3 의미 토큰 (shadcn/ui 변수에 매핑)
+원본에는 강조색이 없다("Don't add an accent CTA color"). 포트폴리오에서 서비스의 인상을 남기려고 틸 하나를 더했다. 코발트·틸·인디고·엠버를 비교해 틸로 정했다. 공공 문서에 맞게 차분하고, 흔한 파랑·보라보다 기억에 남고, 오류 빨강과 헷갈리지 않는다.
+
+- **쓰는 곳**: AI가 만든 것. 인용 번호와 원문 링크, 에이전트 진행 상태, 선택된 메뉴·탭, 키보드 포커스 링.
+- **쓰지 않는 곳**: 버튼 면(주요 버튼은 검정), 넓은 면, 오류·경고.
+- 클래스: 글자 `text-brand`, 옅은 바탕 `bg-brand-soft`, 점·막대 `bg-brand`.
+- 라이트의 `text-brand`는 `bg-accent`(hover 바탕) 위에서 4.42라 그 위에 두지 않는다 (1.5).
+
+### 1.3 의미 토큰
 
 컴포넌트에서는 팔레트 값을 직접 쓰지 말고 **의미 토큰**을 쓴다. 의미 토큰을 쓰면 다크 모드가 저절로 맞춰진다.
 
-| 의미 토큰                | 라이트       | 다크         | 설명               |
-| ------------------------ | ------------ | ------------ | ------------------ |
-| `background`             | `ink-50`     | `ink-950`    | 페이지 바탕        |
-| `foreground`             | `ink-900`    | `ink-50`     | 기본 글자          |
-| `card` / `popover`       | `ink-50`     | `ink-900`    | 카드, 팝오버       |
-| `primary`                | `ink-900`    | `ink-50`     | 기본 버튼 배경     |
-| `primary-foreground`     | `ink-50`     | `ink-950`    | 기본 버튼 글자     |
-| `primary-hover`          | `ink-700`    | `ink-200`    | 기본 버튼 hover    |
-| `brand`                  | `ink-800`    | `ink-200`    | 브랜드 면 (임시)   |
-| `brand-foreground`       | `ink-50`     | `ink-950`    | 브랜드 면 위 글자  |
-| `brand-hover`            | `ink-950`    | `ink-50`     | 브랜드 버튼 hover  |
-| `secondary` / `muted`    | `ink-100`    | `ink-800`    | 보조 면, 비활성 면 |
-| `skeleton`               | `ink-100`    | `ink-800`    | 불러오는 중 뼈대   |
-| `muted-foreground`       | `ink-600`    | `ink-400`    | 보조 글자          |
-| `accent`                 | `ink-200`    | `ink-700`    | hover, 선택 상태   |
-| `destructive`            | `danger-700` | `danger-300` | 오류, 삭제         |
-| `destructive-foreground` | `ink-50`     | `ink-950`    | 오류 색 위 글자    |
-| `border`                 | `ink-200`    | `ink-50` 14% | 테두리             |
-| `control-border`         | `ink-500`    | `ink-400`    | 버튼·입력창 테두리 |
-| `ring`                   | `ink-500`    | `ink-400`    | 포커스 링 (4.6)    |
-| `overlay`                | 검정 50%     | 검정 60%     | 모달·서랍 뒤 배경  |
+| 의미 토큰                | 라이트       | 다크         | 설명 / 원본과 다른 점                                               |
+| ------------------------ | ------------ | ------------ | ------------------------------------------------------------------- |
+| `background`             | `ink-0`      | `ink-950`    | 페이지 바탕                                                         |
+| `foreground`             | `ink-950`    | `ink-0`      | 기본 글자                                                           |
+| `card` / `popover`       | `ink-0`      | `ink-900`    | 카드, 팝오버                                                        |
+| `primary`                | `ink-950`    | `ink-0`      | 기본 버튼 배경                                                      |
+| `primary-foreground`     | `ink-0`      | `ink-950`    | 기본 버튼 글자                                                      |
+| `primary-hover`          | `ink-800`    | `ink-100`    | 원본에 hover 없음                                                   |
+| `brand`                  | `tide-600`   | `tide-300`   | 포인트 색 (1.2). 원본에 없음                                        |
+| `brand-foreground`       | `ink-0`      | `ink-950`    | `brand` 면 위 글자                                                  |
+| `brand-hover`            | `tide-700`   | `tide-200`   |                                                                     |
+| `brand-soft`             | `tide-50`    | `tide-950`   | 인용 번호·선택 메뉴의 옅은 바탕                                     |
+| `secondary` / `muted`    | `ink-50`     | `ink-900`    | 보조 면, 보조 버튼                                                  |
+| `secondary-foreground`   | `ink-950`    | `ink-0`      |                                                                     |
+| `skeleton`               | `ink-50`     | `ink-900`    | 불러오는 중 뼈대                                                    |
+| `muted-foreground`       | `ink-700`    | `ink-300`    | 보조 글자. 원본은 steel인데 흰 바탕 4.40이라 graphite로 올림        |
+| `placeholder`            | `ink-600`    | `ink-300`    | 입력창 placeholder. 원본은 mute인데 4.06이라 ash로 올림             |
+| `accent`                 | `ink-100`    | `ink-850`    | hover, 선택 상태                                                    |
+| `accent-foreground`      | `ink-950`    | `ink-0`      |                                                                     |
+| `destructive`            | `danger-700` | `danger-300` | 오류, 삭제. 원본에 없음                                             |
+| `destructive-foreground` | `ink-0`      | `ink-950`    |                                                                     |
+| `border`                 | `ink-100`    | `ink-850`    | 장식 구분선                                                         |
+| `control-border`         | `ink-400`    | `ink-600`    | 버튼·입력창 테두리. 원본은 hairline(1.24:1)인데 3:1을 맞추려고 올림 |
+| `ring`                   | `tide-600`   | `tide-300`   | 포커스 링 (4.6). 원본은 파랑 `#3b82f6`                              |
+| `overlay`                | 검정 50%     | 검정 60%     | 모달·서랍 뒤 배경                                                   |
 
 새 의미 토큰이 필요하면 `index.css`의 `@theme inline`, `:root`, `.dark` 세 곳에 함께 더하고 이 표에 적는다.
 
 ### 1.4 다크 모드
 
-포함한다. 바탕은 `ink-950` → `ink-900` → `ink-800` → `ink-700` 순으로 밝아진다 (임시).
+원본에는 다크 모드가 없어서 우리가 정했다. 시안 없이 대비만 맞춘 값이라 디자인 담당이 생기면 다시 본다. 바탕은 `ink-950` → `ink-900` → `ink-850` 순으로 밝아진다.
 
 - 사용자는 헤더의 버튼으로 **시스템 설정 → 라이트 → 다크** 순으로 바꿀 수 있다. 기본값은 시스템 설정을 따른다.
 - 선택은 `localStorage`(`team2-theme` 키)에 저장된다.
 - `index.html`의 작은 스크립트가 React보다 먼저 테마를 적용해서, 새로고침할 때 화면이 하얗게 깜빡이지 않는다. 키를 바꾸면 `src/shared/lib/theme/theme-context.ts`와 같이 바꾼다.
-- 구현: `src/shared/lib/theme/` (`ThemeProvider`, `useTheme`), `src/features/theme-toggle/`. `<html>`에 `dark` 클래스를 붙이는 방식이라 Tailwind의 `dark:` 접두사도 쓸 수 있다. 하지만 **의미 토큰을 쓰면 `dark:`를 쓸 일이 거의 없다.**
+- 구현: `src/shared/lib/theme/` (`ThemeProvider`, `useTheme`), `src/features/theme-toggle/`. `<html>`에 `dark` 클래스를 붙인다. 의미 토큰을 쓰면 `dark:`를 쓸 일이 거의 없다.
 
-### 1.5 대비 (WCAG)
+### 1.5 대비 (WCAG 2.2 AA)
 
-글자는 4.5:1, 큰 글자·테두리·포커스 링은 3:1 이상이어야 한다 (WCAG 2.2 AA). 값을 바꾸면 이 표를 다시 계산한다.
+글자는 4.5:1, 컨트롤 테두리·포커스 링은 3:1 이상. `index.css`의 실제 값으로 계산했다. 값을 바꾸면 다시 계산한다.
 
-지금 중립 값의 대비:
-
-| 조합                                            | 라이트    | 다크                 |
-| ----------------------------------------------- | --------- | -------------------- |
-| `foreground` / `background`                     | 17.2      | 19.0                 |
-| `muted-foreground` / `background`·`muted`       | 7.5 / 7.2 | 7.9 / 6.0            |
-| `muted-foreground` / `accent`                   | 6.2       | 4.1 (작은 글자 피함) |
-| `destructive` / `background`·`muted`            | 6.2 / 5.9 | 10.4 / 8.0           |
-| `control-border`·`ring` / `background`·`accent` | 4.5 / 3.8 | 7.9 / 4.1            |
-| `primary-foreground` / `primary`                | 17.2      | 19.0                 |
+| 조합                                     | 라이트   | 다크  | 기준                           |
+| ---------------------------------------- | -------- | ----- | ------------------------------ |
+| `foreground` / `background`              | 21.0     | 21.0  | 4.5                            |
+| `muted-foreground` / `background`        | 9.10     | 8.33  | 4.5                            |
+| `muted-foreground` / `muted`             | 8.06     | 7.11  | 4.5                            |
+| `placeholder` / `background`             | 4.95     | 8.33  | 4.5                            |
+| `brand` / `background`                   | 5.47     | 11.26 | 4.5                            |
+| `brand` / `muted`                        | 4.85     | 9.61  | 4.5                            |
+| `brand` / `brand-soft`                   | 4.90     | 8.73  | 4.5                            |
+| `brand` / `accent`                       | **4.42** | 8.11  | 4.5 — 라이트는 쓰지 않음 (1.2) |
+| `brand-foreground` / `brand`             | 5.47     | 11.26 | 4.5                            |
+| `primary-foreground` / `primary`         | 21.0     | 21.0  | 4.5                            |
+| `secondary-foreground` / `secondary`     | 18.59    | 17.93 | 4.5                            |
+| `accent-foreground` / `accent`           | 16.96    | 15.13 | 4.5                            |
+| `destructive` / `background`             | 6.47     | 11.06 | 4.5                            |
+| `destructive` / `muted`                  | 5.73     | 9.45  | 4.5                            |
+| `destructive-foreground` / `destructive` | 6.47     | 11.06 | 4.5                            |
+| `control-border` / `background`          | 4.06     | 4.24  | 3                              |
+| `ring` / `background`                    | 5.47     | 11.26 | 3                              |
+| `ring` / `muted`                         | 4.85     | 9.61  | 3                              |
+| `ring` / `accent`                        | 4.42     | 8.11  | 3                              |
 
 ## 2. 레이아웃
 
 ### 2.1 간격
 
-4px 단위를 쓴다. Tailwind 기본 간격(`1` = 4px)과 같으니 클래스를 그대로 쓰면 된다. 자주 쓰는 값: `1`(4px), `2`(8px), `3`(12px), `4`(16px), `6`(24px), `10`(40px), `15`(60px), `24`(96px).
+원본은 8px 기반이다: 8·10·12·16·20·24·32·48·80·112·120px. 모두 Tailwind 4px 단위에 들어간다: `2`·`2.5`·`3`·`4`·`5`·`6`·`8`·`12`·`20`·`28`·`30`.
+
+- 섹션 사이: 80px(`20`) 이상. 48px(`12`) 아래로 줄이지 않는다.
+- 카드 안쪽: 24px(`6`). 내용이 많은 카드(가격표 같은)는 32px(`8`).
+- 격자 간격: 24px(`6`).
 
 ### 2.2 컨테이너와 브레이크포인트
 
-- 콘텐츠 최대 너비 **1200px** (`max-w-300`), 좌우 여백 모바일 16px / 데스크톱 40px. (`RootLayout`, `Header`)
+- 콘텐츠 최대 너비 **1280px** (`max-w-320`), 좌우 여백 모바일 16px / 데스크톱 40px. (`RootLayout`, `Header`)
+- 본문 위아래 여백: 모바일 48px(`py-12`), 데스크톱 80px(`md:py-20`).
 - 긴 글은 읽기 편하도록 **최대 660px** (`max-w-165`).
-- 브레이크포인트는 Tailwind 기본값(`md` 768px, `lg` 1024px)을 쓴다.
+- 브레이크포인트는 Tailwind 기본값이 원본과 같다: `sm` 640, `md` 768, `lg` 1024, `xl` 1280, `2xl` 1536. 원본은 `md`에서 내비가 햄버거로 접히고, `lg`에서 격자가 한 열 줄어든다.
 
 ### 2.3 모서리와 그림자
 
-- 모서리: `--radius` 토큰 하나로 정한다 (지금 `0.625rem`, shadcn 기본). 컴포넌트는 `rounded-md`·`rounded-lg`처럼 토큰을 따르는 클래스를 쓴다. **정할 것**: 각지게 갈지, 둥글게 갈지.
-- 그림자: **정할 것**. 정하기 전에는 면의 색 차이와 1px 선으로 구분한다.
+- `--radius: 6px`. 카드는 `rounded-lg`(6px), 작은 태그는 `rounded-sm`(약 4px).
+- 버튼·입력창·칩·아이콘 원은 `rounded-full`. 카드를 알약 모양으로 만들지 않는다.
+- 그림자는 쓰지 않는다. 예외는 띄우는 요소(검색 알약, 붙어 있는 헤더)뿐이고 `shadow-float`를 쓴다. 깊이는 면 색 차이(`bg-muted`)와 사진으로 만든다.
 
 ## 3. 타이포그래피
 
 ### 3.1 서체
 
-| 토큰           | 지금 값                        | 용도     |
-| -------------- | ------------------------------ | -------- |
-| `font-sans`    | Pretendard Variable (jsDelivr) | 본문, UI |
-| `font-display` | `font-sans`와 같음             | 제목     |
+| 토큰           | 값                  | 용도                              |
+| -------------- | ------------------- | --------------------------------- |
+| `font-sans`    | Pretendard Variable | 본문, UI, 제목 모두               |
+| `font-display` | `font-sans`와 같음  | 제목 (원본: serif·mono 쓰지 않음) |
 
-**정할 것**: 제목 서체, 포인트 서체. 웹폰트를 더하면 `index.html`에서 불러오고 `@theme`에 토큰을 더한다.
+원본의 OpenAI Sans는 독점 서체라 쓰지 않는다. 원본의 무료 대체 1순위가 Inter인데, Pretendard의 라틴 글자가 Inter 기반이고 한글이 있어서 그대로 쓴다. `index.html`에서 jsDelivr로 불러온다.
 
-### 3.2 글자 크기
+### 3.2 글자 스타일
 
-Tailwind 기본 크기를 쓴다. 본문 14px(`text-sm`, `body` 기본값), 페이지 제목 `text-3xl md:text-4xl`. **정할 것**: 크기 단계표.
+크기·줄 높이·자간은 `text-*` 토큰 하나로 붙는다. 굵기는 `font-*` 클래스로 따로 준다.
+
+| 클래스         | 크기 | 굵기 (`font-*`) | 줄 높이 | 자간    | 쓰임                       |
+| -------------- | ---- | --------------- | ------- | ------- | -------------------------- |
+| `text-display` | 48px | medium          | 1.2     | -0.03em | 첫 화면 큰 제목 (데스크톱) |
+| `text-h1`      | 28px | semibold        | 1.25    | -0.01em | 페이지 제목(`h1`)          |
+| `text-h2`      | 22px | medium          | 1.3     | -0.01em | 섹션·카드 제목             |
+| `text-h3`      | 18px | medium          | 1.35    | -0.01em | 작은 카드 제목, 워드마크   |
+| `text-body-lg` | 17px | normal          | 1.65    | -0.01em | 긴 글, 소개 문단           |
+| `text-body`    | 16px | normal          | 1.6     | -0.01em | 기본 본문 (`body` 기본값)  |
+| `text-label`   | 14px | medium          | 1.0     | 0       | 버튼, 칩, 내비, 폼 라벨    |
+| `text-caption` | 13px | medium          | 1.3     | 0       | 보조 정보, 오류 메시지     |
+
+- 원본과 다른 점:
+  - 원본 heading-l의 자간은 +0.3px인데, 다른 제목과 맞춰 음수로 바꿨다.
+  - 원본의 기본 본문은 17px인데, 한글은 같은 크기에서 커 보여서 16px을 기본으로 했다.
+  - 서체를 바꿨으니 원본 권고대로 줄 높이를 1~2% 늘렸고, 한글을 고려해 caption 줄 높이를 1.0에서 1.3으로 올렸다.
+- 강조는 굵기보다 크기로 한다. 16px 이상은 음수 자간을 쓴다.
+- Tailwind 기본 크기(`text-sm` 등)도 남아 있지만, 새 코드는 위 토큰을 쓴다.
 
 ### 3.3 줄바꿈
 
@@ -118,34 +184,66 @@ Tailwind 기본 크기를 쓴다. 본문 14px(`text-sm`, `body` 기본값), 페�
 
 ## 4. 컴포넌트
 
-shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 코드를 고친다.
+shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 코드를 고친다. 견본은 첫 화면(`pages/home`)에 있다 (실제 첫 화면이 생기면 지운다).
 
-### 4.1 버튼
+### 4.1 버튼 (`shared/ui/button.tsx`)
 
-`src/shared/ui/button.tsx`. 변형: `default`(기본), `brand`(한 화면에 하나 이하), `outline`(보조), `secondary`, `ghost`, `link`, `destructive`.
+모두 `rounded-full`, 글자는 `text-label font-medium`.
 
-- 아이콘만 있는 버튼은 `size="icon"`(40×40px, 아이콘 20px). 아이콘에 `size-*`를 따로 주지 않는다. 접근 가능한 이름(`aria-label`)을 꼭 준다.
-- 비활성: 포커스가 남아야 하는 버튼은 `disabled` 대신 `aria-disabled`를 쓰고, 누를 때 동작은 부르는 쪽에서 막는다. `opacity`는 포커스 링까지 흐리게 하므로 쓰지 않는다.
-- **정할 것**: 높이, 좌우 여백, 최소 너비, hover 모양.
+| 변형          | 모양                                                           | 용도                        |
+| ------------- | -------------------------------------------------------------- | --------------------------- |
+| `default`     | 검정 바탕 + 흰 글자, hover `primary-hover`                     | 화면에서 가장 중요한 동작   |
+| `secondary`   | `secondary` 바탕, hover `accent`                               | 보조 동작, 필터             |
+| `outline`     | `background` 바탕 + `control-border` 테두리, hover `secondary` | 덜 중요한 동작, 원문 보기   |
+| `ghost`       | 바탕 없음, hover `accent`                                      | 아이콘 버튼, 취소           |
+| `link`        | 밑줄 글자                                                      | 문장 속 동작                |
+| `destructive` | `destructive` 바탕                                             | 삭제 등 되돌릴 수 없는 동작 |
 
-### 4.2 입력창 · 4.3 카드 · 4.4 링크
+| 크기      | 높이               | 좌우 여백 | 원본               |
+| --------- | ------------------ | --------- | ------------------ |
+| `default` | 48px               | 16px      | button-primary     |
+| `sm`      | 40px               | 20px      | button-secondary   |
+| `lg`      | 52px               | 24px      | button-outline     |
+| `icon`    | 40×40, 아이콘 20px | –         | button-icon-circle |
 
-**정할 것.** 지금 정해진 것: 본문 속 링크는 밑줄로 구분한다(`index.css`의 `a`). placeholder를 라벨 대신 쓰지 않는다.
+- 포인트 색 버튼(`brand` 변형)은 없다. 버튼 면에 틸을 쓰지 않는다 (1.2).
+- 아이콘만 있는 버튼은 `size="icon"`에 `aria-label`을 준다. 아이콘에 `size-*`를 따로 주지 않는다.
+- 비활성: 포커스가 남아야 하는 버튼은 `disabled` 대신 `aria-disabled`를 쓰고, 누를 때 동작은 부르는 쪽에서 막는다. `opacity`는 포커스 링까지 흐리게 하므로 `aria-disabled`에는 쓰지 않는다.
+
+### 4.2 입력창 (`shared/ui/input.tsx`)
+
+- 높이 56px(`h-14`), `rounded-full`, 좌우 16px, `bg-background`, `border-control-border`, 글자 `text-body`, placeholder `text-placeholder`.
+- 라벨은 입력창 위에 `text-label font-medium`으로 두고 `htmlFor`로 잇는다. placeholder를 라벨 대신 쓰지 않는다.
+- 오류: `aria-invalid="true"`면 테두리가 `destructive`가 된다. 아래에 `text-caption text-destructive` 메시지를 두고 `aria-describedby`로 잇는다.
+- 비활성: `bg-muted`, 글자 `muted-foreground`.
+- 폼이 많은 화면에서 56px이 크면 그 화면 phase에서 작은 크기를 더한다.
+
+### 4.3 카드 (`shared/ui/card.tsx`)
+
+- `rounded-lg`(6px), 안쪽 여백 24px, 그림자 없음. `CardHeader`, `CardTitle`(`text-h2 font-medium`), `CardDescription`(`text-body text-muted-foreground`)을 쓴다.
+- 바탕은 쓰임에 따라 `className`으로 고른다: 기본 `bg-card`(경계 없음, 사진·내용이 모양을 만듦), 면을 나누면 `bg-muted`, 경계가 필요하면 `border`.
+- 카드 제목이 문서 구조상 제목이면 `CardTitle` 안에 `h2`·`h3`를 넣는다.
+
+### 4.4 링크
+
+- 본문 속 링크는 밑줄로 구분한다 (`index.css`의 `a`).
+- AI 답변의 원문 링크·인용은 `text-brand`를 쓴다. 인용 번호는 `bg-brand-soft text-brand` 알약.
 
 ### 4.5 알림과 안내
 
 - 불러오기 실패는 `ErrorState`(`src/shared/ui/error-state.tsx`)를 쓴다.
-  - 제목은 **무엇이** 실패했는지 말한다. 화면이 `titles`로 완성 문장을 준다: `{ notFound: '게시글을 찾을 수 없습니다', failed: '게시글을 불러오지 못했습니다' }`. 조사를 붙이는 조각(`${대상}을(를)`)을 잇지 않는다.
-  - 설명은 **다음에 할 일**을 고정 문구로 쓴다. BE·클라이언트 `message`는 무엇인지 말하지 않거나 개발용이라 보여 주지 않는다.
+  - 제목은 **무엇이** 실패했는지 말한다. 화면이 `titles`로 완성 문장을 준다: `{ notFound: '공고를 찾을 수 없습니다', failed: '공고를 불러오지 못했습니다' }`. 조사를 붙이는 조각(`${대상}을(를)`)을 잇지 않는다.
+  - 설명은 **다음에 할 일**을 고정 문구로 쓴다. BE·클라이언트 `message`는 보여 주지 않는다.
   - 401·403은 로그인·권한 문구를 쓴다 (`shared/api/describe-error.ts`).
-- 오류 글자는 `text-destructive`, 안내·성공은 `bg-accent` + `text-foreground`.
+- 오류 글자는 `text-destructive`. 포인트 색(틸)과 섞지 않는다.
+- 에이전트가 일하는 중에는 `role="status"` 문장에 `bg-brand` 점과 `text-brand` 상태를 둔다.
 
 ### 4.6 포커스 표시
 
-- 키보드 포커스(`:focus-visible`)는 **2px 실선 `ring` outline을 요소 바깥으로 2px 띄워** 그린다. `index.css`의 `@layer base`에 전역으로 있어서 따로 클래스를 주지 않아도 된다.
-- 컴포넌트에서 `outline-none`으로 끄고 `ring-[3px]` 같은 box-shadow 링을 따로 주지 않는다. 고대비 모드(forced-colors)에서는 box-shadow가 사라진다. `pnpm lint`가 이런 클래스(`outline-none`, `outline-hidden`, `focus-visible:ring-*` 등)를 막는다 ([guardrails.md](guardrails.md)).
+- 키보드 포커스(`:focus-visible`)는 **2px 실선 `ring`(틸) outline을 요소 바깥으로 2px 띄워** 그린다. `index.css`의 `@layer base`에 전역으로 있어서 따로 클래스를 주지 않아도 된다. 원본의 "2px 파랑 outline"과 같은 방식이고 색만 틸이다.
+- 컴포넌트에서 `outline-none`으로 끄고 `ring-[3px]` 같은 box-shadow 링을 따로 주지 않는다. 고대비 모드(forced-colors)에서는 box-shadow가 사라진다. `pnpm lint`가 이런 클래스를 막는다 ([guardrails.md](guardrails.md)).
 - 바깥 outline이 잘리는 곳(스크롤 목록, `overflow-hidden` 안)에서는 `focus-visible:-outline-offset-2`로 요소 안쪽에 그린다.
-- 화면(경로)을 옮기면 새 화면의 `h1`에 포커스를 옮긴다(`tabindex="-1"`, `app/router/focus-on-navigate.ts`). 그래서 **모든 페이지에 `h1`이 하나 있어야 한다.**
+- 화면(경로)을 옮기면 새 화면의 `h1`에 포커스를 옮긴다(`app/router/focus-on-navigate.ts`). 그래서 **모든 페이지에 `h1`이 하나 있어야 한다.**
 - 불러오는 중 문장은 `role="status"`로 둔다. 뼈대는 `aria-hidden`.
 - 페이지마다 `<main>`이 하나 있다. `RootLayout` 밖인 화면은 스스로 둔다.
 - 여백·정렬·위치는 논리 속성(`ps-`·`pe-`·`ms-`·`me-`·`start-`·`end-`·`text-start`)을 쓴다.
@@ -153,41 +251,39 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 ### 4.7 문구
 
 - 말투는 합니다체. 해요체를 섞지 않는다.
-- 같은 대상은 같은 이름으로 부른다. 용어 표: **정할 것** (서비스 도메인이 정해지면 채운다).
+- 같은 대상은 같은 이름으로 부른다. 용어 표는 첫 화면 phase에서 정한다 (공고, 제안요청서(RFP), 문서함 등).
 - 접근 가능한 이름(`aria-label`)도 완성된 문장으로 쓴다. 상태마다 달라지면 상태마다 문장을 둔다 (테마 버튼: `테마 바꾸기, 지금은 다크 모드입니다`).
-- 코드 주석과 개발자용 오류는 이 표를 따르지 않아도 된다.
+- 코드 주석과 개발자용 오류는 이 규칙을 따르지 않아도 된다.
 
 ## 5. 모션
 
-- 기본 전환 시간은 200ms `ease-out` (`--default-transition-duration`, 임시). **정할 것**: 대상별 시간표.
+- 원본에는 모션 값이 없다. 기본 전환은 200ms `ease-out`(`--default-transition-duration`)이고 색 변화에 쓴다.
 - `prefers-reduced-motion`이 켜져 있으면 이동과 확대를 끈다 (Tailwind `motion-safe:` 접두사).
-- 테마를 바꾸는 순간에는 전환을 모두 끈다. 요소마다 색 전환이 따로 돌면 두 테마가 섞여 보인다 (`shared/lib/theme/ThemeProvider.tsx`).
+- 테마를 바꾸는 순간에는 전환을 모두 끈다 (`shared/lib/theme/ThemeProvider.tsx`).
 
 ## 6. 로고와 이미지
 
-- 로고: **정할 것**. 정해지기 전까지 헤더는 서비스명 워드마크(`font-display`)를 쓴다.
+- 로고: 정하지 않았다. 헤더는 서비스명 워드마크(`text-h3 font-semibold`)를 쓴다.
 - 파비콘: 지금은 Vite 기본 아이콘(`public/favicon.svg`).
-- 실제 화면에 쓰는 사진은 **라이선스가 확실한 것만** 쓴다.
-- 아이콘은 `lucide-react`를 쓰고 선 두께는 **1.5px**. `App`의 `LucideProvider`가 정하므로 아이콘마다 `strokeWidth`를 주지 않는다. 아이콘 색은 글자 색(`currentColor`)을 따른다.
+- 원본처럼 사진·일러스트가 카드 안을 꽉 채우는 구성을 쓸 수 있다(카드 안쪽 여백 없이). 비율: 큰 카드 4:3, 이야기 카드 3:2, 썸네일 1:1. 실제로 쓰는 이미지는 라이선스가 확실한 것만.
+- 아이콘은 `lucide-react`, 선 두께 1.5px(`App`의 `LucideProvider`가 정함). 색은 글자 색(`currentColor`)을 따른다.
 
 ## 7. 코드에서 쓰는 법
 
-- 색은 의미 토큰 클래스만 쓴다: `bg-background`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-accent`, `bg-brand` 등. `#333` 같은 값이나 팔레트 클래스(`bg-ink-700`)를 직접 쓰지 않는다 (`pnpm lint`가 막는다).
-- 토큰 정의 위치: `src/app/styles/index.css` (`@theme` 팔레트, `:root` 라이트, `.dark` 다크).
+- 색은 의미 토큰 클래스만 쓴다: `bg-background`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-accent`, `text-brand`, `bg-brand-soft` 등. `#333` 같은 값이나 팔레트 클래스(`bg-ink-700`, `text-tide-600`)를 직접 쓰지 않는다 (`pnpm lint`가 막는다).
+- 글자는 `text-h1`·`text-body`·`text-label` 같은 글자 스타일 토큰과 `font-*`를 함께 쓴다.
+- 토큰 정의 위치: `src/app/styles/index.css` (`@theme` 팔레트·글자 스타일·그림자, `:root` 라이트, `.dark` 다크).
 - 테마: `useTheme()`으로 현재 테마를 읽거나 바꾼다.
 - shadcn 컴포넌트를 들이면 쓰는 토큰이 `index.css`에 있는지 확인한다. `sidebar-*`, `chart-*`, `input`은 없다. 없는 토큰 클래스는 아무 색도 내지 않는다.
 
 ## 8. 아직 정할 것
 
-- [ ] 디자인 방향과 레퍼런스 (0장)
-- [ ] 팔레트와 브랜드 색 (1.1, 1.2), 대비 표 다시 계산 (1.5)
-- [ ] 모서리·그림자 (2.3)
-- [ ] 서체와 글자 크기 단계 (3.1, 3.2)
-- [ ] 버튼·입력창·카드·링크 모양 (4.1~4.4)
+- [ ] 칩, 검색 알약, 내비게이션, 탭, 표 (그 화면의 phase에서)
 - [ ] 용어 표 (4.7)
-- [ ] 모션 시간표 (5장)
 - [ ] 로고, 파비콘 (6장)
+- [ ] 다크 모드 시안 검토 (1.4)
 
 ### 결정 기록
 
-- 2026-12-16: diegesis-labs/FE의 구조를 가져와 프로젝트를 세팅했다. 토큰 구조와 규칙(의미 토큰, 팔레트 차단, 포커스 표시)은 가져오고, 값은 중립 값으로 비워 둔다.
+- 2026-12-16: diegesis-labs/FE의 구조를 가져와 프로젝트를 세팅했다. 토큰 구조와 규칙은 가져오고 값은 중립 값으로 비웠다.
+- 2026-12-16: [phase 02](phases/02-design-system.md). OpenAI DESIGN.md(getdesign.md)를 기준으로 토큰과 버튼·입력창·카드를 정했다. 포인트 색은 틸, AI가 만든 것에만 쓴다. 대비 때문에 보조 글자·placeholder·컨트롤 테두리를 원본보다 진하게 했다.

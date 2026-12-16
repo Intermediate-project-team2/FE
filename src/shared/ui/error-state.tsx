@@ -18,10 +18,10 @@ export function ErrorState({ error, titles, onRetry, action }: ErrorStateProps) 
   const { title, description, retryable } = describeError(error, titles)
 
   return (
-    <div role="alert" className="space-y-4 bg-muted p-6">
+    <div role="alert" className="space-y-4 rounded-lg bg-muted p-6">
       <div className="space-y-1">
         <p className="font-medium text-destructive">{title}</p>
-        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+        {description && <p className="text-body text-muted-foreground">{description}</p>}
       </div>
       {(retryable && onRetry) || action ? (
         <div className="flex flex-wrap gap-3">
