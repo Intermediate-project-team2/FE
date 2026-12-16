@@ -82,6 +82,8 @@ describe('첫 화면에서 질문하기', () => {
     // 긴 질문 말풍선은 6줄로 자르고 펼칠 수 있다. 탭 제목은 30자로 줄인다 (phase 05 리뷰 → 04)
     const toggle = screen.getByRole('button', { name: '질문 전체 보기' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    // 펼치기 버튼은 그 질문의 말풍선 안에 있다 (리뷰 04 뒤 사용자 의견)
+    expect(userBubbles()[0]!.contains(toggle)).toBe(true)
     await user.click(toggle)
     expect(screen.getByRole('button', { name: '질문 접기' })).toHaveAttribute(
       'aria-expanded',
