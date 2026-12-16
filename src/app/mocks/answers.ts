@@ -1,18 +1,19 @@
-// 목 답변. BE 계약 초안(docs/API.md 6번)의 예시를 질문 낱말로 골라 돌려준다.
-// phase 06(답변 렌더링)의 견본도 된다: 목록·표·인용·clarification·abstain이 다 있다.
+// 목 답변. BE 계약 v2(docs/API.md 6번)의 예시를 질문 낱말로 골라 돌려준다.
+// phase 07(답변 렌더링)의 견본도 된다: 목록·표·인용·clarification·abstain이 다 있다.
 import type { MessageDto } from '@/entities/conversation'
 
-type Answer = Omit<MessageDto, 'message-id' | 'created-at' | 'role'>
+type Answer = Omit<MessageDto, 'message_id' | 'created_at' | 'role'>
 
-const R023 = { 'doc-id': 'R023', title: '스마트 가로등 통합관제' }
-const R031 = { 'doc-id': 'R031', title: '스마트 가로등 유지보수' }
+const R023 = { doc_id: 'R023', title: '스마트 가로등 통합관제' }
+const R031 = { doc_id: 'R031', title: '스마트 가로등 유지보수' }
 
-/** 진행 문구 (계약 6번 Stream 전체 예시에서). step은 FE가 제안한 키 */
+/** 진행 문구 (계약 v2 6번 step 7종 중 일부). 순서는 정해져 있지 않다 */
 export const STATUS_STEPS = [
   { step: 'analyze', message: '질문을 분석하는 중입니다' },
-  { step: 'search', message: '공고를 찾는 중입니다' },
-  { step: 'retrieve', message: '공고 본문을 검색하는 중입니다' },
-  { step: 'write', message: '답변을 작성하는 중입니다' },
+  { step: 'find', message: '공고를 찾는 중입니다' },
+  { step: 'search', message: '공고 본문을 검색하는 중입니다' },
+  { step: 'answer', message: '답변을 작성하는 중입니다' },
+  { step: 'verify', message: '출처를 확인하는 중입니다' },
 ]
 
 const ANSWERS: { when: RegExp; answer: Answer }[] = [

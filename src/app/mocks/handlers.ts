@@ -1,4 +1,4 @@
-// 개발용 목 API (MSW). BE 계약 초안(team2-rfp-insight PR #9, docs/API.md Draft v1)을 흉내 낸다.
+// 개발용 목 API (MSW). BE 계약 v2(team2-rfp-insight PR #9, docs/API.md Draft v2 `00933cb`)를 흉내 낸다.
 // 켜는 법과 시나리오: docs/architecture.md 3장 "목 API".
 import { delay, http, HttpResponse } from 'msw'
 
@@ -11,21 +11,25 @@ import {
   createConversation,
   findMessages,
   listConversations,
+  unansweredQuestion,
 } from './conversations'
 
 const API = '/api'
+
+/** 계약 v2 6번: 질문은 1~4,000자 (Case 19). FE는 이 숫자를 모른다. BE 문구를 그대로 보인다 */
+const MAX_QUESTION_LENGTH = 4000
 
 /**
  * 목 응답 시나리오. 브라우저 콘솔에서 localStorage.setItem('team2-mock', 'empty') 처럼 바꾸고 새로고침한다.
  * - empty: 대화 기록이 비었다
  * - error: 대화 기록·메시지 조회가 500
  * - ask-error: 대화 만들기가 500
- * - ask-invalid: 메시지 보내기가 422. BE가 질문 상한을 넘었다고 거절하는 경우 (phase 05)
  * - busy: 메시지 보내기가 409 CONVERSATION_BUSY
- * - agent-fail: 스트림 도중 event: error (AGENT_FAILED). 사용자 메시지만 남는다 (계약 9번 Case 4)
- * - proposal: FE가 제안한 event: accepted와 status.step을 보낸다 (PR #9 리뷰)
+ * - agent-fail: 스트림 도중 event: error (AGENT_FAILED). 질문만 남는다 (계약 9번 Case 4)
+ * - answering: 스트림이 accepted 뒤 바로 끊긴다. run은 뒤에서 이어져 잠시 뒤 답이 저장된다.
+ *   그동안 9번은 is_answering: true (답변 중 새로고침)
  */
-const SCENARIOS = ['empty', 'error', 'ask-error', 'ask-invalid', 'busy', 'agent-fail', 'proposal']
+const SCENARIOS = ['empty', 'error', 'ask-error', 'busy', 'agent-fail', 'answering']
 type Scenario = 'normal' | (typeof SCENARIOS)[number]
 
 function scenario(): Scenario {
@@ -57,10 +61,38 @@ const serverError = () =>
 
 const notFound = () => error(404, 'NOT_FOUND', '대화를 찾을 수 없습니다.')
 
-/** `data`는 한 줄 JSON (FE 리뷰 제안) */
+/** `data`는 한 줄 JSON (계약 v2 형식 표) */
 const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
 
-/** 계약 6번: status 여러 번 → result 또는 error 한 번 */
+/** run: 진행 문구를 보내고 답을 저장한다. 연결이 끊겨도(answering) 끝까지 돌고 잠금을 푼다 (계약 v2) */
+async function runAgent(
+  conversationId: string,
+  question: string,
+  s: Scenario,
+  send: (event: string, data: unknown) => void,
+) {
+  const wait = stepDelay()
+  try {
+    const steps = s === 'agent-fail' ? STATUS_STEPS.slice(0, 2) : STATUS_STEPS
+    for (const status of steps) {
+      await delay(wait)
+      send('status', status)
+    }
+    await delay(wait)
+    if (s === 'agent-fail') {
+      send('error', {
+        code: 'AGENT_FAILED',
+        message: '답변을 만들지 못했습니다. 다시 시도해 주세요.',
+      })
+      return
+    }
+    send('result', appendMessage(conversationId, { role: 'assistant', ...answerFor(question) }))
+  } finally {
+    busyConversations.delete(conversationId)
+  }
+}
+
+/** 계약 v2 6번: accepted 한 번 → status 여러 번 → result 또는 error 한 번 */
 function answerStream(
   conversationId: string,
   question: string,
@@ -68,31 +100,23 @@ function answerStream(
   s: Scenario,
 ) {
   const encoder = new TextEncoder()
-  const wait = stepDelay()
   return new ReadableStream<Uint8Array>({
     async start(controller) {
-      const send = (event: string, data: unknown) =>
-        controller.enqueue(encoder.encode(sse(event, data)))
-      try {
-        if (s === 'proposal') send('accepted', userMessage)
-        const steps = s === 'agent-fail' ? STATUS_STEPS.slice(0, 2) : STATUS_STEPS
-        for (const { step, message } of steps) {
-          await delay(wait)
-          send('status', s === 'proposal' ? { step, message } : { message })
-        }
-        await delay(wait)
-        if (s === 'agent-fail') {
-          send('error', {
-            code: 'AGENT_FAILED',
-            message: '답변을 만들지 못했습니다. 다시 시도해 주세요.',
-          })
-          return
-        }
-        send('result', appendMessage(conversationId, { role: 'assistant', ...answerFor(question) }))
-      } finally {
-        busyConversations.delete(conversationId)
-        controller.close()
+      let open = true
+      const send = (event: string, data: unknown) => {
+        if (open) controller.enqueue(encoder.encode(sse(event, data)))
       }
+      send('accepted', userMessage)
+      if (s === 'answering') {
+        // 연결이 끊긴 것처럼 닫는다. run은 뒤에서 이어진다.
+        open = false
+        controller.close()
+        void runAgent(conversationId, question, s, send)
+        return
+      }
+      await runAgent(conversationId, question, s, send)
+      open = false
+      controller.close()
     },
   })
 }
@@ -112,25 +136,30 @@ export const handlers = [
   http.post(`${API}/conversations`, async () => {
     await delay(300)
     if (scenario() === 'ask-error') return serverError()
-    return HttpResponse.json({ 'conversation-id': createConversation() }, { status: 201 })
+    return HttpResponse.json({ conversation_id: createConversation() }, { status: 201 })
   }),
 
-  // 9. 지난 메시지 (최신 페이지부터, 페이지 안은 오래된 순)
+  // 9. 지난 메시지 (최신 페이지부터, 페이지 안은 오래된 순). is_answering은 run이 도는 중인지
   http.get(`${API}/conversations/:conversationId/messages`, async ({ params, request }) => {
     await delay(300)
     if (scenario() === 'error') return serverError()
-    const messages = findMessages(String(params.conversationId))
+    const conversationId = String(params.conversationId)
+    const messages = findMessages(conversationId)
     if (!messages) return notFound()
 
     const url = new URL(request.url)
     const limit = Number(url.searchParams.get('limit') ?? 20)
     const before = url.searchParams.get('before')
-    const end = before ? messages.findIndex((m) => m['message-id'] === before) : messages.length
+    const end = before ? messages.findIndex((m) => m.message_id === before) : messages.length
     if (!Number.isInteger(limit) || limit < 1 || limit > 100 || end === -1) {
       return error(422, 'INVALID_INPUT', '요청 값이 올바르지 않습니다.')
     }
     const start = Math.max(0, end - limit)
-    return HttpResponse.json({ messages: messages.slice(start, end), 'has-more': start > 0 })
+    return HttpResponse.json({
+      messages: messages.slice(start, end),
+      has_more: start > 0,
+      is_answering: busyConversations.has(conversationId),
+    })
   }),
 
   // 6. 질문 보내기 (SSE)
@@ -145,22 +174,24 @@ export const handlers = [
         '앞 질문에 답변하는 중입니다. 답변이 끝난 뒤 다시 보내 주세요.',
       )
     }
-    // 질문 상한은 BE가 정한다 (phase 05). 목은 길이를 보지 않고, 거절은 이 시나리오로 흉내 낸다.
-    if (s === 'ask-invalid') {
-      return error(422, 'INVALID_INPUT', '질문이 너무 깁니다. 줄여서 다시 보내 주세요.')
-    }
     const body = (await request.json().catch(() => null)) as { content?: unknown } | null
     const content = typeof body?.content === 'string' ? body.content.trim() : ''
     if (!content) return error(422, 'INVALID_INPUT', '질문을 입력해 주세요.')
+    if (content.length > MAX_QUESTION_LENGTH) {
+      return error(422, 'INVALID_INPUT', '질문은 4,000자까지 보낼 수 있습니다.')
+    }
 
     busyConversations.add(conversationId)
-    const userMessage = appendMessage(conversationId, {
-      role: 'user',
-      type: null,
-      content,
-      citations: [],
-      options: [],
-    })
+    // 재시도: 마지막이 답 없는 같은 질문이면 새로 저장하지 않고 그 질문으로 다시 실행한다 (계약 v2)
+    const userMessage =
+      unansweredQuestion(conversationId, content) ??
+      appendMessage(conversationId, {
+        role: 'user',
+        type: null,
+        content,
+        citations: [],
+        options: [],
+      })
     return new HttpResponse(answerStream(conversationId, content, userMessage, s), {
       headers: { 'Content-Type': 'text/event-stream' },
     })

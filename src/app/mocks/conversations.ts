@@ -1,5 +1,5 @@
 // 목 대화 저장소. 새로고침해도 남도록 localStorage에 둔다 (docs/architecture.md 3장 "목 API").
-// 저장 형식은 BE 계약(team2-rfp-insight PR #9, docs/API.md)의 Dto 그대로다.
+// 저장 형식은 BE 계약 v2(team2-rfp-insight PR #9, docs/API.md)의 Dto 그대로다.
 import type { MessageDto } from '@/entities/conversation'
 
 const STORAGE_KEY = 'team2-mock-conversations'
@@ -13,24 +13,24 @@ const SEED: StoredConversation[] = [
     createdAt: '2026-12-15T10:00:00+09:00',
     messages: [
       {
-        'message-id': 'm_seed_1',
+        message_id: 'm_seed_1',
         role: 'user',
         type: null,
         content: '스마트 가로등 사업 예산 얼마야?',
         citations: [],
         options: [],
-        'created-at': '2026-12-15T10:00:00+09:00',
+        created_at: '2026-12-15T10:00:00+09:00',
       },
       {
-        'message-id': 'm_seed_2',
+        message_id: 'm_seed_2',
         role: 'assistant',
         type: 'answer',
         content: '예산은 3억 5천만 원입니다. [1]',
         citations: [
-          { number: 1, 'doc-id': 'R023', title: '스마트 가로등 통합관제', page: 12, quote: null },
+          { number: 1, doc_id: 'R023', title: '스마트 가로등 통합관제', page: 12, quote: null },
         ],
         options: [],
-        'created-at': '2026-12-15T10:00:05+09:00',
+        created_at: '2026-12-15T10:00:05+09:00',
       },
     ],
   },
@@ -54,18 +54,18 @@ function save(conversations: StoredConversation[]) {
   }
 }
 
-const lastAt = (c: StoredConversation) => c.messages.at(-1)?.['created-at'] ?? c.createdAt
+const lastAt = (c: StoredConversation) => c.messages.at(-1)?.created_at ?? c.createdAt
 
-/** 계약 8번: message가 있는 대화만, 최근 활동 순 50개. 제목은 첫 질문의 앞 30자 */
+/** 계약 8번 (v2 snake_case): message가 있는 대화만, 최근 활동 순 50개. 제목은 첫 질문의 앞 30자 */
 export function listConversations() {
   return load()
     .filter((c) => c.messages.length > 0)
     .sort((a, b) => lastAt(b).localeCompare(lastAt(a)))
     .slice(0, 50)
     .map((c) => ({
-      'conversation-id': c.id,
+      conversation_id: c.id,
       title: (c.messages.find((m) => m.role === 'user')?.content ?? '').slice(0, 30),
-      'updated-at': lastAt(c),
+      updated_at: lastAt(c),
     }))
 }
 
@@ -83,14 +83,26 @@ export function findMessages(conversationId: string): MessageDto[] | undefined {
   return load().find((c) => c.id === conversationId)?.messages
 }
 
+/**
+ * 계약 v2 재시도: 마지막 메시지가 답 없는 같은 질문이면 새로 저장하지 않고 그 질문을 준다.
+ * 아니면 undefined.
+ */
+export function unansweredQuestion(
+  conversationId: string,
+  content: string,
+): MessageDto | undefined {
+  const last = findMessages(conversationId)?.at(-1)
+  return last?.role === 'user' && last.content === content ? last : undefined
+}
+
 export function appendMessage(
   conversationId: string,
-  message: Omit<MessageDto, 'message-id' | 'created-at'>,
+  message: Omit<MessageDto, 'message_id' | 'created_at'>,
 ): MessageDto {
   const saved: MessageDto = {
     ...message,
-    'message-id': `m_${crypto.randomUUID().slice(0, 8)}`,
-    'created-at': new Date().toISOString(),
+    message_id: `m_${crypto.randomUUID().slice(0, 8)}`,
+    created_at: new Date().toISOString(),
   }
   save(
     load().map((c) => (c.id === conversationId ? { ...c, messages: [...c.messages, saved] } : c)),
@@ -98,5 +110,5 @@ export function appendMessage(
   return saved
 }
 
-/** 답하는 중인 대화. 같은 대화에 또 보내면 409 (계약 6번 Case 16). 새로고침하면 풀린다 */
+/** 답하는 중인 대화. 같은 대화에 또 보내면 409이고, 9번의 is_answering이 true다 (계약 v2). 새로고침하면 풀린다 */
 export const busyConversations = new Set<string>()
