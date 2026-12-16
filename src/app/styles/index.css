@@ -1,0 +1,160 @@
+/* 클래스를 찾는 곳은 src만. 문서와 가드레일 사례에 적은 클래스 이름으로 안 쓰는 CSS가 생기지 않게 한다. */
+@import 'tailwindcss' source('../..');
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+/* 디자인 시스템: docs/design-system.md
+   지금 값은 디자인이 정해지기 전의 중립 값(무채색)이다. 디자인이 나오면 팔레트와 아래 :root/.dark 매핑만 바꾼다.
+   팔레트 이름을 바꾸거나 더하면 eslint.config.js의 OUR_PALETTE도 같이 고친다. */
+
+@custom-variant dark (&:is(.dark *));
+
+/* 팔레트와 서체. 컴포넌트에서는 아래 의미 토큰(bg-background 등)만 쓴다. */
+@theme {
+  /* Tailwind 기본 팔레트(red-500, white 등)를 끈다. 우리 팔레트와 의미 토큰만 남긴다 (docs/guardrails.md). */
+  --color-*: initial;
+
+  /* 무채색 (임시). 바탕, 글자, 테두리 */
+  --color-ink-50: #fafafa;
+  --color-ink-100: #f5f5f5;
+  --color-ink-200: #e5e5e5;
+  --color-ink-300: #d4d4d4;
+  --color-ink-400: #a3a3a3;
+  --color-ink-500: #737373;
+  --color-ink-600: #525252;
+  --color-ink-700: #404040;
+  --color-ink-800: #262626;
+  --color-ink-900: #171717;
+  --color-ink-950: #0a0a0a;
+  /* 오류 */
+  --color-danger-300: #fca5a5;
+  --color-danger-700: #b91c1c;
+
+  --font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  /* 제목 서체. 정해지기 전까지 본문 서체와 같다. */
+  --font-display: var(--font-sans);
+
+  --ease-out: cubic-bezier(0, 0, 0.58, 1);
+  --default-transition-duration: 200ms;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-hover: var(--brand-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-skeleton: var(--skeleton);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-control-border: var(--control-border);
+  --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
+}
+
+:root {
+  color-scheme: light;
+  --radius: 0.625rem;
+  --background: var(--color-ink-50);
+  --foreground: var(--color-ink-900);
+  --card: var(--color-ink-50);
+  --card-foreground: var(--color-ink-900);
+  --popover: var(--color-ink-50);
+  --popover-foreground: var(--color-ink-900);
+  --primary: var(--color-ink-900);
+  --primary-foreground: var(--color-ink-50);
+  --primary-hover: var(--color-ink-700);
+  /* 브랜드 색 (임시). 디자인이 정해지면 브랜드 팔레트로 바꾼다. */
+  --brand: var(--color-ink-800);
+  --brand-foreground: var(--color-ink-50);
+  --brand-hover: var(--color-ink-950);
+  --secondary: var(--color-ink-100);
+  --secondary-foreground: var(--color-ink-900);
+  --muted: var(--color-ink-100);
+  /* 불러오는 중 뼈대. 처음 값은 muted와 같다 */
+  --skeleton: var(--color-ink-100);
+  --muted-foreground: var(--color-ink-600);
+  --accent: var(--color-ink-200);
+  --accent-foreground: var(--color-ink-900);
+  --destructive: var(--color-danger-700);
+  --destructive-foreground: var(--color-ink-50);
+  --border: var(--color-ink-200);
+  /* 버튼·입력창 테두리: 바탕 위 3:1 이상 (design-system 1.7) */
+  --control-border: var(--color-ink-500);
+  /* 포커스 링: 바탕 위 3:1 이상 (design-system 1.7) */
+  --ring: var(--color-ink-500);
+  /* 모달·서랍 뒤 배경 */
+  --overlay: rgb(10 10 10 / 0.5);
+}
+
+/* 다크 모드 (docs/design-system.md 1.6) */
+.dark {
+  color-scheme: dark;
+  --background: var(--color-ink-950);
+  --foreground: var(--color-ink-50);
+  --card: var(--color-ink-900);
+  --card-foreground: var(--color-ink-50);
+  --popover: var(--color-ink-900);
+  --popover-foreground: var(--color-ink-50);
+  --primary: var(--color-ink-50);
+  --primary-foreground: var(--color-ink-950);
+  --primary-hover: var(--color-ink-200);
+  --brand: var(--color-ink-200);
+  --brand-foreground: var(--color-ink-950);
+  --brand-hover: var(--color-ink-50);
+  --secondary: var(--color-ink-800);
+  --secondary-foreground: var(--color-ink-50);
+  --muted: var(--color-ink-800);
+  --skeleton: var(--color-ink-800);
+  --muted-foreground: var(--color-ink-400);
+  --accent: var(--color-ink-700);
+  --accent-foreground: var(--color-ink-50);
+  --destructive: var(--color-danger-300);
+  --destructive-foreground: var(--color-ink-950);
+  --border: rgb(250 250 250 / 0.14);
+  --control-border: var(--color-ink-400);
+  --ring: var(--color-ink-400);
+  --overlay: rgb(0 0 0 / 0.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+  /* 포커스 표시는 한 가지: 2px 실선을 2px 띄워서. 링이 버튼 면이 아니라 바탕과만 맞닿는다 (design-system 4.6). */
+  :focus-visible {
+    @apply outline-2 outline-offset-2;
+  }
+  html {
+    @apply font-sans antialiased;
+  }
+  /* 한글은 어절 단위로 줄을 바꾸고, 한 줄보다 긴 낱말·URL만 쪼갠다 (디자인 시스템 3.3) */
+  body {
+    @apply bg-background text-sm leading-normal wrap-break-word break-keep text-foreground;
+  }
+  a {
+    @apply underline underline-offset-2;
+  }
+}
