@@ -157,6 +157,39 @@ describe('답 받기와 후속 질문 (phase 04)', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
   })
 
+  it('보내는 중에 다른 대화로 가면, 그 대화의 질문창은 앞 대화의 보내는 상태를 물려받지 않는다 (리뷰 04)', async () => {
+    // 견본 대화(B)를 먼저 열어 캐시에 둔다. 다시 올 때 불러오기 없이 바로 그려진다.
+    window.history.replaceState(null, '', '/conversations/c_seed_budget')
+    const user = userEvent.setup()
+    await renderApp()
+    await screen.findByText('예산은 3억 5천만 원입니다. [1]')
+    await user.click(screen.getAllByRole('link', { name: '새 질문' })[0]!)
+
+    await user.type(await screen.findByLabelText('질문'), '하자 보수 기간은?{Enter}')
+    await screen.findByText(/목 API의 견본 답변입니다/)
+
+    localStorage.setItem('team2-mock-delay', '300')
+    await user.type(screen.getByLabelText('질문'), '그 사업 보안 요구사항 정리해줘{Enter}')
+    const main = screen.getByRole('main')
+    await within(main).findByRole('status')
+
+    await user.click(
+      within(history()).getByRole('link', { name: '스마트 가로등 사업 예산 얼마야?' }),
+    )
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/conversations/c_seed_budget'))
+
+    await vi.waitFor(() =>
+      expect(within(main).queryByText('대화를 불러오는 중')).not.toBeInTheDocument(),
+    )
+    expect(within(main).queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('질문')).toHaveValue('')
+    await user.type(screen.getByLabelText('질문'), '마감은?')
+    expect(screen.getByRole('button', { name: '질문 보내기' })).toHaveAttribute(
+      'aria-disabled',
+      'false',
+    )
+  })
+
   it('clarification의 선택지가 보이고, 선택지를 그대로 보내면 답이 온다', async () => {
     const user = userEvent.setup()
     await renderApp()
