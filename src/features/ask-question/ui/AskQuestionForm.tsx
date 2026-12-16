@@ -33,7 +33,8 @@ export function AskQuestionForm({
     mutationFn: createThread,
     onSuccess: async (thread) => {
       setValue('')
-      await queryClient.invalidateQueries({ queryKey: threadKeys.list() })
+      // 기록은 뒤에서 다시 받는다. 기다리면 그만큼 대화 화면으로 늦게 넘어간다 (리뷰 03).
+      void queryClient.invalidateQueries({ queryKey: threadKeys.list() })
       await navigate(routes.thread(thread.id))
     },
   })
