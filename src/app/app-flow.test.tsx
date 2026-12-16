@@ -259,7 +259,8 @@ describe('시나리오', () => {
 
   it('answering: 스트림이 끊겨도 답변 중이면 표시하고 질문창을 막았다가, 답이 저장되면 보여 준다', async () => {
     localStorage.setItem('team2-mock', 'answering')
-    localStorage.setItem('team2-mock-delay', '50')
+    // run(진행 문구 5개 × 300ms)이 메시지 조회(300ms)보다 길어야 답변 중을 본다
+    localStorage.setItem('team2-mock-delay', '300')
     const user = userEvent.setup()
     await renderApp()
 
