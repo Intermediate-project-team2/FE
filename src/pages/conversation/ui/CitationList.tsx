@@ -22,7 +22,7 @@ export function CitationList({ citations }: { citations: Citation[] }) {
               href={documentPdfUrl(citation.docId, citation.page)}
               target="_blank"
               rel="noreferrer"
-              className="-mx-3 flex items-start gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-secondary"
+              className="-mx-3 flex items-start gap-3 rounded-lg px-3 py-2 no-underline transition-colors hover:bg-secondary"
             >
               <span className="sr-only">출처 {citation.number}:</span>{' '}
               <CitationPill aria-hidden number={citation.number} className="mt-1 shrink-0" />

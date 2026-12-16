@@ -49,14 +49,14 @@ const components: Components = {
           href={href}
           {...NEW_TAB}
           aria-label={String(node?.properties.ariaLabel)}
-          className="group rounded-full"
+          className="group rounded-full no-underline"
         >
           <CitationPill number={Number(citation)} />
         </a>
       )
     }
     return (
-      <a href={href} {...NEW_TAB} className="underline underline-offset-4">
+      <a href={href} {...NEW_TAB}>
         {children}
         <span className="sr-only">, 새 탭</span>
       </a>
