@@ -94,30 +94,38 @@ export const postDetailQuery = (postId: string) =>
 // 쓰는 곳: const post = useQuery(postDetailQuery(postId))
 ```
 
-### 대화 API (계약 Draft v1)
+### 대화 API (계약 Draft v2)
 
-[phase 04](phases/04-conversation-api.md)에서 계약에 맞췄다. FE가 쓰는 것은 아래 넷이다. 계약이 바뀌면 `entities/conversation`과 `app/mocks`만 고친다.
+[phase 04](phases/04-conversation-api.md)에서 계약에 맞췄고 [phase 06](phases/06-contract-v2.md)에서 v2(`00933cb`)로 바꿨다. FE가 쓰는 것은 아래 넷이다. 계약이 바뀌면 `entities/conversation`과 `app/mocks`만 고친다.
 
-| #   | 메서드·경로                                    | 요청            | 응답                                                                                    |
-| --- | ---------------------------------------------- | --------------- | --------------------------------------------------------------------------------------- |
-| 5   | `POST /api/conversations`                      | –               | `201 { "conversation-id" }`                                                             |
-| 6   | `POST /api/conversations/:id/messages`         | `{ "content" }` | SSE: `status` 여러 번 → `result`(메시지) 또는 `error` 한 번. 시작 전 404·409·422·500    |
-| 8   | `GET /api/conversations`                       | –               | `{ conversations: [{ "conversation-id", title, "updated-at" }] }` 최근 순, 빈 대화 제외 |
-| 9   | `GET /api/conversations/:id/messages?limit=20` | –               | `{ messages, "has-more" }` (페이지 안은 오래된 순). 없으면 404                          |
+| #   | 메서드·경로                                    | 요청          | 응답                                                                                             |
+| --- | ---------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------ |
+| 5   | `POST /api/conversations`                      | –             | `201 { conversation_id }`                                                                        |
+| 6   | `POST /api/conversations/:id/messages`         | `{ content }` | SSE: `accepted` 한 번 → `status` 0번 이상 → `result` 또는 `error` 한 번. 시작 전 404·409·422·500 |
+| 8   | `GET /api/conversations`                       | –             | `{ conversations: [{ conversation_id, title, updated_at }] }` 최근 순, 빈 대화 제외 (M3)         |
+| 9   | `GET /api/conversations/:id/messages?limit=20` | –             | `{ messages, has_more, is_answering }` (페이지 안은 오래된 순). 없으면 404 (M3)                  |
 
-- **경계 변환**: 계약 키는 kebab-case다(`message-id`). `entities/conversation/model/map-dto.ts`가 화면용 camelCase 타입으로 바꾼다. 화면 코드는 Dto를 쓰지 않는다. FE는 snake_case를 제안했다(PR #9 리뷰). 정해지면 Dto·변환·목만 바꾼다.
-- **SSE**: `EventSource`는 GET만 돼서 `shared/api/postEventStream`이 `fetch` 본문을 읽는다. 조각 나누기는 `parseSseChunk`다. `:` 주석 줄(heartbeat)은 무시한다. 스트림 전 실패는 `ApiError`, 열리면 `onOpen`.
+- **경계 변환**: 계약 키는 snake_case다(`message_id`). `entities/conversation/model/map-dto.ts`가 화면용 camelCase 타입으로 바꾼다. 화면 코드는 Dto를 쓰지 않는다.
+- **SSE**: `EventSource`는 GET만 돼서 `shared/api/postEventStream`이 `fetch` 본문을 읽는다. 조각 나누기는 `parseSseChunk`다. `data`는 한 줄 JSON이고, `:`로 시작하는 줄(`: ping`)은 무시한다. 스트림 전 실패는 `ApiError`, 열리면 `onOpen`.
+- **이벤트**
+  - `accepted`: 저장된 사용자 메시지. 임시 질문을 이것으로 바꾼다. 같은 id가 이미 있으면 하나만 남긴다.
+  - `status`: `{ step, message }`. `step`은 7종(`analyze` `find` `summary` `search` `calculate` `answer` `verify`)이고 순서가 없으며 반복될 수 있다. 화면은 `message`만 보인다.
+  - `result`: 답(메시지). `error`: `AGENT_FAILED`.
+  - 모르는 이벤트는 무시한다.
 - **질문 보내기** (`features/ask-question/model/send-message.ts`)
   1. 대화가 없으면 만든다.
-  2. 질문을 메시지 캐시에 먼저 붙인다.
+  2. 질문을 메시지 캐시에 먼저 붙인다(다시 묻기면 붙이지 않음).
   3. 진행 상태를 `conversationKeys.stream(id)`에 쓴다. 대화 화면은 `streamQuery`로 읽는다.
   4. 첫 질문은 스트림이 열린 뒤 대화 화면으로 이동한다.
-  5. `result`면 답을 붙이고, 목록·메시지를 무효화한다.
-- FE 제안 이벤트(아직 계약 밖)도 처리한다: `accepted`(저장된 사용자 메시지로 임시 질문 교체), `status.step`. 모르는 이벤트는 무시한다.
-- **오류 문구**
-  - 보내기 거절 `409`·`422`는 `describeError`가 BE `message`를 설명으로 준다. 질문창이 "질문을 보내지 못했습니다. {설명}"을 보이고 질문을 되살린다.
-  - 스트림 중 `error`(`AGENT_FAILED`)와 끊김은 대화 화면에 문구와 "다시 묻기"를 보인다.
-- 질문 길이는 FE가 제한하지 않는다. 상한은 BE가 정하고 `422 { code: "INVALID_INPUT", message }`로 알린다 ([phase 05](phases/05-question-length.md)).
+  5. `result`면 답을 붙이고 목록을 무효화한다. `error`면 실패 상태다.
+  6. 답 없이 끊기면 실패로 두지 않고 메시지를 다시 받는다. v2는 끊겨도 run을 끝까지 돌리고 저장한다.
+- **답변 중(`is_answering`)**: 9번이 `true`면 대화 화면이 "답변을 만드는 중입니다"를 보이고 질문창을 막는다. 2초마다 다시 받는다(`messagesRefetchInterval`, 간격은 FE가 정함). 이 화면에서 보내는 중이면 다시 받지 않는다.
+- **다시 묻기**
+  - 답 없이 끝난 마지막 질문에는 문구 없이 재시도 버튼만 보인다.
+  - 스트림 도중 `AGENT_FAILED`면 BE 문구와 "다시 묻기"를 보인다.
+  - 둘 다 같은 질문을 `retry`로 보낸다. BE는 새로 저장하지 않고 그 질문으로 다시 실행한다.
+- **오류 문구**: 보내기 거절 `409`·`422`는 `describeError`가 BE `message`를 설명으로 준다. 질문창이 "질문을 보내지 못했습니다. {설명}"을 보이고 질문을 되살린다.
+- 질문 길이는 FE가 제한하지 않는다. BE 상한(지금 4,000자, 환경변수로 바뀜)을 넘으면 `422`의 `message`를 그대로 보인다 ([phase 05](phases/05-question-length.md)).
 - 대화 화면 제목은 첫 사용자 메시지다(대화 하나를 받는 API가 없다). 탭 제목은 앞 30자로 줄인다.
 
 ### 목 API (MSW)
@@ -127,19 +135,19 @@ BE가 구현되기 전에는 [MSW](https://mswjs.io)로 위 계약을 흉내 내
 - 켜기: `.env.local`에 `VITE_API_MOCK=true`를 넣고 `pnpm dev`. 값이 없으면 목 코드가 번들에 들어가지 않는다.
 - 위치: `src/app/mocks/` (`handlers.ts`, `conversations.ts` 저장소, `answers.ts` 견본 답, `browser.ts`, `enable-mocking.ts`). 목은 엔티티 타입을 쓰므로 모든 레이어를 import 할 수 있는 `app`에 둔다.
 - 대화와 메시지는 `localStorage`의 `team2-mock-conversations`에 계약 Dto 그대로 남는다. 처음에는 견본 대화 1개가 있다. 지우려면 `localStorage.removeItem('team2-mock-conversations')`.
-- 조회는 300ms 늦게 온다(불러오는 중 화면을 보려고). SSE는 진행 문구 4개를 400ms 간격으로 보낸 뒤 결과를 보낸다. 간격은 `localStorage.setItem('team2-mock-delay', '<ms>')`로 바꾼다(통합 테스트는 0).
+- 조회는 300ms 늦게 온다(불러오는 중 화면을 보려고). SSE는 `accepted` 뒤 진행 문구 5개를 400ms 간격으로 보내고 결과를 보낸다. 간격은 `localStorage.setItem('team2-mock-delay', '<ms>')`로 바꾼다(통합 테스트는 0).
+- 4,000자를 넘는 질문은 422 "질문은 4,000자까지 보낼 수 있습니다."(계약 v2 Case 19). 답 없이 끝난 마지막 질문과 같은 내용을 다시 보내면 새로 저장하지 않는다.
 - 답은 질문 낱말로 계약 문서의 예시를 고른다: `비교`(표), `예산`, `보안`·`요구사항`(목록·원문 인용), `마감`(clarification 선택지), `R023: …`(선택지에 답함), `낙찰`(abstain). 그 밖에는 견본 답 한 줄이다.
 - 시나리오: 브라우저 콘솔에서 `localStorage.setItem('team2-mock', '<값>')` 후 새로고침. 되돌리기는 `localStorage.removeItem('team2-mock')`.
 
-  | 값            | 동작                                                                       |
-  | ------------- | -------------------------------------------------------------------------- |
-  | `empty`       | 대화 기록이 비었다                                                         |
-  | `error`       | 대화 기록·메시지 조회가 500                                                |
-  | `ask-error`   | 대화 만들기가 500                                                          |
-  | `ask-invalid` | 메시지 보내기가 422 (BE가 질문 상한을 넘었다고 거절, phase 05)             |
-  | `busy`        | 메시지 보내기가 409 `CONVERSATION_BUSY`                                    |
-  | `agent-fail`  | 스트림 도중 `event: error`(`AGENT_FAILED`). 질문만 남는다(계약 9번 Case 4) |
-  | `proposal`    | FE가 제안한 `event: accepted`와 `status.step`을 보낸다                     |
+  | 값           | 동작                                                                                                           |
+  | ------------ | -------------------------------------------------------------------------------------------------------------- |
+  | `empty`      | 대화 기록이 비었다                                                                                             |
+  | `error`      | 대화 기록·메시지 조회가 500                                                                                    |
+  | `ask-error`  | 대화 만들기가 500                                                                                              |
+  | `busy`       | 메시지 보내기가 409 `CONVERSATION_BUSY`                                                                        |
+  | `agent-fail` | 스트림 도중 `event: error`(`AGENT_FAILED`). 질문만 남는다(계약 9번 Case 4)                                     |
+  | `answering`  | 스트림이 `accepted` 뒤 바로 끊기고 run은 뒤에서 이어진다. 그동안 9번은 `is_answering: true` (답변 중 새로고침) |
 
 - 없는 대화(`/conversations/nope`)는 404다.
 - 같은 핸들러를 통합 테스트(`src/app/app-flow.test.tsx`)가 MSW node로 쓴다. 핸들러를 바꾸면 이 테스트도 돌려 본다.
@@ -148,19 +156,23 @@ BE가 구현되기 전에는 [MSW](https://mswjs.io)로 위 계약을 흉내 내
 
 ### BE와 합의할 것
 
-BE 계약 초안(PR #9)의 "합의 체크리스트"와 FE 리뷰 기준이다.
+BE 계약 Draft v2(PR #9 `00933cb`, FE 승인)의 합의 체크리스트 기준이다.
 
-- [x] API 기본 경로와 로컬 포트: `/api`, `8080` (계약과 같음)
+- [x] API 기본 경로와 로컬 포트: `/api`, `8080`
 - [x] 인증 방식: `session` 쿠키. FE는 `credentials: 'include'` 그대로
 - [x] 에러 응답 형식: `{ code, message }`. `ApiError`가 읽는다
 - [x] API 스펙 공유: 합의 전에는 계약 문서, 구현 뒤에는 `/openapi.json`
 - [x] 헬스체크: `GET /api/health`
-- [ ] JSON 키 형식: FE는 snake_case를 제안했다 (PR #9 리뷰)
-- [ ] SSE `data`는 한 줄 JSON, 첫 이벤트 `accepted`, `status.step` (FE 제안)
-- [ ] 끊겼을 때 run·저장 규칙과 `CONVERSATION_BUSY` 해제 시점 (FE 리뷰 900행)
-- [ ] 질문 상한 N과 422 `message` (phase 05)
+- [x] JSON 키 형식: snake_case
+- [x] SSE: `data`는 한 줄 JSON, 첫 이벤트 `accepted`, `status.step` 7종
+- [x] 끊김: run은 끝까지 돌고 저장, 잠금은 run이 끝나야 풀림. 9번 `is_answering`
+- [x] 재시도: 같은 `content`면 새로 저장하지 않고 다시 실행
+- [x] 질문 상한: 4,000자, 422 `message`로 알림. FE는 숫자를 고정하지 않는다
+- [x] PDF 뷰어: 브라우저 내장 뷰어 `#page=N` (phase 07에서 씀)
+- [ ] `content`의 Markdown 렌더링(표 포함): phase 07
 - [ ] M2에는 8·9번(대화 목록·지난 메시지)이 없다(M3). 실제 BE에 붙일 때 사이드바와 지난 대화를 어떻게 처리할지 정한다
-- [ ] 배포 때: cookie `SameSite`·`Secure`, 프록시의 SSE 버퍼링(`X-Accel-Buffering: no`, heartbeat)
+- [ ] 배포: FE와 BE를 같은 출처(`/api`)로, HTTPS면 cookie `Secure`. SSE는 BE가 `EventSourceResponse`(버퍼링 끔, 15초 `: ping`)
+- [ ] 로그인 실패(`INVALID_CREDENTIALS`)는 `describeError`가 따로 처리 (로그인 phase)
 
 ## 4. 의존성 보안 (공급망 공격 대비)
 
