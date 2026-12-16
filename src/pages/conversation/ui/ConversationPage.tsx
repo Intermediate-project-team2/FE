@@ -16,7 +16,7 @@ import { Button } from '@/shared/ui/button'
 import { ErrorState } from '@/shared/ui/error-state'
 import { Skeleton } from '@/shared/ui/skeleton'
 
-import { QuestionHeading } from './QuestionHeading'
+import { QuestionBubble } from './QuestionBubble'
 
 /**
  * 대화 화면 (phase 04). 메시지를 오래된 순으로 보이고, 보내는 중이면 진행 문구를, 실패면 다시 묻기를 둔다.
@@ -81,17 +81,18 @@ function ConversationView({ conversationId }: { conversationId: string }) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <div className="flex-1 space-y-10 pb-10">
+      <div className="flex-1 space-y-6 pb-10">
+        {/* 화면 이동 때 포커스가 갈 h1. 질문은 말풍선이라 제목 태그가 아니어서 대화 제목을 따로 둔다 */}
+        <h1 className="sr-only">
+          {firstQuestion === undefined ? '대화' : shortTitle(firstQuestion)}
+        </h1>
+
         {list.length === 0 && stream.state === 'idle' && (
           <p className="text-body text-muted-foreground">아직 질문이 없습니다.</p>
         )}
 
-        {list.map((message, index) => (
-          <MessageBlock
-            key={message.messageId}
-            message={message}
-            isFirstQuestion={index === list.findIndex((m) => m.role === 'user')}
-          />
+        {list.map((message) => (
+          <MessageBlock key={message.messageId} message={message} />
         ))}
 
         <StreamStatus stream={stream} />
@@ -131,21 +132,10 @@ function ConversationView({ conversationId }: { conversationId: string }) {
   )
 }
 
-function MessageBlock({
-  message,
-  isFirstQuestion,
-}: {
-  message: Message
-  isFirstQuestion: boolean
-}) {
+/** 내 질문은 오른쪽 말풍선, AI 답은 말풍선 없이 본문 폭 전체 (design-system 4.8) */
+function MessageBlock({ message }: { message: Message }) {
   if (message.role === 'user') {
-    return (
-      <QuestionHeading
-        id={`question-${message.messageId}`}
-        text={message.content}
-        level={isFirstQuestion ? 1 : 2}
-      />
-    )
+    return <QuestionBubble id={`question-${message.messageId}`} text={message.content} />
   }
   return (
     <div className="space-y-3">
