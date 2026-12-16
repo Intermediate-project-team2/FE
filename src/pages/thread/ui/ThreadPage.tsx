@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 
-import { threadQuery } from '@/entities/thread'
+import { conversationQuery } from '@/entities/conversation'
 import { routes } from '@/shared/config'
 import { useDocumentTitle } from '@/shared/lib/dom'
 import { Button } from '@/shared/ui/button'
@@ -14,7 +14,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
  */
 export function ThreadPage() {
   const { threadId = '' } = useParams()
-  const thread = useQuery(threadQuery(threadId))
+  const thread = useQuery(conversationQuery(threadId))
   useDocumentTitle(thread.data?.title)
 
   if (thread.isPending) {

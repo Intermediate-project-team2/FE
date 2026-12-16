@@ -2,7 +2,7 @@
 // 응답 형식은 FE가 정한 가정이다 (docs/phases/03-app-shell.md "API"). BE와 합의하면 맞춰 바꾼다.
 import { delay, http, HttpResponse } from 'msw'
 
-import type { CreateThreadResponse, ThreadListResponse } from '@/entities/thread'
+import type { CreateConversationResponse, ConversationListResponse } from '@/entities/conversation'
 
 import { addThread, findThread, listThreads } from './threads'
 
@@ -47,7 +47,7 @@ export const handlers = [
     const s = scenario()
     if (s === 'error') return serverError()
     const threads = s === 'empty' ? [] : listThreads()
-    return HttpResponse.json<ThreadListResponse>({
+    return HttpResponse.json<ConversationListResponse>({
       threads: threads.map(({ id, title, updated_at }) => ({ id, title, updated_at })),
     })
   }),
@@ -64,7 +64,7 @@ export const handlers = [
     const question = typeof body?.question === 'string' ? body.question.trim() : ''
     if (!question) return error(422, 'INVALID_INPUT', '질문을 입력해 주세요.')
     const thread = addThread(question)
-    return HttpResponse.json<CreateThreadResponse>(
+    return HttpResponse.json<CreateConversationResponse>(
       { id: thread.id, title: thread.title },
       { status: 201 },
     )

@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { ThreadNavLink, threadListQuery } from '@/entities/thread'
+import { ConversationNavLink, conversationListQuery } from '@/entities/conversation'
 import { Button } from '@/shared/ui/button'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 /** 사이드바의 대화 기록 목록. 불러오는 중·빈 기록·실패를 각각 보여 준다 (phase 03 "화면과 상태"). */
-export function ThreadHistory({ onNavigate }: { onNavigate?: () => void }) {
-  const threads = useQuery(threadListQuery())
+export function ConversationHistory({ onNavigate }: { onNavigate?: () => void }) {
+  const conversations = useQuery(conversationListQuery())
 
-  if (threads.isPending) {
+  if (conversations.isPending) {
     return (
       <div className="space-y-2 px-3">
         <p role="status" className="sr-only">
@@ -21,26 +21,31 @@ export function ThreadHistory({ onNavigate }: { onNavigate?: () => void }) {
     )
   }
 
-  if (threads.isError) {
+  if (conversations.isError) {
     return (
       <div role="alert" className="space-y-2 px-3">
         <p className="text-caption text-muted-foreground">대화 기록을 불러오지 못했습니다</p>
-        <Button variant="ghost" size="sm" className="-ms-3" onClick={() => void threads.refetch()}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-ms-3"
+          onClick={() => void conversations.refetch()}
+        >
           다시 시도
         </Button>
       </div>
     )
   }
 
-  if (threads.data.threads.length === 0) {
+  if (conversations.data.threads.length === 0) {
     return <p className="px-3 text-caption text-muted-foreground">아직 질문이 없습니다</p>
   }
 
   return (
     <ul className="space-y-0.5">
-      {threads.data.threads.map((thread) => (
-        <li key={thread.id}>
-          <ThreadNavLink thread={thread} onNavigate={onNavigate} />
+      {conversations.data.threads.map((conversation) => (
+        <li key={conversation.id}>
+          <ConversationNavLink conversation={conversation} onNavigate={onNavigate} />
         </li>
       ))}
     </ul>

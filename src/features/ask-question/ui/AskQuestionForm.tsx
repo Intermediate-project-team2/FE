@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowUp } from 'lucide-react'
 import { useNavigate } from 'react-router'
 
-import { createThread, threadKeys } from '@/entities/thread'
+import { createConversation, conversationKeys } from '@/entities/conversation'
 import { describeError } from '@/shared/api'
 import { routes } from '@/shared/config'
 import { Button } from '@/shared/ui/button'
@@ -31,11 +31,11 @@ export function AskQuestionForm({
   const queryClient = useQueryClient()
 
   const ask = useMutation({
-    mutationFn: createThread,
+    mutationFn: createConversation,
     onSuccess: async (thread) => {
       setValue('')
       // 기록은 뒤에서 다시 받는다. 기다리면 그만큼 대화 화면으로 늦게 넘어간다 (리뷰 03).
-      void queryClient.invalidateQueries({ queryKey: threadKeys.list() })
+      void queryClient.invalidateQueries({ queryKey: conversationKeys.list() })
       await navigate(routes.thread(thread.id))
     },
   })
