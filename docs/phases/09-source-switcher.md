@@ -1,11 +1,11 @@
 # Phase 09: 원문 패널의 출처 번호 줄
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: [08 출처 원문 패널](08-source-panel.md) (완료, PR #21)
 - 관련 이슈: #22
 - 브랜치: `feat/22-source-switcher`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `c07b8c5`
+- 구현 커밋: `8c6523c` (RED `f9102f8`, 문서 `70b9113`)
 - 리뷰 문서: [09-source-switcher-review.md](../reviews/09-source-switcher-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -114,10 +114,10 @@ TDD 대상(`.ts`)을 바꾸지 않는다. 화면 동작은 앱 흐름 통합 테
 ## 작업 단계
 
 - [x] 1. 이슈·브랜치, 이 문서 커밋·푸시
-- [ ] 2. 통합 테스트 먼저(RED)
-- [ ] 3. `SourcePanel` 번호 줄, `ConversationPage`에서 답의 `citations`·`messageId` 넘기기
-- [ ] 4. Playwright: 1440·390, 라이트·다크, 바꾸기·닫기 포커스, 390 터치 영역
-- [ ] 5. 문서(design-system 4.8, phase 07·08의 10 표기)
+- [x] 2. 통합 테스트 먼저(RED)
+- [x] 3. `SourcePanel` 번호 줄, `ConversationPage`에서 답의 `citations`·`messageId` 넘기기
+- [x] 4. Playwright: 1440·390, 라이트·다크, 바꾸기·닫기 포커스, 390 터치 영역
+- [x] 5. 문서(design-system 4.8, phase 07·08의 10 표기)
 
 ## 완료 기준
 
@@ -135,3 +135,4 @@ TDD 대상(`.ts`)을 바꾸지 않는다. 화면 동작은 앱 흐름 통합 테
 ## 변경 기록
 
 - 2026-12-18: 작성, 승인
+- 2026-12-18: 구현 끝. 계획대로(바꾼 파일 `SourcePanel.tsx`·`ConversationPage.tsx`)
