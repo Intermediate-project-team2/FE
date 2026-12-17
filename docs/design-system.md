@@ -305,7 +305,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
     - 출처 번호 줄([phase 09](phases/09-source-switcher.md)): 그 답의 근거가 둘 이상이면 머리 안 아래쪽에 `nav aria-label="이 답의 출처"`. 보이는 "이 답의 출처"(`text-caption text-muted-foreground`, 낭독기는 nav 이름으로 읽음) + 번호 알약(`CitationPill`) 링크. 지금 근거는 `aria-current`로 채워진다. 링크는 `px-0.5 py-1`로 누르는 곳이 24×34px다. 누르면 기록을 쌓지 않고 패널 내용만 바뀐다.
     - `quote`가 있으면 머리 아래에 세 줄까지(`line-clamp-3 text-caption text-muted-foreground`). PDF 속 위치를 칠할 수 없어서 찾을 글자를 보인다.
     - 본문: PDF를 Blob으로 받아 `blob:` 주소 iframe(`#page=N&navpanes=0`). `navpanes=0`은 Chromium 내장 뷰어의 쪽 미리보기 열을 숨긴다. 받는 중은 `Skeleton` 세 줄 + 낭독용 "원문을 불러오는 중입니다", 실패는 `ErrorState`(404 "원문을 찾을 수 없습니다", 그 밖 "원문을 불러오지 못했습니다" + 다시 시도).
-    - 닫기: ✕ 버튼, Esc(넓은 화면은 포커스가 패널 안에 있을 때), 뒤로 가기. 어느 쪽이든 포커스가 출처 링크(본문 알약이 먼저, 대화상자는 연 링크)로 돌아온다.
+    - 닫기: ✕ 버튼, Esc(넓은 화면은 포커스가 패널 안에 있을 때), 뒤로 가기. 어느 쪽이든 포커스가 마지막에 열려 있던 출처의 채팅 링크(본문 알약이 먼저)로 돌아온다. 패널 안 번호 줄로 바꿨으면 바꾼 출처다(리뷰 09).
     - PDF Blob은 응답 형식과 상관없이 `application/pdf`로 다룬다. `blob:` 주소가 앱과 같은 출처라 HTML이면 앱 권한으로 스크립트가 돈다(리뷰 08).
   - **clarification 선택지**: 답 아래 `outline` `sm` 버튼 줄(`flex-wrap gap-2`, `aria-label="선택지"`). 마지막 메시지이고 보내는 중·답변 중이 아닐 때만 보인다. 고른 답은 다음 질문 말풍선으로 남는다.
   - **abstain**(답하지 못함): 본문을 `text-muted-foreground`로 흐리게 한다. 출처가 없다.
