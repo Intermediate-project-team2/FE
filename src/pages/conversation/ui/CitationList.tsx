@@ -1,16 +1,22 @@
-import { ArrowUpRight } from 'lucide-react'
-
 import type { Citation } from '@/entities/conversation'
 
-import { documentPdfUrl } from '../lib/document-url'
+import { sourceSearch } from '../lib/source-param'
 import { CitationPill } from './CitationPill'
+import { SourceLink } from './SourceLink'
 
 /**
- * 답 아래 출처 목록 (design-system 4.8). 한 줄 전체가 공고 PDF 그 쪽을 새 탭으로 여는 링크다.
+ * 답 아래 출처 목록 (design-system 4.8). 한 줄 전체가 출처 원문 패널을 여는 링크다 (phase 08).
+ * 패널에 열린 줄은 바탕이 깔린다(`aria-current`).
  * "출처"는 제목 태그가 아니라 section의 이름이다. 답 안의 제목 순서와 겹치지 않게 한다.
  * 줄은 좌우 여백만큼 밖으로 내서(-mx-3) 번호가 본문 왼쪽 줄과 맞는다.
  */
-export function CitationList({ citations }: { citations: Citation[] }) {
+export function CitationList({
+  messageId,
+  citations,
+}: {
+  messageId: string
+  citations: Citation[]
+}) {
   if (citations.length === 0) return null
   return (
     <section aria-label="출처" className="space-y-1">
@@ -18,11 +24,9 @@ export function CitationList({ citations }: { citations: Citation[] }) {
       <ol>
         {citations.map((citation) => (
           <li key={citation.number}>
-            <a
-              href={documentPdfUrl(citation.docId, citation.page)}
-              target="_blank"
-              rel="noreferrer"
-              className="-mx-3 flex items-start gap-3 rounded-lg px-3 py-2 no-underline transition-colors hover:bg-secondary"
+            <SourceLink
+              to={sourceSearch(messageId, citation.number)}
+              className="-mx-3 flex items-start gap-3 rounded-lg px-3 py-2 no-underline transition-colors hover:bg-secondary aria-[current=true]:bg-secondary"
             >
               <span className="sr-only">출처 {citation.number}:</span>{' '}
               <CitationPill aria-hidden number={citation.number} className="mt-1 shrink-0" />
@@ -36,11 +40,6 @@ export function CitationList({ citations }: { citations: Citation[] }) {
                       <span className="text-muted-foreground">· {citation.page}쪽</span>
                     </>
                   )}
-                  <ArrowUpRight
-                    aria-hidden
-                    className="ms-1 inline size-4 align-[-0.125em] text-muted-foreground"
-                  />
-                  <span className="sr-only">, 새 탭</span>
                 </span>
                 {citation.quote !== null && (
                   <span className="line-clamp-2 text-caption text-muted-foreground">
@@ -48,7 +47,7 @@ export function CitationList({ citations }: { citations: Citation[] }) {
                   </span>
                 )}
               </span>
-            </a>
+            </SourceLink>
           </li>
         ))}
       </ol>

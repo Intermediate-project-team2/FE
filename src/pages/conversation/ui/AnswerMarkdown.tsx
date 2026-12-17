@@ -5,7 +5,9 @@ import type { Citation } from '@/entities/conversation'
 import { cn } from '@/shared/lib/utils'
 
 import { remarkCitations } from '../lib/remark-citations'
+import { sourceSearch } from '../lib/source-param'
 import { CitationPill } from './CitationPill'
+import { SourceLink } from './SourceLink'
 
 const NEW_TAB = { target: '_blank', rel: 'noreferrer' } as const
 
@@ -57,20 +59,26 @@ const components: Components = {
   code: ({ children }) => <code className="rounded bg-muted px-1 text-body">{children}</code>,
   // 이미지는 불러오지 않고 대체 글자만 둔다. 답에 섞인 이미지 주소로 외부에 요청이 나가지 않게 한다 (리뷰 07)
   img: ({ alt }) => alt,
-  a: ({ node, children, ...props }) => {
-    // remarkCitations가 만든 출처 링크: 번호 알약. 이름은 사업명·쪽까지 담은 aria-label(props)이다.
+  a: ({ node, children, href = '', ...props }) => {
+    // remarkCitations가 만든 출처 링크: 패널을 여는 번호 알약 (phase 08). 이름은 사업명·쪽까지 담은 aria-label(props)이다.
     const citation = node?.properties.dataCitation
     if (citation !== undefined) {
       return (
-        <a {...props} {...NEW_TAB} className="group rounded-full no-underline">
+        <SourceLink {...props} to={href} className="group rounded-full no-underline">
           <CitationPill number={Number(citation)} />
-        </a>
+        </SourceLink>
       )
     }
     // 같은 쪽 안 링크(GFM 각주)는 새 탭이 아니다
-    if (props.href?.startsWith('#')) return <a {...props}>{children}</a>
+    if (href.startsWith('#')) {
+      return (
+        <a {...props} href={href}>
+          {children}
+        </a>
+      )
+    }
     return (
-      <a {...props} {...NEW_TAB}>
+      <a {...props} href={href} {...NEW_TAB}>
         {children}
         <span className="sr-only">, 새 탭</span>
       </a>
@@ -79,6 +87,8 @@ const components: Components = {
 }
 
 type AnswerMarkdownProps = {
+  /** 이 답의 id. 출처 알약이 `?source={messageId}:{n}`으로 패널을 연다 */
+  messageId: string
   content: string
   citations: Citation[]
   /** abstain(답하지 못함)이면 흐린 글자로 보통 답과 구별한다 */
@@ -86,15 +96,21 @@ type AnswerMarkdownProps = {
 }
 
 /**
- * AI 답 본문 (계약 v2 6번: content는 Markdown, 표 포함). 본문의 `[n]`은 출처 번호 알약이 된다.
+ * AI 답 본문 (계약 v2 6번: content는 Markdown, 표 포함). 본문의 `[n]`은 출처 원문 패널을 여는 번호 알약이 된다.
  * raw HTML은 그리지 않는다(react-markdown 기본, rehype-raw를 쓰지 않음). 링크 주소는 기본 urlTransform이
- * 걸러서 `javascript:` 등이 빠진다. 링크는 새 탭으로 연다(같은 쪽 안 `#` 링크 빼고). 이미지는 그리지 않는다.
+ * 걸러서 `javascript:` 등이 빠진다. 보통 링크는 새 탭으로 연다(같은 쪽 안 `#` 링크 빼고). 이미지는 그리지 않는다.
  */
-export function AnswerMarkdown({ content, citations, muted = false }: AnswerMarkdownProps) {
+export function AnswerMarkdown({
+  messageId,
+  content,
+  citations,
+  muted = false,
+}: AnswerMarkdownProps) {
+  const href = (citation: Citation) => sourceSearch(messageId, citation.number)
   return (
     <div className={cn('space-y-4 text-body-lg', muted && 'text-muted-foreground')}>
       <Markdown
-        remarkPlugins={[remarkGfm, [remarkCitations, citations]]}
+        remarkPlugins={[remarkGfm, [remarkCitations, { citations, href }]]}
         remarkRehypeOptions={remarkRehypeOptions}
         components={components}
       >

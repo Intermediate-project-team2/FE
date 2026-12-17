@@ -707,7 +707,12 @@ describe('출처 원문 패널 (phase 08)', () => {
 
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(source()).toBeNull()
-    expect(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' })).toHaveFocus()
+    // 대화상자는 닫힌 뒤 타이머로 포커스를 돌려준다(Radix FocusScope)
+    await vi.waitFor(() =>
+      expect(
+        screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }),
+      ).toHaveFocus(),
+    )
     expect(screen.getByText(BUDGET_ANSWER)).toBeInTheDocument()
   })
 
