@@ -163,6 +163,10 @@ function ConversationView({ conversationId }: { conversationId: string }) {
       <aside
         aria-label="출처 원문"
         className="sticky top-0 h-svh w-1/2 shrink-0 border-l border-border bg-background"
+        // 대화상자처럼 Esc로 닫는다. 비모달이라 포커스가 패널 안에 있을 때만이다 (리뷰 08)
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') closeSource()
+        }}
       >
         <SourcePanel citation={source} onClose={closeSource} />
       </aside>
@@ -178,6 +182,11 @@ function ConversationView({ conversationId }: { conversationId: string }) {
           showCloseButton={false}
           aria-describedby={undefined}
           className="w-full max-w-none gap-0 p-0 sm:max-w-2xl"
+          // 연 링크를 기억한다. 뒤로 가기로 닫으면 closeSource를 거치지 않는다 (리뷰 08)
+          onOpenAutoFocus={() => {
+            returnFocusRef.current =
+              document.activeElement instanceof HTMLElement ? document.activeElement : null
+          }}
           onCloseAutoFocus={(event) => {
             event.preventDefault()
             returnFocusRef.current?.focus()
