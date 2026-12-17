@@ -648,7 +648,8 @@ describe('출처 원문 패널 (phase 08)', () => {
 
     await user.click(await screen.findByRole('button', { name: '원문 닫기' }))
 
-    expect(panel()).not.toBeInTheDocument()
+    // 출처 링크로 열었으면 닫기는 뒤로 가기(navigate(-1))라 popstate 뒤에 닫힌다
+    await vi.waitFor(() => expect(panel()).not.toBeInTheDocument())
     expect(source()).toBeNull()
     // 닫기 버튼이 사라져도 포커스가 body로 빠지지 않고 열었던 출처 알약으로 돌아온다
     expect(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' })).toHaveFocus()
