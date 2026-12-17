@@ -26,4 +26,22 @@ describe('documentRawQuery', () => {
     expect(documentRawQuery('R031').queryKey).not.toEqual(query.queryKey)
     expect(query.staleTime).toBe(Infinity)
   })
+  // 리뷰 08: blob: 주소는 앱과 같은 출처라, HTML이 오면 iframe 안에서 앱 권한으로 스크립트가 돈다.
+  // 응답 형식과 상관없이 PDF로 다뤄서 브라우저가 PDF 뷰어로만 연다.
+  it('응답의 Content-Type이 무엇이든 PDF 형식의 Blob이다', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response('<script>alert(1)</script>', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+      ),
+    )
+
+    const blob = await new QueryClient().fetchQuery(documentRawQuery('R023'))
+
+    expect(blob.type).toBe('application/pdf')
+  })
 })

@@ -1,6 +1,6 @@
 // 앱 흐름 통합 테스트 (phase 03·04·05 완료 기준): 실제 라우터와 목 API(MSW node)로 화면을 끝까지 돌린다.
 // 목은 app 레이어에만 있어서 이 테스트도 app에 둔다.
-import { cleanup, configure, render, screen, within } from '@testing-library/react'
+import { act, cleanup, configure, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
@@ -714,6 +714,34 @@ describe('출처 원문 패널 (phase 08)', () => {
       ).toHaveFocus(),
     )
     expect(screen.getByText(BUDGET_ANSWER)).toBeInTheDocument()
+  })
+
+  // 리뷰 08: 뒤로 가기는 닫기 버튼을 거치지 않아도 포커스를 열었던 출처 링크로 돌려보낸다
+  it('좁은 화면: 뒤로 가기로 닫아도 포커스가 출처 링크로 돌아온다', async () => {
+    screenWidth(false)
+    const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
+    const pill = screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' })
+    await user.click(pill)
+    await screen.findByRole('dialog')
+
+    window.history.back()
+
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await vi.waitFor(() => expect(pill).toHaveFocus())
+  })
+
+  // 리뷰 08: 넓은 화면 패널도 Esc로 닫는다 (패널 안에 포커스가 있을 때)
+  it('넓은 화면: 패널 안에서 Esc를 누르면 닫히고 포커스가 출처 링크로 돌아온다', async () => {
+    screenWidth(true)
+    const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
+    const pill = screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' })
+    await user.click(pill)
+    act(() => within(panel()!).getByRole('link', { name: '새 탭에서 원문 열기' }).focus())
+
+    await user.keyboard('{Escape}')
+
+    expect(panel()).not.toBeInTheDocument()
+    expect(pill).toHaveFocus()
   })
 
   it('주소에 출처가 있으면 처음부터 열리고, 이 대화에 없는 출처면 열지 않는다', async () => {
