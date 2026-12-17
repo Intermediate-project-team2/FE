@@ -43,7 +43,9 @@ const components: Components = {
     </div>
   ),
   th: ({ children }) => (
-    <th className="border-b border-border py-2 pr-4 text-left font-medium">{children}</th>
+    <th className="border-b border-border py-2 pr-4 text-left font-medium whitespace-nowrap">
+      {children}
+    </th>
   ),
   td: ({ children }) => <td className="border-b border-border py-2 pr-4">{children}</td>,
   // 코드 블록 안의 code에는 인라인 코드의 바탕·여백을 주지 않는다 (첫 줄만 밀리지 않게)
