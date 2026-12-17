@@ -129,8 +129,8 @@ export const postDetailQuery = (postId: string) =>
 - **오류 문구**: 보내기 거절 `409`·`422`는 `describeError`가 BE `message`를 설명으로 준다. 질문창이 "질문을 보내지 못했습니다. {설명}"을 보이고 질문을 되살린다.
 - 질문 길이는 FE가 제한하지 않는다. BE 상한(지금 4,000자, 환경변수로 바뀜)을 넘으면 `422`의 `message`를 그대로 보인다 ([phase 05](phases/05-question-length.md)).
 - **답 렌더링** ([phase 07](phases/07-answer-rendering.md), `pages/conversation`)
-  - `content`는 Markdown이다. `react-markdown` + `remark-gfm`(표)으로 그린다. raw HTML은 그리지 않고(`rehype-raw` 안 씀), 링크 주소는 기본 `urlTransform`이 걸러 `javascript:` 등이 빠진다. `dangerouslySetInnerHTML`을 쓰지 않는다.
-  - 본문의 `[n]`은 `citations[].number`와 짝이다. `lib/remark-citations.ts`가 글자 속 `[n]` 중 `citations`에 있는 번호만 출처 링크로 바꾼다. 인라인 코드·링크 안은 건드리지 않는다.
+  - `content`는 Markdown이다. `react-markdown` + `remark-gfm`(표)으로 그린다. raw HTML은 그리지 않고(`rehype-raw` 안 씀), 링크 주소는 기본 `urlTransform`이 걸러 `javascript:` 등이 빠진다. 이미지는 그리지 않는다(외부 요청 차단). `dangerouslySetInnerHTML`을 쓰지 않는다.
+  - 본문의 `[n]`은 `citations[].number`와 짝이다. `lib/remark-citations.ts`가 글자 속 `[n]` 중 `citations`에 있는 번호만 출처 링크로 바꾼다(`[01]`처럼 0으로 시작하면 아님). 인라인 코드·링크 안은 건드리지 않는다.
   - 출처 주소는 `lib/document-url.ts`의 `documentPdfUrl`: `apiUrl('/documents/{인코딩된 doc_id}/raw')` + `#page=N`(`page`가 null이면 없음). 새 탭의 브라우저 내장 PDF 뷰어가 쪽을 옮긴다. 404·401이면 새 탭에 BE 응답이 그대로 보인다(로그인 phase에서 다시 본다).
   - `type`: `clarification`은 마지막 메시지일 때만 선택지 버튼을 두고, 고른 값을 새 질문으로 보낸다. `abstain`은 흐린 글자다.
   - 마지막 메시지가 clarification이면 BE는 다음 입력을 무엇이든 그 답으로 처리한다. 질문창 안내 문구(`lib/composer-hint.ts`)로 알린다.

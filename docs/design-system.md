@@ -284,10 +284,12 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
   - **AI 답은 말풍선 없이** 본문 폭 전체에 둔다. 출처 목록과 표가 넓게 들어가야 해서다.
   - **답 본문** ([phase 07](phases/07-answer-rendering.md), `AnswerMarkdown`): Markdown이고 `text-body-lg`, 요소 사이 16px(`space-y-4`).
     - 목록: `list-disc`·`list-decimal`, `ps-6`, 항목 사이 `space-y-1`.
-    - 표: `text-body`, 칸은 `border-b border-border py-2 pr-4`, 머리글은 `text-left font-medium`. 좁은 화면에서는 표만 가로로 스크롤된다(`overflow-x-auto`).
+    - 표: `text-body`, 칸은 `border-b border-border py-2 pr-4`, 머리글은 `text-left font-medium whitespace-nowrap`. 좁은 화면에서는 표만 가로로 스크롤된다(`overflow-x-auto`).
     - 제목: 페이지 `h1`과 겹치지 않게 `#`·`##`는 `h2 text-h3 font-medium`, `###` 이하는 `h3 text-body-lg font-medium`.
     - 인라인 코드 `rounded bg-muted px-1`, 코드 블록 `rounded-lg bg-muted p-4` 가로 스크롤.
-    - 보통 링크는 전역 밑줄이고 새 탭으로 연다. 낭독기는 뒤에 ", 새 탭"을 읽는다.
+    - 보통 링크는 전역 밑줄이고 새 탭으로 연다. 낭독기는 뒤에 ", 새 탭"을 읽는다. 같은 쪽 안 링크(`#`, GFM 각주)는 새 탭이 아니다.
+    - 이미지는 그리지 않고 대체 글자만 둔다. 답에 섞인 이미지 주소로 외부 요청이 나가지 않게 한다.
+    - GFM 각주의 제목은 숨김(`sr-only`) "각주"다.
   - **출처 번호 알약** (`CitationPill`): `rounded-full bg-brand-soft px-1.5 py-0.5 text-caption font-medium text-brand`. 틸은 AI가 만든 것 표시라(1.2) 출처 번호에 쓴다. 대비 4.90·8.73(1.5).
     - `inline-flex`가 아니라 `inline`이고, 앞 공백은 줄바꿈 없는 공백이다. 알약만 혼자 다음 줄로 넘어가지 않게 한다.
     - 본문 알약은 PDF 그 쪽을 새 탭으로 여는 링크다(밑줄 없음). 마우스를 올리면 `bg-brand text-brand-foreground`(5.47·11.26)로 뒤집힌다.
