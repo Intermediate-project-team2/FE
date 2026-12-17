@@ -1,7 +1,5 @@
 import type { Citation } from '@/entities/conversation'
 
-import { documentPdfUrl } from './document-url'
-
 /** 이 플러그인이 보는 mdast의 일부. `@types/mdast`를 따로 들이지 않으려고 필요한 만큼만 적는다 */
 type MdNode = { type: string; value?: string; children?: MdNode[]; [key: string]: unknown }
 
@@ -13,22 +11,28 @@ const NBSP = '\u00A0'
 
 /** 출처 번호 알약의 낭독기 이름. 보이는 글자는 번호뿐이라 사업명·쪽을 이름에 넣는다 */
 export function citationLabel({ number, title, page }: Citation) {
-  return `출처 ${number}: ${title}${page === null ? '' : ` ${page}쪽`}, 새 탭`
+  return `출처 ${number}: ${title}${page === null ? '' : ` ${page}쪽`}`
+}
+
+type RemarkCitationsOptions = {
+  citations: Citation[]
+  /** 출처 링크 주소. 대화 화면은 패널을 여는 `?source=`를 준다 (phase 08) */
+  href: (citation: Citation) => string
 }
 
 /**
- * 답 본문의 `[n]`을 출처 PDF 링크로 바꾸는 remark 플러그인 (계약 v2 6번: `[n]`은 `citations[].number`와 짝).
+ * 답 본문의 `[n]`을 출처 링크로 바꾸는 remark 플러그인 (계약 v2 6번: `[n]`은 `citations[].number`와 짝).
  * - `citations`에 있는 번호만 바꾼다. 없는 번호는 글자 그대로 둔다.
  * - 글자(text)만 본다. 인라인 코드는 text가 아니라서 그대로고, 이미 링크인 글자 안도 건너뛴다.
  * - 링크에는 `data-citation`과 낭독기 이름을 붙인다. 알약 모양은 AnswerMarkdown이 `data-citation`을 보고 그린다.
  */
-export function remarkCitations(citations: Citation[]) {
+export function remarkCitations({ citations, href }: RemarkCitationsOptions) {
   const byNumber = new Map(citations.map((citation) => [citation.number, citation]))
 
   function link(citation: Citation): MdNode {
     return {
       type: 'link',
-      url: documentPdfUrl(citation.docId, citation.page),
+      url: href(citation),
       children: [{ type: 'text', value: String(citation.number) }],
       data: {
         hProperties: { dataCitation: citation.number, ariaLabel: citationLabel(citation) },

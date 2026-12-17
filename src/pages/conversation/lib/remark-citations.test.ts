@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import type { Citation } from '@/entities/conversation'
 
-import { documentPdfUrl } from './document-url'
 import { citationLabel, remarkCitations } from './remark-citations'
 
 const citations: Citation[] = [
@@ -19,14 +18,17 @@ const text = (value: string): Node => ({ type: 'text', value })
 const paragraph = (...children: Node[]): Node => ({ type: 'paragraph', children })
 const root = (...children: Node[]): Node => ({ type: 'root', children })
 
+// 링크 주소는 넘긴 함수가 정한다 (phase 08: 패널을 여는 ?source=)
+const href = (citation: Citation) => `?source=m_2:${citation.number}`
+
 function run(tree: Node) {
-  remarkCitations(citations)(tree)
+  remarkCitations({ citations, href })(tree)
   return tree
 }
 
 const citationLink = (number: number, docId: string, page: number | null, title: string) => ({
   type: 'link',
-  url: documentPdfUrl(docId, page),
+  url: `?source=m_2:${number}`,
   children: [{ type: 'text', value: String(number) }],
   data: {
     hProperties: {
@@ -37,7 +39,7 @@ const citationLink = (number: number, docId: string, page: number | null, title:
 })
 
 describe('remarkCitations', () => {
-  it('글자 속 [n]을 그 출처 PDF 쪽의 링크로 바꾸고, 앞 공백은 줄바꿈 없는 공백으로 둔다', () => {
+  it('글자 속 [n]을 넘긴 주소의 링크로 바꾸고, 앞 공백은 줄바꿈 없는 공백으로 둔다', () => {
     const tree = run(root(paragraph(text('예산은 3억 5천만 원입니다. [1]'))))
 
     expect(tree.children?.[0]?.children).toEqual([
@@ -46,7 +48,7 @@ describe('remarkCitations', () => {
     ])
   })
 
-  it('page가 null인 출처는 #page 없는 주소다', () => {
+  it('page가 null인 출처도 링크가 된다', () => {
     const tree = run(root(paragraph(text('유지보수 [2] 끝'))))
 
     expect(tree.children?.[0]?.children).toEqual([
@@ -117,18 +119,19 @@ describe('remarkCitations', () => {
 
   it('citations가 비면 트리를 바꾸지 않는다', () => {
     const tree = root(paragraph(text('[1]')))
-    remarkCitations([])(tree)
+    remarkCitations({ citations: [], href })(tree)
 
     expect(tree).toEqual(root(paragraph(text('[1]'))))
   })
 })
 
 describe('citationLabel', () => {
-  it('낭독기 이름: 번호, 사업명, 쪽, 새 탭', () => {
-    expect(citationLabel(citations[0]!)).toBe('출처 1: 스마트 가로등 통합관제 12쪽, 새 탭')
+  // phase 08: 새 탭이 아니라 패널에서 열리므로 ", 새 탭"을 읽지 않는다
+  it('낭독기 이름: 번호, 사업명, 쪽', () => {
+    expect(citationLabel(citations[0]!)).toBe('출처 1: 스마트 가로등 통합관제 12쪽')
   })
 
   it('page가 null이면 쪽을 말하지 않는다', () => {
-    expect(citationLabel(citations[1]!)).toBe('출처 2: 스마트 가로등 유지보수, 새 탭')
+    expect(citationLabel(citations[1]!)).toBe('출처 2: 스마트 가로등 유지보수')
   })
 })

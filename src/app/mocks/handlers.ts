@@ -16,6 +16,7 @@ import {
   startPendingRun,
   unansweredQuestion,
 } from './conversations'
+import { samplePdf } from './sample-pdf'
 
 const API = '/api'
 
@@ -140,6 +141,16 @@ function answerStream(
 
 export const handlers = [
   http.get(`${API}/health`, () => HttpResponse.json({ status: 'ok' })),
+
+  // 7. 공고 원문 PDF (phase 08). 견본 답의 공고(R023 같은 R+숫자 3자리)만 있고 나머지는 404
+  http.get(`${API}/documents/:docId/raw`, async ({ params }) => {
+    await delay(300)
+    const docId = String(params.docId)
+    if (!/^R\d{3}$/.test(docId)) return error(404, 'NOT_FOUND', '문서를 찾을 수 없습니다.')
+    return new HttpResponse(samplePdf(docId), {
+      headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline' },
+    })
+  }),
 
   // 8. 대화 목록
   http.get(`${API}/conversations`, async () => {

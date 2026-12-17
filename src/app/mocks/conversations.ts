@@ -36,12 +36,34 @@ const SEED: StoredConversation[] = [
   },
 ]
 
+/**
+ * 지금 형식(계약 v2 snake_case)으로 저장된 대화인지. phase 04 목은 `message-id`·`doc-id`(계약 v1)로 저장해서,
+ * 그 데이터가 남은 브라우저에서는 메시지·문서 id가 비어 출처를 찾지 못했다 (리뷰 08 발견 9).
+ */
+function isCurrentFormat(data: unknown): data is StoredConversation[] {
+  if (!Array.isArray(data)) return false
+  return data.every(
+    (conversation: Partial<StoredConversation>) =>
+      typeof conversation.id === 'string' &&
+      Array.isArray(conversation.messages) &&
+      conversation.messages.every(
+        (message) =>
+          typeof message.message_id === 'string' &&
+          typeof message.created_at === 'string' &&
+          Array.isArray(message.citations) &&
+          message.citations.every((citation) => typeof citation.doc_id === 'string'),
+      ),
+  )
+}
+
+/** 저장된 대화. 없거나 예전 형식이면 견본으로 다시 시작한다(예전 데이터는 다음 저장 때 덮인다) */
 function load(): StoredConversation[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return JSON.parse(raw) as StoredConversation[]
+    const data: unknown = raw === null ? null : JSON.parse(raw)
+    if (isCurrentFormat(data)) return data
   } catch {
-    // 저장소를 못 쓰면 견본만 보여 준다.
+    // 저장소를 못 쓰거나 깨졌으면 견본만 보여 준다.
   }
   return SEED
 }

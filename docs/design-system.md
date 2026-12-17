@@ -246,7 +246,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - 바깥 outline이 잘리는 곳(스크롤 목록, `overflow-hidden` 안)에서는 `focus-visible:-outline-offset-2`로 요소 안쪽에 그린다.
 - 화면(경로)을 옮기면 새 화면의 `h1`에 포커스를 옮긴다(`app/router/focus-on-navigate.ts`). 그래서 **모든 페이지에 `h1`이 하나 있어야 한다.**
 - 불러오는 중 문장은 `role="status"`로 둔다. 뼈대는 `aria-hidden`.
-- 페이지마다 `<main>`이 하나 있다. `RootLayout` 밖인 화면은 스스로 둔다.
+- 페이지마다 `<main>`이 하나 있다. 페이지가 `shared/ui/page-main.tsx`의 `PageMain`으로 둔다(`RootLayout`은 두지 않는다. 대화 화면이 그 옆에 원문 패널을 두려고, [phase 08](phases/08-source-panel.md)).
 - 여백·정렬·위치는 논리 속성(`ps-`·`pe-`·`ms-`·`me-`·`start-`·`end-`·`text-start`)을 쓴다.
 
 ### 4.7 문구
@@ -261,7 +261,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 [phase 03](phases/03-app-shell.md). Perplexity형 chat UI의 틀이다.
 
 - **앱 틀** (`app/layouts/RootLayout.tsx`, `widgets/app-sidebar`)
-  - 데스크톱(`md` 이상): 왼쪽 사이드바 256px(`w-64`, `bg-muted`, 경계선 없음) + 본문 최대 768px(`max-w-192`) 가운데 정렬.
+  - 데스크톱(`md` 이상): 왼쪽 사이드바 256px(`w-64`, `bg-muted`, 경계선 없음) + 본문 최대 768px(`max-w-192`) 가운데 정렬. 본문은 페이지의 `PageMain`이다.
   - 사이드바는 화면 높이에 붙어 있고(`sticky top-0 h-svh`), 대화 기록만 스크롤된다.
   - 모바일: 위쪽 막대(높이 56px, 아래 `border`)에 메뉴 버튼과 워드마크를 둔다. 메뉴는 사이드바를 왼쪽 서랍(`Sheet`)으로 연다. 기록을 고르면 닫힌다.
 - **대화 기록 한 줄** (`entities/thread`의 `ThreadNavLink`)
@@ -292,11 +292,20 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
     - GFM 각주의 제목은 숨김(`sr-only`) "각주"다.
   - **출처 번호 알약** (`CitationPill`): `rounded-full bg-brand-soft px-1.5 py-0.5 text-caption font-medium text-brand`. 틸은 AI가 만든 것 표시라(1.2) 출처 번호에 쓴다. 대비 4.90·8.73(1.5).
     - `inline-flex`가 아니라 `inline`이고, 앞 공백은 줄바꿈 없는 공백이다. 알약만 혼자 다음 줄로 넘어가지 않게 한다.
-    - 본문 알약은 PDF 그 쪽을 새 탭으로 여는 링크다(밑줄 없음). 마우스를 올리면 `bg-brand text-brand-foreground`(5.47·11.26)로 뒤집힌다.
-    - 낭독기 이름은 "출처 1: 스마트 가로등 통합관제 12쪽, 새 탭"이다. 보이는 글자가 번호뿐이라 사업명·쪽을 이름에 넣는다.
+    - 본문 알약은 출처 원문 패널을 여는 링크다(밑줄 없음, 아래 "출처 원문 패널"). 마우스를 올리거나 지금 패널에 열린 출처(`aria-current`)면 `bg-brand text-brand-foreground`(5.47·11.26)로 뒤집힌다.
+    - 낭독기 이름은 "출처 1: 스마트 가로등 통합관제 12쪽"이다. 보이는 글자가 번호뿐이라 사업명·쪽을 이름에 넣는다.
   - **출처 목록** (`CitationList`): 답 아래. `section aria-label="출처"`이고, 위의 "출처"는 제목 태그가 아닌 `text-label text-muted-foreground`다.
-    - 한 줄: 알약 + 사업명(`text-body`) + ` · N쪽`(`text-muted-foreground`, `page`가 null이면 없음) + ↗ 아이콘(16px). `quote`가 있으면 아래에 `text-caption text-muted-foreground`로 두 줄까지(`line-clamp-2`).
-    - 줄 전체가 링크다(밑줄 없음). `-mx-3 px-3 py-2 rounded-lg`로 번호가 본문 왼쪽 줄과 맞고, hover는 `bg-secondary`.
+    - 한 줄: 알약 + 사업명(`text-body`) + ` · N쪽`(`text-muted-foreground`, `page`가 null이면 없음). `quote`가 있으면 아래에 `text-caption text-muted-foreground`로 두 줄까지(`line-clamp-2`). 새 탭이 아니라서 ↗ 아이콘은 없다(phase 08).
+    - 줄 전체가 출처 원문 패널을 여는 링크다(밑줄 없음). `-mx-3 px-3 py-2 rounded-lg`로 번호가 본문 왼쪽 줄과 맞고, hover와 지금 패널에 열린 줄(`aria-current`)은 `bg-secondary`.
+  - **출처 원문 패널** ([phase 08](phases/08-source-panel.md), `SourcePanel`)
+    - 출처 링크는 대화 주소에 `?source={message_id}:{n}`를 붙인다. 새로고침·Ctrl+클릭에도 남고, 뒤로 가기가 패널을 닫는다. 패널이 열린 채 다른 출처를 누르면 기록을 쌓지 않고 내용만 바뀐다.
+    - `xl`(1280px) 이상: 채팅 오른쪽에 나란히. `aside aria-label="출처 원문"`, 남은 폭의 절반(`w-1/2`), 화면 높이에 붙음(`sticky top-0 h-svh`), 왼쪽 `border-l`. 채팅은 남은 칸 가운데 최대 768px 그대로다.
+    - `xl` 미만: 오른쪽 `Sheet` 대화상자가 채팅을 덮는다(모바일 전체 폭, 그 위 `max-w-2xl`). 이름은 사업명. Sheet 자체 닫기 버튼은 끄고 패널 머리의 닫기를 쓴다.
+    - 머리: 사업명(`h2`, `text-body font-medium`) + `N쪽`(`text-caption text-muted-foreground`) + ghost 아이콘 버튼 둘("새 탭에서 원문 열기" ↗, "원문 닫기" ✕). 아래 `border-b`.
+    - `quote`가 있으면 머리 아래에 세 줄까지(`line-clamp-3 text-caption text-muted-foreground`). PDF 속 위치를 칠할 수 없어서 찾을 글자를 보인다.
+    - 본문: PDF를 Blob으로 받아 `blob:` 주소 iframe(`#page=N&navpanes=0`). `navpanes=0`은 Chromium 내장 뷰어의 쪽 미리보기 열을 숨긴다. 받는 중은 `Skeleton` 세 줄 + 낭독용 "원문을 불러오는 중입니다", 실패는 `ErrorState`(404 "원문을 찾을 수 없습니다", 그 밖 "원문을 불러오지 못했습니다" + 다시 시도).
+    - 닫기: ✕ 버튼, Esc(넓은 화면은 포커스가 패널 안에 있을 때), 뒤로 가기. 어느 쪽이든 포커스가 출처 링크(본문 알약이 먼저, 대화상자는 연 링크)로 돌아온다.
+    - PDF Blob은 응답 형식과 상관없이 `application/pdf`로 다룬다. `blob:` 주소가 앱과 같은 출처라 HTML이면 앱 권한으로 스크립트가 돈다(리뷰 08).
   - **clarification 선택지**: 답 아래 `outline` `sm` 버튼 줄(`flex-wrap gap-2`, `aria-label="선택지"`). 마지막 메시지이고 보내는 중·답변 중이 아닐 때만 보인다. 고른 답은 다음 질문 말풍선으로 남는다.
   - **abstain**(답하지 못함): 본문을 `text-muted-foreground`로 흐리게 한다. 출처가 없다.
   - 질문은 제목 태그가 아니다. 페이지 `h1`은 보이지 않는 대화 제목(`sr-only`, 첫 질문 앞 30자)이다. 화면 이동 때 포커스가 여기로 간다.
@@ -332,7 +341,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 
 ## 8. 아직 정할 것
 
-- [ ] 탭, 원문 뷰어 패널 (그 화면의 phase에서). 표와 원문 PDF 새 탭은 phase 07(4.8)
+- [ ] 탭 (그 화면의 phase에서). 표는 phase 07, 원문 뷰어 패널은 phase 08(4.8)
 - [ ] 용어 표 (4.7)
 - [ ] 로고, 파비콘 (6장)
 - [ ] 다크 모드 시안 검토 (1.4)

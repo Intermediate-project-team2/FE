@@ -82,8 +82,23 @@ async function request<T>(method: string, path: string, options: RequestOptions 
   return data as T
 }
 
+/**
+ * 본문을 Blob으로 받는다 (계약 7번 공고 PDF). 실패하면 `request`처럼 BE 본문을 담은 `ApiError`다.
+ */
+async function getBlob(path: string, options: Omit<RequestOptions, 'body'> = {}) {
+  const { query, ...init } = options
+  const response = await fetch(apiUrl(path, query), {
+    ...init,
+    method: 'GET',
+    credentials: 'include',
+  })
+  if (!response.ok) throw new ApiError(response.status, await readBody(response))
+  return response.blob()
+}
+
 export const apiClient = {
   get: <T>(path: string, options?: RequestOptions) => request<T>('GET', path, options),
+  getBlob,
   post: <T>(path: string, body?: unknown, options?: RequestOptions) =>
     request<T>('POST', path, { ...options, body }),
   put: <T>(path: string, body?: unknown, options?: RequestOptions) =>

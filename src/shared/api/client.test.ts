@@ -60,3 +60,29 @@ describe('apiClient', () => {
     await expect(apiClient.get('/x')).rejects.toMatchObject({ status: 502, code: undefined })
   })
 })
+
+// phase 08: 계약 7번 공고 PDF. 패널이 blob: 주소로 보인다.
+describe('apiClient.getBlob', () => {
+  it('성공이면 본문을 Blob으로 준다 (쿠키를 보낸다)', async () => {
+    const fetchMock = stubFetch(200, '%PDF-1.4', 'application/pdf')
+
+    const blob = await apiClient.getBlob('/documents/R023/raw')
+
+    expect(blob.type).toBe('application/pdf')
+    await expect(blob.text()).resolves.toBe('%PDF-1.4')
+    expect(urlOf(fetchMock).pathname).toBe('/api/documents/R023/raw')
+    const init = (fetchMock.mock.calls[0] as unknown as [URL, RequestInit])[1]
+    expect(init).toMatchObject({ method: 'GET', credentials: 'include' })
+  })
+
+  it('실패면 BE 문구를 담은 ApiError', async () => {
+    stubFetch(404, { code: 'NOT_FOUND', message: '문서를 찾을 수 없습니다.' })
+
+    await expect(apiClient.getBlob('/documents/X/raw')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 404,
+      code: 'NOT_FOUND',
+      message: '문서를 찾을 수 없습니다.',
+    })
+  })
+})

@@ -1,5 +1,6 @@
 import { AskQuestionForm } from '@/features/ask-question'
 import { useDocumentTitle } from '@/shared/lib/dom'
+import { PageMain } from '@/shared/ui/page-main'
 
 /** 예시 질문. 누르면 그 질문으로 새 대화를 시작한다. */
 const EXAMPLES = [
@@ -12,11 +13,13 @@ const EXAMPLES = [
 export function HomePage() {
   useDocumentTitle(undefined)
   return (
-    <section className="flex flex-1 flex-col justify-center gap-8 pb-[10vh]">
-      <h1 className="text-center font-display text-h1 font-semibold md:text-display md:font-medium">
-        RFP 문서에 무엇이든 물어보세요
-      </h1>
-      <AskQuestionForm examples={EXAMPLES} />
-    </section>
+    <PageMain>
+      <section className="flex flex-1 flex-col justify-center gap-8 pb-[10vh]">
+        <h1 className="text-center font-display text-h1 font-semibold md:text-display md:font-medium">
+          RFP 문서에 무엇이든 물어보세요
+        </h1>
+        <AskQuestionForm examples={EXAMPLES} />
+      </section>
+    </PageMain>
   )
 }
