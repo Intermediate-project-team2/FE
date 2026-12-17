@@ -5,10 +5,11 @@ import { documentPdfUrl } from './document-url'
 /** 이 플러그인이 보는 mdast의 일부. `@types/mdast`를 따로 들이지 않으려고 필요한 만큼만 적는다 */
 type MdNode = { type: string; value?: string; children?: MdNode[]; [key: string]: unknown }
 
-const CITATION = /\[(\d+)\]/g
+/** 1부터 세는 번호. `[01]`처럼 0으로 시작하면 출처 번호가 아니다 */
+const CITATION = /\[([1-9]\d*)\]/g
 const TRAILING_SPACE = /\s+$/
 /** 알약이 혼자 다음 줄로 넘어가지 않게 앞 공백을 이것으로 바꾼다 (phase 07 스케치) */
-const NBSP = ' '
+const NBSP = '\u00A0'
 
 /** 출처 번호 알약의 낭독기 이름. 보이는 글자는 번호뿐이라 사업명·쪽을 이름에 넣는다 */
 export function citationLabel({ number, title, page }: Citation) {

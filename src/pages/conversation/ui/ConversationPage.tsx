@@ -57,8 +57,10 @@ function ConversationView({ conversationId }: { conversationId: string }) {
       sendMessage(question, { conversationId, queryClient, navigate, retry: true }),
   })
   // clarification 선택지: 고른 값을 그대로 새 질문으로 보낸다 (계약 v2 6번 options). 다시 보내기가 아니다.
+  // 오류 문구를 그 clarification에만 보이려고 메시지 id를 같이 넘긴다 (리뷰 07).
   const choose = useMutation({
-    mutationFn: (option: string) => sendMessage(option, { conversationId, queryClient, navigate }),
+    mutationFn: ({ option }: { messageId: string; option: string }) =>
+      sendMessage(option, { conversationId, queryClient, navigate }),
   })
 
   if (messages.isPending) {
@@ -111,11 +113,14 @@ function ConversationView({ conversationId }: { conversationId: string }) {
       다시 묻기
     </Button>
   )
-  const resendError = resend.isError && (
-    <p className="text-caption text-destructive">
-      질문을 보내지 못했습니다. {describeError(resend.error).description}
-    </p>
-  )
+  // 실패 문구는 실패한 그 질문의 다시 묻기 옆에만 둔다. 다른 질문이 실패해도 남지 않게 한다 (리뷰 07).
+  const resendError = (question: string) =>
+    resend.isError &&
+    resend.variables === question && (
+      <p className="text-caption text-destructive">
+        질문을 보내지 못했습니다. {describeError(resend.error).description}
+      </p>
+    )
 
   return (
     <div className="flex flex-1 flex-col">
@@ -136,8 +141,12 @@ function ConversationView({ conversationId }: { conversationId: string }) {
               <Options
                 options={message.options}
                 pending={choose.isPending}
-                error={choose.isError ? choose.error : null}
-                onChoose={(option) => choose.mutate(option)}
+                error={
+                  choose.isError && choose.variables.messageId === message.messageId
+                    ? choose.error
+                    : null
+                }
+                onChoose={(option) => choose.mutate({ messageId: message.messageId, option })}
               />
             )}
           </MessageBlock>
@@ -148,7 +157,7 @@ function ConversationView({ conversationId }: { conversationId: string }) {
         {unanswered !== null && (
           <div className="flex flex-col items-end gap-1">
             {resendButton(unanswered)}
-            {resendError}
+            {resendError(unanswered)}
           </div>
         )}
 
@@ -156,7 +165,7 @@ function ConversationView({ conversationId }: { conversationId: string }) {
           <div role="alert" className="space-y-3 rounded-lg bg-muted p-4">
             <p className="text-body text-foreground">{stream.message}</p>
             {resendButton(stream.question)}
-            {resendError}
+            {resendError(stream.question)}
           </div>
         )}
       </div>

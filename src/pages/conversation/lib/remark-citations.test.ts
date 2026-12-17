@@ -10,7 +10,7 @@ const citations: Citation[] = [
   { number: 2, docId: 'R031', title: '스마트 가로등 유지보수', page: null, quote: '원문' },
 ]
 
-const NBSP = ' '
+const NBSP = '\u00A0'
 
 // 손으로 만든 mdast 트리. 실제 Markdown을 거친 결과는 AnswerMarkdown.test.tsx가 본다.
 type Node = { type: string; value?: string; children?: Node[]; [key: string]: unknown }

@@ -38,7 +38,7 @@ describe('AnswerMarkdown', () => {
     expect(pill).toHaveAttribute('rel', 'noreferrer')
     expect(pill).toHaveTextContent(/^1$/)
     // 알약 앞은 줄바꿈 없는 공백이다 (알약만 다음 줄로 넘어가지 않게)
-    expect(pill.previousSibling?.textContent).toBe('예산은 3억 5천만 원입니다. ')
+    expect(pill.previousSibling?.textContent).toBe('예산은 3억 5천만 원입니다.\u00A0')
   })
 
   it('없는 번호와 인라인 코드 속 [n]은 글자 그대로다', () => {
