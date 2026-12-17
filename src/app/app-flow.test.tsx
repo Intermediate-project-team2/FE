@@ -744,6 +744,50 @@ describe('출처 원문 패널 (phase 08)', () => {
     expect(pill).toHaveFocus()
   })
 
+  // 리뷰 08 발견 9: phase 04 목은 'message-id'·'doc-id'(계약 v1)로 저장했다. 그 데이터가 남은 브라우저에서
+  // 메시지 id가 비어 출처를 찾지 못했다. 목은 예전 형식을 버리고 견본으로 다시 시작한다.
+  it('목 저장소에 예전(계약 v1) 형식이 남아 있으면 견본으로 다시 시작해 패널이 열린다', async () => {
+    screenWidth(true)
+    const v1 = (id: string, role: string, content: string, citations: unknown[] = []) => ({
+      'message-id': id,
+      role,
+      type: role === 'user' ? null : 'answer',
+      content,
+      citations,
+      options: [],
+      'created-at': '2026-12-15T10:00:00+09:00',
+    })
+    localStorage.setItem(
+      'team2-mock-conversations',
+      JSON.stringify([
+        {
+          id: 'c_seed_budget',
+          createdAt: '2026-12-15T10:00:00+09:00',
+          messages: [
+            v1('m_seed_1', 'user', '스마트 가로등 사업 예산 얼마야?'),
+            v1('m_seed_2', 'assistant', '예산은 3억 5천만 원입니다. [1]', [
+              {
+                number: 1,
+                'doc-id': 'R023',
+                title: '스마트 가로등 통합관제',
+                page: 12,
+                quote: null,
+              },
+            ]),
+          ],
+        },
+      ]),
+    )
+    window.history.replaceState(null, '', '/conversations/c_seed_budget?source=m_seed_2%3A1')
+    await renderApp()
+
+    const aside = await screen.findByRole('complementary', { name: '출처 원문' })
+    expect(await within(aside).findByTitle(/원문$/)).toHaveAttribute(
+      'src',
+      expect.stringMatching(/#page=12&navpanes=0$/),
+    )
+  })
+
   it('주소에 출처가 있으면 처음부터 열리고, 이 대화에 없는 출처면 열지 않는다', async () => {
     screenWidth(true)
     window.history.replaceState(null, '', '/conversations/c_seed_budget?source=m_seed_2%3A1')
