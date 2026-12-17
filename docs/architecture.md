@@ -105,7 +105,7 @@ export const postDetailQuery = (postId: string) =>
 | 6   | `POST /api/conversations/:id/messages`         | `{ content }` | SSE: `accepted` 한 번 → `status` 0번 이상 → `result` 또는 `error` 한 번. 시작 전 404·409·422·500 |
 | 8   | `GET /api/conversations`                       | –             | `{ conversations: [{ conversation_id, title, updated_at }] }` 최근 순, 빈 대화 제외 (M3)         |
 | 9   | `GET /api/conversations/:id/messages?limit=20` | –             | `{ messages, has_more, is_answering }` (페이지 안은 오래된 순). 없으면 404 (M3)                  |
-| 7   | `GET /api/documents/:doc_id/raw`               | –             | 공고 원문 PDF. FE는 요청하지 않고 새 탭 링크 주소로만 쓴다 (M2)                                  |
+| 7   | `GET /api/documents/:doc_id/raw`               | –             | 공고 원문 PDF. 출처 원문 패널이 Blob으로 받는다. 패널의 "새 탭에서 열기" 링크 주소로도 쓴다 (M2) |
 
 - **경계 변환**: 계약 키는 snake_case다(`message_id`). `entities/conversation/model/map-dto.ts`가 화면용 camelCase 타입으로 바꾼다. 화면 코드는 Dto를 쓰지 않는다.
 - **SSE**: `EventSource`는 GET만 돼서 `shared/api/postEventStream`이 `fetch` 본문을 읽는다. 조각 나누기는 `parseSseChunk`다. `data`는 한 줄 JSON이고, `:`로 시작하는 줄(`: ping`)은 무시한다. 스트림 전 실패는 `ApiError`, 열리면 `onOpen`.
@@ -131,7 +131,9 @@ export const postDetailQuery = (postId: string) =>
 - **답 렌더링** ([phase 07](phases/07-answer-rendering.md), `pages/conversation`)
   - `content`는 Markdown이다. `react-markdown` + `remark-gfm`(표)으로 그린다. raw HTML은 그리지 않고(`rehype-raw` 안 씀), 링크 주소는 기본 `urlTransform`이 걸러 `javascript:` 등이 빠진다. 이미지는 그리지 않는다(외부 요청 차단). `dangerouslySetInnerHTML`을 쓰지 않는다.
   - 본문의 `[n]`은 `citations[].number`와 짝이다. `lib/remark-citations.ts`가 글자 속 `[n]` 중 `citations`에 있는 번호만 출처 링크로 바꾼다(`[01]`처럼 0으로 시작하면 아님). 인라인 코드·링크 안은 건드리지 않는다.
-  - 출처 주소는 `lib/document-url.ts`의 `documentPdfUrl`: `apiUrl('/documents/{인코딩된 doc_id}/raw')` + `#page=N`(`page`가 null이면 없음). 새 탭의 브라우저 내장 PDF 뷰어가 쪽을 옮긴다. 404·401이면 새 탭에 BE 응답이 그대로 보인다(로그인 phase에서 다시 본다).
+  - 출처는 원문 패널에서 연다 ([phase 08](phases/08-source-panel.md)). 출처 링크는 대화 주소의 `?source={message_id}:{n}`(`lib/source-param.ts`)이고, 대화 화면이 그 답의 `citations`에서 출처를 찾는다. 없으면 패널을 열지 않는다.
+  - 패널은 `api/document-queries.ts`의 `documentRawQuery`로 7번을 Blob으로 받고(`apiClient.getBlob`, 다시 받지 않음), `useObjectUrl`(`shared/lib/dom`)의 `blob:` 주소에 `#page=N&navpanes=0`(`panelPdfUrl`)을 붙여 iframe에 넣는다. iframe에 BE 주소를 바로 넣지 않는 것은 404·401을 패널 안 문구로 보이고, 목 API로도 열기 위해서다(MSW는 iframe 같은 문서 이동 요청을 가로채지 않는다). 대신 다 받아야 보인다.
+  - 패널의 "새 탭에서 열기"는 `documentPdfUrl`: `apiUrl('/documents/{인코딩된 doc_id}/raw')` + `#page=N`. 404·401이면 새 탭에 BE 응답이 그대로 보인다(로그인 phase에서 다시 본다).
   - `type`: `clarification`은 마지막 메시지일 때만 선택지 버튼을 두고, 고른 값을 새 질문으로 보낸다. `abstain`은 흐린 글자다.
   - 마지막 메시지가 clarification이면 BE는 다음 입력을 무엇이든 그 답으로 처리한다. 질문창 안내 문구(`lib/composer-hint.ts`)로 알린다.
 - 대화 화면 제목은 첫 사용자 메시지다(대화 하나를 받는 API가 없다). 탭 제목은 앞 30자로 줄인다.
@@ -141,11 +143,12 @@ export const postDetailQuery = (postId: string) =>
 BE가 구현되기 전에는 [MSW](https://mswjs.io)로 위 계약을 흉내 내는 목을 쓴다. 네트워크 단에서 가로채므로 화면 코드는 실제 BE와 똑같이 `apiClient`를 쓴다.
 
 - 켜기: `.env.local`에 `VITE_API_MOCK=true`를 넣고 `pnpm dev`. 값이 없으면 목 코드가 번들에 들어가지 않는다.
-- 위치: `src/app/mocks/` (`handlers.ts`, `conversations.ts` 저장소, `answers.ts` 견본 답, `browser.ts`, `enable-mocking.ts`). 목은 엔티티 타입을 쓰므로 모든 레이어를 import 할 수 있는 `app`에 둔다.
+- 위치: `src/app/mocks/` (`handlers.ts`, `conversations.ts` 저장소, `answers.ts` 견본 답, `sample-pdf.ts` 견본 PDF, `browser.ts`, `enable-mocking.ts`). 목은 엔티티 타입을 쓰므로 모든 레이어를 import 할 수 있는 `app`에 둔다.
 - 대화와 메시지는 `localStorage`의 `team2-mock-conversations`에 계약 Dto 그대로 남는다. 처음에는 견본 대화 1개가 있다. 지우려면 `localStorage.removeItem('team2-mock-conversations')`. `answering` 시나리오의 뒤에서 도는 run은 `team2-mock-pending`에 답이 저장될 시각으로 남는다. 브라우저 목은 페이지 안에서 돌아서, 메모리에 두면 새로고침할 때 사라지기 때문이다.
 - 조회는 300ms 늦게 온다(불러오는 중 화면을 보려고). SSE는 `accepted` 뒤 진행 문구 5개를 400ms 간격으로 보내고 결과를 보낸다. 간격은 `localStorage.setItem('team2-mock-delay', '<ms>')`로 바꾼다(통합 테스트는 0).
 - 4,000자를 넘는 질문은 422 "질문은 4,000자까지 보낼 수 있습니다."(계약 v2 Case 19). 답 없이 끝난 마지막 질문과 같은 내용을 다시 보내면 새로 저장하지 않는다.
 - 답은 질문 낱말로 계약 문서의 예시를 고른다(괄호는 계약 Case 번호): `보여줘`(5, 번호 목록·쪽 없는 출처), `비교`(4, 표), `예산`(3), `보안`·`요구사항`(2, 목록·원문 인용), `R023: …`(7, 선택지에 답함), `마감`(9, clarification 선택지), `요약`(10, 선택지 없는 clarification), `낙찰`(11, abstain). 그 밖에는 견본 답 한 줄이다(8).
+- 공고 원문 PDF(7번)는 `R`+숫자 3자리 문서만 있고(그 밖은 404), 40쪽짜리 견본을 만들어 준다. 쪽마다 문서 id와 `Page N / 40`이 크게 적혀 있어 패널이 그 쪽을 열었는지 눈으로 본다(내장 글꼴에 한글이 없어 영문).
 - 시나리오: 브라우저 콘솔에서 `localStorage.setItem('team2-mock', '<값>')` 후 새로고침. 되돌리기는 `localStorage.removeItem('team2-mock')`.
 
   | 값           | 동작                                                                                                           |
@@ -176,7 +179,7 @@ BE 계약 Draft v2(PR #9 `00933cb`, FE 승인)의 합의 체크리스트 기준�
 - [x] 끊김: run은 끝까지 돌고 저장, 잠금은 run이 끝나야 풀림. 9번 `is_answering`
 - [x] 재시도: 같은 `content`면 새로 저장하지 않고 다시 실행
 - [x] 질문 상한: 4,000자, 422 `message`로 알림. FE는 숫자를 고정하지 않는다
-- [x] PDF 뷰어: 브라우저 내장 뷰어 `#page=N` (phase 07에서 씀)
+- [x] PDF 뷰어: 브라우저 내장 뷰어 `#page=N` (phase 07 새 탭, phase 08 원문 패널)
 - [x] `content`의 Markdown 렌더링(표 포함): phase 07
 - [ ] M2에는 8·9번(대화 목록·지난 메시지)이 없다(M3). 실제 BE에 붙일 때 사이드바와 지난 대화를 어떻게 처리할지 정한다
 - [ ] 배포: FE와 BE를 같은 출처(`/api`)로, HTTPS면 cookie `Secure`. SSE는 BE가 `EventSourceResponse`(버퍼링 끔, 15초 `: ping`)
