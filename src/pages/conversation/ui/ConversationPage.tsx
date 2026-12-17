@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
 
@@ -17,12 +18,15 @@ import { Button } from '@/shared/ui/button'
 import { ErrorState } from '@/shared/ui/error-state'
 import { Skeleton } from '@/shared/ui/skeleton'
 
+import { composerHint } from '../lib/composer-hint'
+import { AnswerMarkdown } from './AnswerMarkdown'
+import { CitationList } from './CitationList'
 import { QuestionBubble } from './QuestionBubble'
 
 /**
- * 대화 화면 (phase 04·06). 메시지를 오래된 순으로 보이고, 보내는 중이나 답변 중(is_answering)이면 진행 문구를,
+ * 대화 화면 (phase 04·06·07). 메시지를 오래된 순으로 보이고, 보내는 중이나 답변 중(is_answering)이면 진행 문구를,
  * 스트림 실패면 문구와 다시 묻기를, 답 없이 끝난 마지막 질문이면 재시도 버튼만 둔다 (계약 v2).
- * 답변은 글자 그대로 보인다. Markdown·출처·선택지 버튼은 phase 07.
+ * AI 답은 Markdown과 출처 번호·출처 목록으로 그리고, 마지막 clarification에는 선택지 버튼을 둔다 (phase 07).
  */
 export function ConversationPage() {
   const { conversationId = '' } = useParams()
@@ -51,6 +55,12 @@ function ConversationView({ conversationId }: { conversationId: string }) {
   const resend = useMutation({
     mutationFn: (question: string) =>
       sendMessage(question, { conversationId, queryClient, navigate, retry: true }),
+  })
+  // clarification 선택지: 고른 값을 그대로 새 질문으로 보낸다 (계약 v2 6번 options). 다시 보내기가 아니다.
+  // 오류 문구를 그 clarification에만 보이려고 메시지 id를 같이 넘긴다 (리뷰 07).
+  const choose = useMutation({
+    mutationFn: ({ option }: { messageId: string; option: string }) =>
+      sendMessage(option, { conversationId, queryClient, navigate }),
   })
 
   if (messages.isPending) {
@@ -103,11 +113,14 @@ function ConversationView({ conversationId }: { conversationId: string }) {
       다시 묻기
     </Button>
   )
-  const resendError = resend.isError && (
-    <p className="text-caption text-destructive">
-      질문을 보내지 못했습니다. {describeError(resend.error).description}
-    </p>
-  )
+  // 실패 문구는 실패한 그 질문의 다시 묻기 옆에만 둔다. 다른 질문이 실패해도 남지 않게 한다 (리뷰 07).
+  const resendError = (question: string) =>
+    resend.isError &&
+    resend.variables === question && (
+      <p className="text-caption text-destructive">
+        질문을 보내지 못했습니다. {describeError(resend.error).description}
+      </p>
+    )
 
   return (
     <div className="flex flex-1 flex-col">
@@ -122,7 +135,21 @@ function ConversationView({ conversationId }: { conversationId: string }) {
         )}
 
         {list.map((message) => (
-          <MessageBlock key={message.messageId} message={message} />
+          <MessageBlock key={message.messageId} message={message}>
+            {/* 지난 clarification의 선택지는 누를 수 없으니 마지막일 때만 둔다. 고른 답은 다음 질문 말풍선으로 남는다 */}
+            {message === last && stream.state !== 'streaming' && !answering && (
+              <Options
+                options={message.options}
+                pending={choose.isPending}
+                error={
+                  choose.isError && choose.variables.messageId === message.messageId
+                    ? choose.error
+                    : null
+                }
+                onChoose={(option) => choose.mutate({ messageId: message.messageId, option })}
+              />
+            )}
+          </MessageBlock>
         ))}
 
         <StreamStatus stream={stream} answering={answering} />
@@ -130,7 +157,7 @@ function ConversationView({ conversationId }: { conversationId: string }) {
         {unanswered !== null && (
           <div className="flex flex-col items-end gap-1">
             {resendButton(unanswered)}
-            {resendError}
+            {resendError(unanswered)}
           </div>
         )}
 
@@ -138,7 +165,7 @@ function ConversationView({ conversationId }: { conversationId: string }) {
           <div role="alert" className="space-y-3 rounded-lg bg-muted p-4">
             <p className="text-body text-foreground">{stream.message}</p>
             {resendButton(stream.question)}
-            {resendError}
+            {resendError(stream.question)}
           </div>
         )}
       </div>
@@ -147,28 +174,66 @@ function ConversationView({ conversationId }: { conversationId: string }) {
         <AskQuestionForm
           conversationId={conversationId}
           disabled={stream.state === 'streaming' || answering}
-          placeholder="이어서 질문하세요"
+          placeholder={composerHint(last)}
         />
       </div>
     </div>
   )
 }
 
-/** 내 질문은 오른쪽 말풍선, AI 답은 말풍선 없이 본문 폭 전체 (design-system 4.8) */
-function MessageBlock({ message }: { message: Message }) {
+/**
+ * 내 질문은 오른쪽 말풍선, AI 답은 말풍선 없이 본문 폭 전체 (design-system 4.8).
+ * 답은 Markdown 본문, 출처 목록, (마지막 clarification이면) 선택지 순이다. abstain은 흐린 글자다.
+ */
+function MessageBlock({ message, children }: { message: Message; children?: ReactNode }) {
   if (message.role === 'user') {
     return <QuestionBubble id={`question-${message.messageId}`} text={message.content} />
   }
   return (
-    <div className="space-y-3">
-      {/* phase 04는 글자 그대로. Markdown 렌더링은 phase 06 */}
-      <p className="text-body-lg whitespace-pre-wrap">{message.content}</p>
-      {message.options.length > 0 && (
-        <ul className="list-disc space-y-1 ps-6 text-body text-muted-foreground">
-          {message.options.map((option) => (
-            <li key={option}>{option}</li>
-          ))}
-        </ul>
+    <div className="space-y-4">
+      <AnswerMarkdown
+        content={message.content}
+        citations={message.citations}
+        muted={message.type === 'abstain'}
+      />
+      <CitationList citations={message.citations} />
+      {message.type === 'clarification' && children}
+    </div>
+  )
+}
+
+type OptionsProps = {
+  options: string[]
+  pending: boolean
+  error: Error | null
+  onChoose: (option: string) => void
+}
+
+/** clarification 선택지 (`outline` `sm`). 누르면 그 값을 질문으로 보낸다 */
+function Options({ options, pending, error, onChoose }: OptionsProps) {
+  if (options.length === 0) return null
+  return (
+    <div className="space-y-2">
+      <ul aria-label="선택지" className="flex flex-wrap gap-2">
+        {options.map((option) => (
+          <li key={option}>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-disabled={pending}
+              onClick={() => {
+                if (!pending) onChoose(option)
+              }}
+            >
+              {option}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {error !== null && (
+        <p role="alert" className="text-caption text-destructive">
+          답을 보내지 못했습니다. {describeError(error).description}
+        </p>
       )}
     </div>
   )

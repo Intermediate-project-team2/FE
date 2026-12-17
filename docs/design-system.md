@@ -281,7 +281,24 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - **대화 화면** ([phase 04](phases/04-conversation-api.md))
   - **내 질문은 오른쪽 말풍선**(`QuestionBubble`)이다: `bg-secondary text-secondary-foreground`, 모서리 20px(`rounded-[1.25rem]`), 안쪽 `px-5 py-3`, 최대 너비 85%, `text-body`. 낭독기는 앞에 "내 질문:"을 읽는다.
   - 질문이 240자를 넘거나 6줄을 넘으면 6줄(`line-clamp-6`)까지 보이고, 말풍선 **안** 아래 오른쪽의 "질문 전체 보기" 링크 버튼(`text-label text-muted-foreground`, `aria-expanded`)으로 펼친다. 말풍선 바탕 위 대비 라이트 8.06·다크 7.11.
-  - **AI 답은 말풍선 없이** 본문 폭 전체에 둔다. 출처 카드와 표가 넓게 들어가야 해서다. phase 04에서는 `text-body-lg` 글자 그대로(`whitespace-pre-wrap`)이고, Markdown은 phase 06.
+  - **AI 답은 말풍선 없이** 본문 폭 전체에 둔다. 출처 목록과 표가 넓게 들어가야 해서다.
+  - **답 본문** ([phase 07](phases/07-answer-rendering.md), `AnswerMarkdown`): Markdown이고 `text-body-lg`, 요소 사이 16px(`space-y-4`).
+    - 목록: `list-disc`·`list-decimal`, `ps-6`, 항목 사이 `space-y-1`.
+    - 표: `text-body`, 칸은 `border-b border-border py-2 pr-4`, 머리글은 `text-left font-medium whitespace-nowrap`. 좁은 화면에서는 표만 가로로 스크롤된다(`overflow-x-auto`).
+    - 제목: 페이지 `h1`과 겹치지 않게 `#`·`##`는 `h2 text-h3 font-medium`, `###` 이하는 `h3 text-body-lg font-medium`.
+    - 인라인 코드 `rounded bg-muted px-1`, 코드 블록 `rounded-lg bg-muted p-4` 가로 스크롤.
+    - 보통 링크는 전역 밑줄이고 새 탭으로 연다. 낭독기는 뒤에 ", 새 탭"을 읽는다. 같은 쪽 안 링크(`#`, GFM 각주)는 새 탭이 아니다.
+    - 이미지는 그리지 않고 대체 글자만 둔다. 답에 섞인 이미지 주소로 외부 요청이 나가지 않게 한다.
+    - GFM 각주의 제목은 숨김(`sr-only`) "각주"다.
+  - **출처 번호 알약** (`CitationPill`): `rounded-full bg-brand-soft px-1.5 py-0.5 text-caption font-medium text-brand`. 틸은 AI가 만든 것 표시라(1.2) 출처 번호에 쓴다. 대비 4.90·8.73(1.5).
+    - `inline-flex`가 아니라 `inline`이고, 앞 공백은 줄바꿈 없는 공백이다. 알약만 혼자 다음 줄로 넘어가지 않게 한다.
+    - 본문 알약은 PDF 그 쪽을 새 탭으로 여는 링크다(밑줄 없음). 마우스를 올리면 `bg-brand text-brand-foreground`(5.47·11.26)로 뒤집힌다.
+    - 낭독기 이름은 "출처 1: 스마트 가로등 통합관제 12쪽, 새 탭"이다. 보이는 글자가 번호뿐이라 사업명·쪽을 이름에 넣는다.
+  - **출처 목록** (`CitationList`): 답 아래. `section aria-label="출처"`이고, 위의 "출처"는 제목 태그가 아닌 `text-label text-muted-foreground`다.
+    - 한 줄: 알약 + 사업명(`text-body`) + ` · N쪽`(`text-muted-foreground`, `page`가 null이면 없음) + ↗ 아이콘(16px). `quote`가 있으면 아래에 `text-caption text-muted-foreground`로 두 줄까지(`line-clamp-2`).
+    - 줄 전체가 링크다(밑줄 없음). `-mx-3 px-3 py-2 rounded-lg`로 번호가 본문 왼쪽 줄과 맞고, hover는 `bg-secondary`.
+  - **clarification 선택지**: 답 아래 `outline` `sm` 버튼 줄(`flex-wrap gap-2`, `aria-label="선택지"`). 마지막 메시지이고 보내는 중·답변 중이 아닐 때만 보인다. 고른 답은 다음 질문 말풍선으로 남는다.
+  - **abstain**(답하지 못함): 본문을 `text-muted-foreground`로 흐리게 한다. 출처가 없다.
   - 질문은 제목 태그가 아니다. 페이지 `h1`은 보이지 않는 대화 제목(`sr-only`, 첫 질문 앞 30자)이다. 화면 이동 때 포커스가 여기로 간다.
   - 질문과 답, 다음 질문 사이는 24px(`space-y-6`).
   - 진행 문구: 틸 점(8px) + `text-brand` 문구, `role="status"`. 첫 문구가 오기 전에는 "질문을 보내는 중입니다".
@@ -289,6 +306,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
   - 답 없이 끝난 마지막 질문: 문구 없이 `outline` `sm` "다시 묻기"만, 질문 말풍선 아래 오른쪽 ([phase 06](phases/06-contract-v2.md)).
   - 답변 중(`is_answering`): 진행 문구와 같은 모양으로 "답변을 만드는 중입니다", 질문창은 막힌다.
   - 후속 질문창: 본문 아래에 붙고(`sticky bottom-0`, `bg-background`), 위로 겹치는 내용과는 `shadow-float`로 나눈다. 답하는 중에는 보내기가 `aria-disabled`다.
+  - 후속 질문창 안내 문구는 "이어서 질문하세요"다. 마지막 답이 clarification이면 "답을 입력하거나 위에서 고르세요"(선택지 있음)나 "답을 입력하세요"(없음)로 바뀐다. 그때 BE는 무엇을 입력하든 되묻는 말의 답으로 처리한다.
   - 브라우저 탭 제목은 첫 질문의 앞 30자 + "…" (`shortTitle`).
 
 ## 5. 모션
@@ -314,7 +332,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 
 ## 8. 아직 정할 것
 
-- [ ] 탭, 표, 원문 뷰어 (그 화면의 phase에서)
+- [ ] 탭, 원문 뷰어 패널 (그 화면의 phase에서). 표와 원문 PDF 새 탭은 phase 07(4.8)
 - [ ] 용어 표 (4.7)
 - [ ] 로고, 파비콘 (6장)
 - [ ] 다크 모드 시안 검토 (1.4)
