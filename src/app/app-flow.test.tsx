@@ -869,6 +869,37 @@ describe('출처 원문 패널 (phase 08)', () => {
       expect(source()).toMatch(/:2$/)
     })
 
+    // 리뷰 09: 패널 안에서 바꾼 뒤 뒤로 가기로 닫으면 포커스가 body로 빠지거나(넓은 화면) 처음 연 링크로 갔다(좁은 화면).
+    // 어느 쪽이든 마지막에 열려 있던 근거의 채팅 링크로 돌아온다.
+    it.each([
+      ['넓은 화면', true],
+      ['좁은 화면', false],
+    ])(
+      '%s: 번호 줄로 바꾼 뒤 뒤로 가기로 닫으면 포커스가 바꾼 근거의 채팅 링크로 간다',
+      async (_, wide) => {
+        screenWidth(wide)
+        const user = await askAndWait('그 사업 보안 요구사항 정리해줘', /보안 요구사항은/)
+        await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 31쪽' }))
+        const root = wide
+          ? await screen.findByRole('complementary', { name: '출처 원문' })
+          : await screen.findByRole('dialog')
+        await user.click(
+          within(switcher(root)!).getByRole('link', {
+            name: '출처 2: 스마트 가로등 통합관제 32쪽',
+          }),
+        )
+
+        window.history.back()
+
+        await vi.waitFor(() => expect(source()).toBeNull())
+        await vi.waitFor(() =>
+          expect(
+            screen.getByRole('link', { name: '출처 2: 스마트 가로등 통합관제 32쪽' }),
+          ).toHaveFocus(),
+        )
+      },
+    )
+
     it('근거가 하나면 번호 줄이 없다 (Case 3)', async () => {
       screenWidth(true)
       const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
