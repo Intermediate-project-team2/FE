@@ -1,12 +1,12 @@
 # Phase 08: 출처 원문 패널
 
-- 상태: 리뷰 중
+- 상태: 완료
 - 선행 phase: [07 답변 렌더링](07-answer-rendering.md) (완료, PR #19)
 - 관련 이슈: #20
 - 브랜치: `feat/20-source-panel`
 - 계획 커밋: `8ea8a56` (계획 변경 `328621c`·`c208964`)
 - 구현 커밋: `6941b47` (RED `2df725d`·`d75ee9f`·`1e04c09`, 구현 `f59c5aa`·`6941b47`, 문서 `f111a93`)
-- 리뷰 문서: [08-source-panel-review.md](../reviews/08-source-panel-review.md) (리뷰 단계에서 작성)
+- 리뷰 문서: [08-source-panel-review.md](../reviews/08-source-panel-review.md) (수정 후 통과)
 
 ## 목표
 
@@ -153,13 +153,13 @@ jsdom에 없는 `URL.createObjectURL`·`matchMedia`는 테스트에서 `vi.stubG
 
 ## 완료 기준
 
-- [ ] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
-- [ ] 1280px 이상에서 알약이나 출처 줄을 누르면 채팅 오른쪽에 패널이 열리고, PDF가 그 쪽(`#page=N`)으로 보인다. 채팅은 그대로 스크롤·입력할 수 있다.
-- [ ] 1280px 미만에서는 패널이 채팅을 덮고, 닫거나 Esc·뒤로 가기를 누르면 채팅으로 돌아온다.
-- [ ] 열린 출처가 알약·목록 줄에 표시되고, 다른 출처를 누르면 패널 내용만 바뀐다.
-- [ ] 받는 중·실패(404, 500)가 패널 안에 보이고, 500이면 다시 시도할 수 있다.
-- [ ] 목 API로 견본 PDF가 열린다.
-- [ ] 다른 화면(홈, 없는 주소)의 모양이 바뀌지 않는다.
+- [x] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
+- [x] 1280px 이상에서 알약이나 출처 줄을 누르면 채팅 오른쪽에 패널이 열리고, PDF가 그 쪽(`#page=N`)으로 보인다. 채팅은 그대로 스크롤·입력할 수 있다.
+- [x] 1280px 미만에서는 패널이 채팅을 덮고, 닫거나 Esc·뒤로 가기를 누르면 채팅으로 돌아온다.
+- [x] 열린 출처가 알약·목록 줄에 표시되고, 다른 출처를 누르면 패널 내용만 바뀐다.
+- [x] 받는 중·실패(404, 500)가 패널 안에 보이고, 500이면 다시 시도할 수 있다.
+- [x] 목 API로 견본 PDF가 열린다.
+- [x] 다른 화면(홈, 없는 주소)의 모양이 바뀌지 않는다.
 
 ## 위험과 열린 질문
 
@@ -174,3 +174,4 @@ jsdom에 없는 `URL.createObjectURL`·`matchMedia`는 테스트에서 `vi.stubG
 - 2026-12-17: 계획 변경 — 실패 표시를 `describeError` 규칙에 맞춤. 404는 다시 시도해도 같아서 버튼이 없다(RED 테스트를 404 하나에서 404·500 둘로 나눔)
 - 2026-12-17: 계획 변경 — Playwright에서 본 것 두 가지: Chromium 뷰어의 미리보기 열이 패널 폭 반을 차지해 `navpanes=0`을 더함, 닫으면 포커스가 `body`로 빠져 열린 출처 링크로 돌려보냄
 - 2026-12-17: 구현 끝. 구현 중 테스트를 고친 것: `useObjectUrl` 테스트가 렌더마다 새 Blob을 만들어 무한 반복(Blob 하나로), 앱 흐름 테스트가 홈의 `main`을 잡고 있던 것(페이지마다 `main`이라 찾을 때마다 다시 집음), 출처 이름 정규식이 알약과 목록 줄 둘 다 맞던 것
+- 2026-12-17: 리뷰 08 수정 후 통과(발견 1 같은 출처 `blob:`에서 HTML 실행 가능 → PDF 형식으로 고정, 2·3 뒤로 가기·Esc 포커스). 완료
