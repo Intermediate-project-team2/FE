@@ -302,6 +302,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
     - `xl`(1280px) 이상: 채팅 오른쪽에 나란히. `aside aria-label="출처 원문"`, 남은 폭의 절반(`w-1/2`), 화면 높이에 붙음(`sticky top-0 h-svh`), 왼쪽 `border-l`. 채팅은 남은 칸 가운데 최대 768px 그대로다.
     - `xl` 미만: 오른쪽 `Sheet` 대화상자가 채팅을 덮는다(모바일 전체 폭, 그 위 `max-w-2xl`). 이름은 사업명. Sheet 자체 닫기 버튼은 끄고 패널 머리의 닫기를 쓴다.
     - 머리: 사업명(`h2`, `text-body font-medium`) + `N쪽`(`text-caption text-muted-foreground`) + ghost 아이콘 버튼 둘("새 탭에서 원문 열기" ↗, "원문 닫기" ✕). 아래 `border-b`.
+    - 출처 번호 줄([phase 09](phases/09-source-switcher.md)): 그 답의 근거가 둘 이상이면 머리 안 아래쪽에 `nav aria-label="이 답의 출처"`. 보이는 "이 답의 출처"(`text-caption text-muted-foreground`, 낭독기는 nav 이름으로 읽음) + 번호 알약(`CitationPill`) 링크. 지금 근거는 `aria-current`로 채워진다. 링크는 `px-0.5 py-1`로 누르는 곳이 24×34px다. 누르면 기록을 쌓지 않고 패널 내용만 바뀐다.
     - `quote`가 있으면 머리 아래에 세 줄까지(`line-clamp-3 text-caption text-muted-foreground`). PDF 속 위치를 칠할 수 없어서 찾을 글자를 보인다.
     - 본문: PDF를 Blob으로 받아 `blob:` 주소 iframe(`#page=N&navpanes=0`). `navpanes=0`은 Chromium 내장 뷰어의 쪽 미리보기 열을 숨긴다. 받는 중은 `Skeleton` 세 줄 + 낭독용 "원문을 불러오는 중입니다", 실패는 `ErrorState`(404 "원문을 찾을 수 없습니다", 그 밖 "원문을 불러오지 못했습니다" + 다시 시도).
     - 닫기: ✕ 버튼, Esc(넓은 화면은 포커스가 패널 안에 있을 때), 뒤로 가기. 어느 쪽이든 포커스가 출처 링크(본문 알약이 먼저, 대화상자는 연 링크)로 돌아온다.
