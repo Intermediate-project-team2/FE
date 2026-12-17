@@ -1,15 +1,32 @@
-import { render, screen } from '@testing-library/react'
+import type { ComponentProps, ReactElement } from 'react'
+import { render as renderDom, screen } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
 import type { Citation } from '@/entities/conversation'
 
-import { documentPdfUrl } from '../lib/document-url'
-import { AnswerMarkdown } from './AnswerMarkdown'
+import { AnswerMarkdown as Answer } from './AnswerMarkdown'
 
 const citations: Citation[] = [
   { number: 1, docId: 'R023', title: '스마트 가로등 통합관제', page: 12, quote: null },
   { number: 2, docId: 'R031', title: '스마트 가로등 유지보수', page: 8, quote: null },
 ]
+
+/** 출처 링크는 대화 주소의 ?source= 로 가는 앱 안 링크라 라우터 안에서 그린다 (phase 08) */
+function render(ui: ReactElement, path = '/conversations/c_1') {
+  const router = createMemoryRouter([{ path: '/conversations/:id', element: ui }], {
+    initialEntries: [path],
+  })
+  return renderDom(<RouterProvider router={router} />)
+}
+
+/** 이 테스트의 답 id는 m_2 */
+function AnswerMarkdown(props: Omit<ComponentProps<typeof Answer>, 'messageId'>) {
+  return <Answer messageId="m_2" {...props} />
+}
+
+const sourceOf = (link: HTMLElement) =>
+  new URL(link.getAttribute('href') ?? '', window.location.origin).searchParams.get('source')
 
 // 계약 v2 6번: content는 Markdown(표 포함)이고 [n]은 citations[].number와 짝이다.
 describe('AnswerMarkdown', () => {
@@ -25,20 +42,42 @@ describe('AnswerMarkdown', () => {
     expect(screen.getByRole('columnheader', { name: '공고' })).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: '통합관제' })).toBeInTheDocument()
     expect(
-      screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽, 새 탭' }),
+      screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }),
     ).toBeInTheDocument()
   })
 
-  it('본문의 [n]은 그 출처 PDF 쪽을 새 탭으로 여는 번호 알약이다', () => {
+  it('본문의 [n]은 이 대화 주소에 ?source=를 붙여 패널을 여는 번호 알약이다 (phase 08)', () => {
     render(<AnswerMarkdown content="예산은 3억 5천만 원입니다. [1]" citations={citations} />)
-    const pill = screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽, 새 탭' })
+    const pill = screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' })
 
-    expect(pill).toHaveAttribute('href', documentPdfUrl('R023', 12))
-    expect(pill).toHaveAttribute('target', '_blank')
-    expect(pill).toHaveAttribute('rel', 'noreferrer')
+    expect(new URL(pill.getAttribute('href')!, window.location.origin).pathname).toBe(
+      '/conversations/c_1',
+    )
+    expect(sourceOf(pill)).toBe('m_2:1')
+    expect(pill).not.toHaveAttribute('target')
+    expect(pill).not.toHaveAttribute('aria-current')
     expect(pill).toHaveTextContent(/^1$/)
     // 알약 앞은 줄바꿈 없는 공백이다 (알약만 다음 줄로 넘어가지 않게)
     expect(pill.previousSibling?.textContent).toBe('예산은 3억 5천만 원입니다.\u00A0')
+  })
+
+  it('패널에 열린 출처의 알약만 aria-current다 (phase 08)', () => {
+    render(
+      <AnswerMarkdown content="예산 [1], 유지보수 [2]" citations={citations} />,
+      '/conversations/c_1?source=m_2%3A2',
+    )
+
+    expect(screen.getByRole('link', { name: /^출처 1:/ })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: /^출처 2:/ })).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('다른 답의 같은 번호가 열려 있으면 aria-current가 아니다', () => {
+    render(
+      <AnswerMarkdown content="예산 [1]" citations={citations} />,
+      '/conversations/c_1?source=m_9%3A1',
+    )
+
+    expect(screen.getByRole('link', { name: /^출처 1:/ })).not.toHaveAttribute('aria-current')
   })
 
   it('없는 번호와 인라인 코드 속 [n]은 글자 그대로다', () => {

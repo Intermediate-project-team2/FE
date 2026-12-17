@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { documentPdfUrl } from './document-url'
+import { documentPdfUrl, withPage } from './document-url'
 
 // 계약 v2 7번 GET /documents/{doc_id}/raw. 브라우저 내장 PDF 뷰어로 열고 #page=N으로 쪽을 옮긴다.
 describe('documentPdfUrl', () => {
@@ -26,5 +26,13 @@ describe('documentPdfUrl', () => {
     expect(url.pathname).toBe('/api/documents/a%2Fb%3Fc%23d/raw')
     expect(url.search).toBe('')
     expect(url.hash).toBe('#page=1')
+  })
+})
+
+// phase 08: 패널은 받은 PDF의 blob: 주소에 쪽을 붙인다.
+describe('withPage', () => {
+  it('주소 뒤에 #page=N을 붙이고, page가 null이면 그대로 둔다', () => {
+    expect(withPage('blob:http://localhost/1', 12)).toBe('blob:http://localhost/1#page=12')
+    expect(withPage('blob:http://localhost/1', null)).toBe('blob:http://localhost/1')
   })
 })
