@@ -640,22 +640,32 @@ describe('출처 원문 패널 (phase 08)', () => {
     expect(window.location.pathname).toMatch(/^\/conversations\//)
   })
 
-  it('PDF를 받지 못하면 패널에 오류와 다시 시도가 보이고, 다시 시도하면 열린다', async () => {
-    screenWidth(true)
+  /** 계약 7번이 실패하게 한다 */
+  const rawFails = (status: number, code: string, message: string) =>
     server.use(
-      http.get('/api/documents/:docId/raw', () =>
-        HttpResponse.json(
-          { code: 'NOT_FOUND', message: '문서를 찾을 수 없습니다.' },
-          { status: 404 },
-        ),
-      ),
+      http.get('/api/documents/:docId/raw', () => HttpResponse.json({ code, message }, { status })),
     )
+
+  it('PDF가 없으면(404) 패널에 "원문을 찾을 수 없습니다"가 보이고 다시 시도는 없다', async () => {
+    screenWidth(true)
+    rawFails(404, 'NOT_FOUND', '문서를 찾을 수 없습니다.')
+    const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
+    await user.click(screen.getByRole('link', { name: /^출처 1:.*12쪽$/ }))
+
+    const alert = await within(panel()!).findByRole('alert')
+    expect(alert).toHaveTextContent('원문을 찾을 수 없습니다')
+    expect(within(alert).queryByRole('button', { name: '다시 시도' })).not.toBeInTheDocument()
+    expect(within(panel()!).queryByTitle(/원문$/)).not.toBeInTheDocument()
+  })
+
+  it('PDF를 받지 못하면(500) 패널에 오류와 다시 시도가 보이고, 다시 시도하면 열린다', async () => {
+    screenWidth(true)
+    rawFails(500, 'INTERNAL_ERROR', '서버에 문제가 생겼습니다.')
     const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
     await user.click(screen.getByRole('link', { name: /^출처 1:.*12쪽$/ }))
 
     const alert = await within(panel()!).findByRole('alert')
     expect(alert).toHaveTextContent('원문을 불러오지 못했습니다')
-    expect(alert).toHaveTextContent('문서를 찾을 수 없습니다.')
     expect(within(panel()!).queryByTitle(/원문$/)).not.toBeInTheDocument()
 
     server.resetHandlers()

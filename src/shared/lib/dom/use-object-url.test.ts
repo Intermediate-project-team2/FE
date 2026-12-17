@@ -51,7 +51,8 @@ describe('useObjectUrl', () => {
   })
 
   it('사라지면 주소를 놓는다', () => {
-    const { result, unmount } = renderHook(() => useObjectUrl(new Blob(['a'])))
+    const blob = new Blob(['a'])
+    const { result, unmount } = renderHook(() => useObjectUrl(blob))
     const url = result.current
 
     unmount()
