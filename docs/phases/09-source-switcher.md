@@ -1,12 +1,12 @@
 # Phase 09: 원문 패널의 출처 번호 줄
 
-- 상태: 리뷰 중
+- 상태: 완료
 - 선행 phase: [08 출처 원문 패널](08-source-panel.md) (완료, PR #21)
 - 관련 이슈: #22
 - 브랜치: `feat/22-source-switcher`
 - 계획 커밋: `c07b8c5`
 - 구현 커밋: `8c6523c` (RED `f9102f8`, 문서 `70b9113`)
-- 리뷰 문서: [09-source-switcher-review.md](../reviews/09-source-switcher-review.md) (리뷰 단계에서 작성)
+- 리뷰 문서: [09-source-switcher-review.md](../reviews/09-source-switcher-review.md) (수정 후 통과)
 
 ## 목표
 
@@ -121,11 +121,11 @@ TDD 대상(`.ts`)을 바꾸지 않는다. 화면 동작은 앱 흐름 통합 테
 
 ## 완료 기준
 
-- [ ] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
-- [ ] 근거가 둘 이상인 답의 패널에 "이 답의 출처" 줄이 보이고, 지금 근거가 채워져 있다. 하나면 줄이 없다.
-- [ ] 줄의 번호를 누르면 패널이 그 근거(사업명·쪽·quote·PDF 쪽)로 바뀌고 채팅의 표시도 따라 바뀐다. 기록은 쌓이지 않는다.
-- [ ] 좁은 화면 대화상자 안에서도 닫지 않고 바꿀 수 있다.
-- [ ] 키보드로 줄의 번호에 갈 수 있고, 닫으면 포커스가 채팅의 지금 근거 링크로 간다.
+- [x] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
+- [x] 근거가 둘 이상인 답의 패널에 "이 답의 출처" 줄이 보이고, 지금 근거가 채워져 있다. 하나면 줄이 없다.
+- [x] 줄의 번호를 누르면 패널이 그 근거(사업명·쪽·quote·PDF 쪽)로 바뀌고 채팅의 표시도 따라 바뀐다. 기록은 쌓이지 않는다.
+- [x] 좁은 화면 대화상자 안에서도 닫지 않고 바꿀 수 있다.
+- [x] 키보드로 줄의 번호에 갈 수 있고, 닫으면 포커스가 채팅의 지금 근거 링크로 간다.
 
 ## 위험과 열린 질문
 
@@ -136,3 +136,4 @@ TDD 대상(`.ts`)을 바꾸지 않는다. 화면 동작은 앱 흐름 통합 테
 
 - 2026-12-18: 작성, 승인
 - 2026-12-18: 구현 끝. 계획대로(바꾼 파일 `SourcePanel.tsx`·`ConversationPage.tsx`)
+- 2026-12-18: 리뷰 09 수정 후 통과(발견 1 바꾼 뒤 뒤로 가기 포커스 — 위험 1을 넓은 화면까지 고침). 완료
