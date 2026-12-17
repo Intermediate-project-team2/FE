@@ -68,4 +68,18 @@ describe('useObjectUrl', () => {
     expect(result.current).toMatch(/^blob:test\//)
     expect(revoke).not.toHaveBeenCalledWith(result.current)
   })
+  // 리뷰 08: 같은 Blob을 두 곳에서 쓰면 주소 하나를 같이 쓰고, 마지막 곳이 사라질 때 놓는다
+  it('같은 Blob을 두 곳에서 쓰면 주소를 같이 쓰고, 둘 다 사라져야 놓는다', () => {
+    const blob = new Blob(['a'])
+    const first = renderHook(() => useObjectUrl(blob))
+    const second = renderHook(() => useObjectUrl(blob))
+
+    expect(second.result.current).toBe(first.result.current)
+    expect(create).toHaveBeenCalledTimes(1)
+
+    first.unmount()
+    expect(revoke).not.toHaveBeenCalled()
+    second.unmount()
+    expect(revoke).toHaveBeenCalledWith(second.result.current)
+  })
 })
