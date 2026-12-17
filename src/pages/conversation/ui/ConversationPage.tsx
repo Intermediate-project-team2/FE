@@ -121,12 +121,11 @@ function ConversationView({ conversationId }: { conversationId: string }) {
 
   // 패널에 열린 출처. 주소의 출처가 이 대화에 없으면 열지 않는다
   const sourceRef = parseSource(searchParams.get(SOURCE_PARAM))
-  const source =
+  const sourceMessage =
     sourceRef === null
       ? undefined
-      : list
-          .find((message) => message.messageId === sourceRef.messageId)
-          ?.citations.find((citation) => citation.number === sourceRef.number)
+      : list.find((message) => message.messageId === sourceRef.messageId)
+  const source = sourceMessage?.citations.find((citation) => citation.number === sourceRef?.number)
   // 출처 링크로 열었으면 그 기록으로 돌아가고(뒤로 가기와 같음), 주소로 바로 들어왔으면 출처만 뺀다
   // 닫기 버튼이 사라지며 포커스가 body로 빠지지 않게, 지금 열린 출처 링크(본문 알약이 먼저)로 돌려보낸다.
   // 대화상자(Sheet)는 열린 동안 포커스를 가두므로, 닫힌 뒤(onCloseAutoFocus)에 한 번 더 보낸다.
@@ -159,7 +158,7 @@ function ConversationView({ conversationId }: { conversationId: string }) {
     )
 
   const panel =
-    source === undefined ? null : sideBySide ? (
+    source === undefined || sourceMessage === undefined ? null : sideBySide ? (
       <aside
         aria-label="출처 원문"
         className="sticky top-0 h-svh w-1/2 shrink-0 border-l border-border bg-background"
@@ -168,7 +167,12 @@ function ConversationView({ conversationId }: { conversationId: string }) {
           if (event.key === 'Escape') closeSource()
         }}
       >
-        <SourcePanel citation={source} onClose={closeSource} />
+        <SourcePanel
+          citation={source}
+          messageId={sourceMessage.messageId}
+          citations={sourceMessage.citations}
+          onClose={closeSource}
+        />
       </aside>
     ) : (
       <Sheet
@@ -192,7 +196,13 @@ function ConversationView({ conversationId }: { conversationId: string }) {
             returnFocusRef.current?.focus()
           }}
         >
-          <SourcePanel citation={source} onClose={closeSource} dialog />
+          <SourcePanel
+            citation={source}
+            messageId={sourceMessage.messageId}
+            citations={sourceMessage.citations}
+            onClose={closeSource}
+            dialog
+          />
         </SheetContent>
       </Sheet>
     )
