@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { documentPdfUrl, withPage } from './document-url'
+import { documentPdfUrl, panelPdfUrl } from './document-url'
 
 // 계약 v2 7번 GET /documents/{doc_id}/raw. 브라우저 내장 PDF 뷰어로 열고 #page=N으로 쪽을 옮긴다.
 describe('documentPdfUrl', () => {
@@ -29,10 +29,15 @@ describe('documentPdfUrl', () => {
   })
 })
 
-// phase 08: 패널은 받은 PDF의 blob: 주소에 쪽을 붙인다.
-describe('withPage', () => {
-  it('주소 뒤에 #page=N을 붙이고, page가 null이면 그대로 둔다', () => {
-    expect(withPage('blob:http://localhost/1', 12)).toBe('blob:http://localhost/1#page=12')
-    expect(withPage('blob:http://localhost/1', null)).toBe('blob:http://localhost/1')
+// phase 08: 패널은 받은 PDF의 blob: 주소에 쪽을 붙이고, 좁은 패널이라 뷰어의 쪽 미리보기 열을 숨긴다.
+describe('panelPdfUrl', () => {
+  it('주소 뒤에 #page=N&navpanes=0을 붙인다', () => {
+    expect(panelPdfUrl('blob:http://localhost/1', 12)).toBe(
+      'blob:http://localhost/1#page=12&navpanes=0',
+    )
+  })
+
+  it('page가 null이면 쪽 없이 미리보기 열만 숨긴다 (첫 쪽)', () => {
+    expect(panelPdfUrl('blob:http://localhost/1', null)).toBe('blob:http://localhost/1#navpanes=0')
   })
 })

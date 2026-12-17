@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { parseSource, sourceSearch } from './source-param'
+import {
+  OPENED_BY_SOURCE_LINK,
+  openedBySourceLink,
+  parseSource,
+  sourceSearch,
+} from './source-param'
 
 // phase 08: 패널에 열린 출처는 주소의 ?source={message_id}:{n} 이다.
 describe('sourceSearch', () => {
@@ -29,4 +34,13 @@ describe('parseSource', () => {
       expect(parseSource(value)).toBeNull()
     },
   )
+})
+
+describe('openedBySourceLink', () => {
+  it('출처 링크가 남긴 기록 표시만 참이다', () => {
+    expect(openedBySourceLink(OPENED_BY_SOURCE_LINK)).toBe(true)
+    expect(openedBySourceLink(null)).toBe(false)
+    expect(openedBySourceLink(undefined)).toBe(false)
+    expect(openedBySourceLink({ other: true })).toBe(false)
+  })
 })

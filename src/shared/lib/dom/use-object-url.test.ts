@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -58,5 +59,13 @@ describe('useObjectUrl', () => {
     unmount()
 
     expect(revoke).toHaveBeenCalledWith(url)
+  })
+  // 앱은 StrictMode로 돈다(main.tsx). 구독을 풀었다 다시 해도 쓰는 주소가 놓인 주소가 아니어야 한다
+  it('StrictMode에서도 놓지 않은 주소를 준다', () => {
+    const blob = new Blob(['a'])
+    const { result } = renderHook(() => useObjectUrl(blob), { wrapper: StrictMode })
+
+    expect(result.current).toMatch(/^blob:test\//)
+    expect(revoke).not.toHaveBeenCalledWith(result.current)
   })
 })

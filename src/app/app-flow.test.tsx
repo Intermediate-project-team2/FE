@@ -41,6 +41,17 @@ const history = () => screen.getByRole('navigation', { name: '최근' })
 /** 계약 Case 3의 답. 본문의 [1]은 출처 번호 알약이라 글자로는 찾지 않는다 (phase 07) */
 const BUDGET_ANSWER = /^예산은 3억 5천만 원입니다\./
 
+/**
+ * 본문(main) 안에서 찾는다. 페이지마다 main이 따로라(phase 08) 화면이 바뀌면 다른 요소가 되므로,
+ * 찾을 때마다 main을 다시 집는다.
+ */
+const findInMain = {
+  role: (role: string) =>
+    vi.waitFor(() => within(screen.getByRole('main')).getByRole(role), { timeout: 5000 }),
+  text: (text: string) =>
+    vi.waitFor(() => within(screen.getByRole('main')).getByText(text), { timeout: 5000 }),
+}
+
 /** 대화 화면의 내 질문 말풍선들 (phase 04 리뷰 뒤 변경: 질문은 제목이 아니라 말풍선) */
 const userBubbles = () => Array.from(document.querySelectorAll('[data-message-role="user"]'))
 
@@ -148,10 +159,10 @@ describe('답 받기와 후속 질문 (phase 04)', () => {
 
     await user.type(await screen.findByLabelText('질문'), '스마트 가로등 사업 예산 얼마야?{Enter}')
 
-    const main = screen.getByRole('main')
-    expect(await within(main).findByRole('status')).toHaveTextContent(/중입니다/)
+    const main = () => screen.getByRole('main')
+    expect(await findInMain.role('status')).toHaveTextContent(/중입니다/)
     expect(await screen.findByText(BUDGET_ANSWER)).toBeInTheDocument()
-    expect(within(main).queryByRole('status')).not.toBeInTheDocument()
+    expect(within(main()).queryByRole('status')).not.toBeInTheDocument()
   })
 
   it('후속 질문은 같은 대화에 말풍선으로 붙고, 질문은 제목 태그가 아니다', async () => {
@@ -187,8 +198,8 @@ describe('답 받기와 후속 질문 (phase 04)', () => {
 
     localStorage.setItem('team2-mock-delay', '300')
     await user.type(screen.getByLabelText('질문'), '그 사업 보안 요구사항 정리해줘{Enter}')
-    const main = screen.getByRole('main')
-    await within(main).findByRole('status')
+    const main = () => screen.getByRole('main')
+    await findInMain.role('status')
 
     await user.click(
       within(history()).getByRole('link', { name: '스마트 가로등 사업 예산 얼마야?' }),
@@ -196,9 +207,9 @@ describe('답 받기와 후속 질문 (phase 04)', () => {
     await vi.waitFor(() => expect(window.location.pathname).toBe('/conversations/c_seed_budget'))
 
     await vi.waitFor(() =>
-      expect(within(main).queryByText('대화를 불러오는 중')).not.toBeInTheDocument(),
+      expect(within(main()).queryByText('대화를 불러오는 중')).not.toBeInTheDocument(),
     )
-    expect(within(main).queryByRole('status')).not.toBeInTheDocument()
+    expect(within(main()).queryByRole('status')).not.toBeInTheDocument()
     expect(screen.getByLabelText('질문')).toHaveValue('')
     await user.type(screen.getByLabelText('질문'), '마감은?')
     expect(screen.getByRole('button', { name: '질문 보내기' })).toHaveAttribute(
@@ -271,9 +282,9 @@ describe('시나리오', () => {
     await renderApp()
 
     const retry = await screen.findByRole('button', { name: '다시 묻기' })
-    const main = screen.getByRole('main')
-    expect(within(main).queryByRole('alert')).not.toBeInTheDocument()
-    expect(within(main).queryByText(/답을 받지 못한/)).not.toBeInTheDocument()
+    const main = () => screen.getByRole('main')
+    expect(within(main()).queryByRole('alert')).not.toBeInTheDocument()
+    expect(within(main()).queryByText(/답을 받지 못한/)).not.toBeInTheDocument()
     await user.click(retry)
 
     expect(await screen.findByText(BUDGET_ANSWER)).toBeInTheDocument()
@@ -289,20 +300,16 @@ describe('시나리오', () => {
     await renderApp()
 
     await user.type(await screen.findByLabelText('질문'), '스마트 가로등 사업 예산 얼마야?{Enter}')
-    expect(await within(screen.getByRole('main')).findByRole('status')).toHaveTextContent(
-      '답변을 만드는 중입니다',
-    )
+    expect(await findInMain.role('status')).toHaveTextContent('답변을 만드는 중입니다')
 
     // 새로고침: 앱을 다시 띄운다. 주소와 목 저장소는 그대로다
     cleanup()
     await renderApp()
 
     // 처음에는 "대화를 불러오는 중" status가 먼저 보인다
-    const main = await screen.findByRole('main')
-    expect(await within(main).findByText('답변을 만드는 중입니다')).toHaveAttribute(
-      'role',
-      'status',
-    )
+    await screen.findByRole('main')
+    const main = () => screen.getByRole('main')
+    expect(await findInMain.text('답변을 만드는 중입니다')).toHaveAttribute('role', 'status')
     // 질문을 써도 보낼 수 없다 (빈 입력이면 원래 막혀 있으므로 글자를 넣고 본다)
     await user.type(screen.getByLabelText('질문'), '유지보수 조건은?')
     expect(screen.getByRole('button', { name: '질문 보내기' })).toHaveAttribute(
@@ -312,8 +319,8 @@ describe('시나리오', () => {
     expect(screen.queryByRole('button', { name: '다시 묻기' })).not.toBeInTheDocument()
 
     expect(await screen.findByText(BUDGET_ANSWER, undefined, { timeout: 8000 })).toBeInTheDocument()
-    expect(within(main).queryByRole('status')).not.toBeInTheDocument()
-    expect(within(main).queryByRole('alert')).not.toBeInTheDocument()
+    expect(within(main()).queryByRole('status')).not.toBeInTheDocument()
+    expect(within(main()).queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: '질문 보내기' })).not.toHaveAttribute(
       'aria-disabled',
       'true',
@@ -327,7 +334,7 @@ describe('시나리오', () => {
     const user = userEvent.setup()
     await renderApp()
     await user.type(await screen.findByLabelText('질문'), '스마트 가로등 사업 예산 얼마야?{Enter}')
-    await within(screen.getByRole('main')).findByText('답변을 만드는 중입니다')
+    await findInMain.text('답변을 만드는 중입니다')
 
     // 다시 받기가 500으로 실패하게 한다
     let failed = 0
@@ -450,8 +457,8 @@ describe('답 렌더링 (phase 07)', () => {
   it('목록 답은 list로 그리고, 출처 줄 아래에 근거 원문(quote)이 보인다 (Case 2)', async () => {
     const { sources } = await askAndWait('그 사업 보안 요구사항 정리해줘', /보안 요구사항은/)
 
-    const main = screen.getByRole('main')
-    expect(within(main).getAllByRole('listitem').length).toBeGreaterThanOrEqual(2)
+    const main = () => screen.getByRole('main')
+    expect(within(main()).getAllByRole('listitem').length).toBeGreaterThanOrEqual(2)
     const rows = within(sources()!).getAllByRole('link')
     expect(rows).toHaveLength(2)
     expect(rows[0]).toHaveTextContent(
@@ -589,7 +596,7 @@ describe('출처 원문 패널 (phase 08)', () => {
     )
     expect(aside).toHaveTextContent('12쪽')
     const frame = await within(aside).findByTitle('스마트 가로등 통합관제 원문')
-    expect(frame).toHaveAttribute('src', 'blob:test/1#page=12')
+    expect(frame).toHaveAttribute('src', 'blob:test/1#page=12&navpanes=0')
     const newTab = within(aside).getByRole('link', { name: '새 탭에서 원문 열기' })
     expect(newTab).toHaveAttribute(
       'href',
@@ -611,11 +618,17 @@ describe('출처 원문 패널 (phase 08)', () => {
     const [first, second] = within(sources()).getAllByRole('link')
 
     await user.click(first!)
-    expect(await within(panel()!).findByTitle(/원문$/)).toHaveAttribute('src', /#page=31$/)
+    expect(await within(panel()!).findByTitle(/원문$/)).toHaveAttribute(
+      'src',
+      expect.stringMatching(/#page=31&navpanes=0$/),
+    )
     await user.click(second!)
 
     await vi.waitFor(() =>
-      expect(within(panel()!).getByTitle(/원문$/)).toHaveAttribute('src', /#page=32$/),
+      expect(within(panel()!).getByTitle(/원문$/)).toHaveAttribute(
+        'src',
+        expect.stringMatching(/#page=32&navpanes=0$/),
+      ),
     )
     expect(panel()).toHaveTextContent('“관리자 계정은 2단계 인증을 적용하여야 한다.”')
     expect(first).not.toHaveAttribute('aria-current')
@@ -631,12 +644,14 @@ describe('출처 원문 패널 (phase 08)', () => {
   it('닫기 버튼을 누르면 패널이 닫히고 주소에서 출처가 빠진다', async () => {
     screenWidth(true)
     const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
-    await user.click(screen.getByRole('link', { name: /^출처 1:.*12쪽$/ }))
+    await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }))
 
     await user.click(await screen.findByRole('button', { name: '원문 닫기' }))
 
     expect(panel()).not.toBeInTheDocument()
     expect(source()).toBeNull()
+    // 닫기 버튼이 사라져도 포커스가 body로 빠지지 않고 열었던 출처 알약으로 돌아온다
+    expect(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' })).toHaveFocus()
     expect(window.location.pathname).toMatch(/^\/conversations\//)
   })
 
@@ -650,7 +665,7 @@ describe('출처 원문 패널 (phase 08)', () => {
     screenWidth(true)
     rawFails(404, 'NOT_FOUND', '문서를 찾을 수 없습니다.')
     const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
-    await user.click(screen.getByRole('link', { name: /^출처 1:.*12쪽$/ }))
+    await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }))
 
     const alert = await within(panel()!).findByRole('alert')
     expect(alert).toHaveTextContent('원문을 찾을 수 없습니다')
@@ -662,7 +677,7 @@ describe('출처 원문 패널 (phase 08)', () => {
     screenWidth(true)
     rawFails(500, 'INTERNAL_ERROR', '서버에 문제가 생겼습니다.')
     const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
-    await user.click(screen.getByRole('link', { name: /^출처 1:.*12쪽$/ }))
+    await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }))
 
     const alert = await within(panel()!).findByRole('alert')
     expect(alert).toHaveTextContent('원문을 불러오지 못했습니다')
@@ -670,22 +685,29 @@ describe('출처 원문 패널 (phase 08)', () => {
 
     server.resetHandlers()
     await user.click(within(alert).getByRole('button', { name: '다시 시도' }))
-    expect(await within(panel()!).findByTitle(/원문$/)).toHaveAttribute('src', /#page=12$/)
+    expect(await within(panel()!).findByTitle(/원문$/)).toHaveAttribute(
+      'src',
+      expect.stringMatching(/#page=12&navpanes=0$/),
+    )
   })
 
   it('좁은 화면: 패널이 채팅을 덮는 대화상자로 열리고, Esc로 닫으면 채팅으로 돌아온다', async () => {
     screenWidth(false)
     const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
-    await user.click(screen.getByRole('link', { name: /^출처 1:.*12쪽$/ }))
+    await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }))
 
     const dialog = await screen.findByRole('dialog', { name: '스마트 가로등 통합관제' })
-    expect(await within(dialog).findByTitle(/원문$/)).toHaveAttribute('src', /#page=12$/)
+    expect(await within(dialog).findByTitle(/원문$/)).toHaveAttribute(
+      'src',
+      expect.stringMatching(/#page=12&navpanes=0$/),
+    )
     expect(panel()).not.toBeInTheDocument()
 
     await user.keyboard('{Escape}')
 
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(source()).toBeNull()
+    expect(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' })).toHaveFocus()
     expect(screen.getByText(BUDGET_ANSWER)).toBeInTheDocument()
   })
 
@@ -697,7 +719,7 @@ describe('출처 원문 패널 (phase 08)', () => {
       await within(await screen.findByRole('complementary', { name: '출처 원문' })).findByTitle(
         /원문$/,
       ),
-    ).toHaveAttribute('src', /#page=12$/)
+    ).toHaveAttribute('src', expect.stringMatching(/#page=12&navpanes=0$/))
 
     cleanup()
     window.history.replaceState(null, '', '/conversations/c_seed_budget?source=m_seed_2%3A9')
