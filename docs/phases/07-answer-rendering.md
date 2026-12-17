@@ -1,12 +1,12 @@
 # Phase 07: 답변 렌더링 (Markdown·출처·선택지·abstain)
 
-- 상태: 승인됨
+- 상태: 완료
 - 선행 phase: [06 BE API 계약 v2 반영](06-contract-v2.md) (완료)
 - 관련 이슈: #18
 - 브랜치: `feat/18-answer-rendering`
 - 계획 커밋: `f8c946b` (계획 변경 `9162c53`)
 - 구현 커밋: `f038ecf` (RED `f27a41e`·`63a341a`, 구현 `5710b62`·`f5ae3d4`·`cc059a8`)
-- 리뷰 문서: [07-answer-rendering-review.md](../reviews/07-answer-rendering-review.md) (리뷰 단계에서 작성)
+- 리뷰 문서: [07-answer-rendering-review.md](../reviews/07-answer-rendering-review.md) (수정 후 통과)
 
 ## 목표
 
@@ -177,20 +177,20 @@ AI 답을 글자 그대로가 아니라 계약대로 그린다. 이 phase가 끝
 
 ## 완료 기준
 
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
-- [ ] 표·목록이 있는 답이 Markdown대로 보이고, 좁은 화면에서 표가 가로로 스크롤된다.
-- [ ] raw HTML과 `javascript:` 링크가 그려지지 않는다(컴포넌트 테스트).
-- [ ] 본문 `[n]`이 번호 알약 링크가 되고, 누르면 새 탭에서 `/api/documents/{doc_id}/raw#page=N`이 열린다. `page`가 null이면 `#page`가 없다.
-- [ ] 출처 목록에 사업명·쪽수·quote가 보이고, 줄을 누르면 같은 PDF가 새 탭으로 열린다.
-- [ ] 마지막 clarification에는 선택지 버튼이 보이고, 누르면 그 값으로 답을 받는다. 지난 clarification에는 선택지가 없다. 질문창 안내 문구가 바뀐다.
-- [ ] abstain은 흐린 글자로 보이고 출처 목록이 없다.
-- [ ] 라이트·다크·모바일 화면을 Playwright로 찍어 확인했다. 알약이 혼자 줄을 넘지 않는다.
-- [ ] 새 의존성은 위 두 개뿐이고, 이 문서에 이유와 확인 결과가 있다.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
+- [x] 표·목록이 있는 답이 Markdown대로 보이고, 좁은 화면에서 표가 가로로 스크롤된다.
+- [x] raw HTML과 `javascript:` 링크가 그려지지 않는다(컴포넌트 테스트).
+- [x] 본문 `[n]`이 번호 알약 링크가 되고, 누르면 새 탭에서 `/api/documents/{doc_id}/raw#page=N`이 열린다. `page`가 null이면 `#page`가 없다.
+- [x] 출처 목록에 사업명·쪽수·quote가 보이고, 줄을 누르면 같은 PDF가 새 탭으로 열린다.
+- [x] 마지막 clarification에는 선택지 버튼이 보이고, 누르면 그 값으로 답을 받는다. 지난 clarification에는 선택지가 없다. 질문창 안내 문구가 바뀐다.
+- [x] abstain은 흐린 글자로 보이고 출처 목록이 없다.
+- [x] 라이트·다크·모바일 화면을 Playwright로 찍어 확인했다. 알약이 혼자 줄을 넘지 않는다.
+- [x] 새 의존성은 위 두 개뿐이고, 이 문서에 이유와 확인 결과가 있다.
 
 ## 위험과 열린 질문
 
 1. **`[n]` 판별**: 본문에 출처가 아닌 `[1]`(예: 법령 항 번호)이 있고 같은 번호의 출처도 있으면 알약이 된다. 계약상 `[n]`은 출처 표기라 그대로 둔다.
-2. **번들 크기**: react-markdown과 unified 생태계만큼 번들이 커진다(얼마나 커지는지는 아직 재지 않았다). 구현 뒤 `pnpm build` 결과로 전후를 재서 리뷰에 적는다. 대화 화면만 쓰므로, 크면 뒤에서 route 단위로 나눈다.
+2. **번들 크기**: react-markdown과 unified 생태계만큼 번들이 커진다(얼마나 커지는지는 아직 재지 않았다). 구현 뒤 `pnpm build` 결과로 전후를 재서 리뷰에 적는다. → JS 492 → 662 kB(gzip 150 → 201 kB). 리뷰 07 발견 8에서 지금은 나누지 않기로 했다. 대화 화면만 쓰므로, 크면 뒤에서 route 단위로 나눈다.
 3. **PDF 오류**: 7번이 404·401이면 새 탭에 BE JSON이 그대로 보인다. 새 탭은 FE가 그리는 화면이 아니라서 지금은 처리하지 않는다. 로그인 phase에서 다시 본다.
 4. **clarification 뒤 다른 질문**: 계약상 마지막 clarification 뒤의 입력은 무엇이든 그 답으로 처리된다. 안내 문구로만 알린다.
 
