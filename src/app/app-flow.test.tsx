@@ -804,4 +804,79 @@ describe('출처 원문 패널 (phase 08)', () => {
     await screen.findByText(BUDGET_ANSWER)
     expect(panel()).not.toBeInTheDocument()
   })
+
+  describe('출처 번호 줄 (phase 09)', () => {
+    const switcher = (root: HTMLElement) =>
+      within(root).queryByRole('navigation', { name: '이 답의 출처' })
+
+    it('근거가 둘 이상이면 패널에 번호 줄이 있고, 누르면 그 근거로 바뀐다. 기록은 쌓이지 않는다 (Case 2)', async () => {
+      screenWidth(true)
+      const user = await askAndWait('그 사업 보안 요구사항 정리해줘', /보안 요구사항은/)
+      await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 31쪽' }))
+      const aside = await screen.findByRole('complementary', { name: '출처 원문' })
+
+      const nav = switcher(aside)!
+      const links = within(nav).getAllByRole('link')
+      expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
+        '출처 1: 스마트 가로등 통합관제 31쪽',
+        '출처 2: 스마트 가로등 통합관제 32쪽',
+      ])
+      expect(links[0]).toHaveAttribute('aria-current', 'true')
+      expect(links[1]).not.toHaveAttribute('aria-current')
+
+      await user.click(links[1]!)
+
+      await vi.waitFor(() =>
+        expect(within(aside).getByTitle(/원문$/)).toHaveAttribute(
+          'src',
+          expect.stringMatching(/#page=32&navpanes=0$/),
+        ),
+      )
+      expect(aside).toHaveTextContent('32쪽')
+      expect(aside).toHaveTextContent('“관리자 계정은 2단계 인증을 적용하여야 한다.”')
+      expect(within(switcher(aside)!).getAllByRole('link')[1]).toHaveAttribute(
+        'aria-current',
+        'true',
+      )
+      // 채팅 쪽 표시도 따라 바뀐다
+      const chatRows = within(sources()).getAllByRole('link')
+      expect(chatRows[1]).toHaveAttribute('aria-current', 'true')
+      expect(chatRows[0]).not.toHaveAttribute('aria-current')
+      // 바꾸기는 기록을 쌓지 않는다
+      window.history.back()
+      await vi.waitFor(() => expect(panel()).not.toBeInTheDocument())
+      expect(source()).toBeNull()
+    })
+
+    it('좁은 화면: 대화상자 안의 번호 줄로 닫지 않고 바꾼다', async () => {
+      screenWidth(false)
+      const user = await askAndWait('그 사업 보안 요구사항 정리해줘', /보안 요구사항은/)
+      await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 31쪽' }))
+      const dialog = await screen.findByRole('dialog')
+
+      await user.click(
+        within(switcher(dialog)!).getByRole('link', {
+          name: '출처 2: 스마트 가로등 통합관제 32쪽',
+        }),
+      )
+
+      await vi.waitFor(() =>
+        expect(within(screen.getByRole('dialog')).getByTitle(/원문$/)).toHaveAttribute(
+          'src',
+          expect.stringMatching(/#page=32&navpanes=0$/),
+        ),
+      )
+      expect(source()).toMatch(/:2$/)
+    })
+
+    it('근거가 하나면 번호 줄이 없다 (Case 3)', async () => {
+      screenWidth(true)
+      const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
+      await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }))
+
+      const aside = await screen.findByRole('complementary', { name: '출처 원문' })
+      await within(aside).findByTitle(/원문$/)
+      expect(switcher(aside)).not.toBeInTheDocument()
+    })
+  })
 })
