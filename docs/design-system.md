@@ -304,7 +304,8 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
     - 머리: 사업명(`h2`, `text-body font-medium`) + `N쪽`(`text-caption text-muted-foreground`) + ghost 아이콘 버튼 둘("새 탭에서 원문 열기" ↗, "원문 닫기" ✕). 아래 `border-b`.
     - `quote`가 있으면 머리 아래에 세 줄까지(`line-clamp-3 text-caption text-muted-foreground`). PDF 속 위치를 칠할 수 없어서 찾을 글자를 보인다.
     - 본문: PDF를 Blob으로 받아 `blob:` 주소 iframe(`#page=N&navpanes=0`). `navpanes=0`은 Chromium 내장 뷰어의 쪽 미리보기 열을 숨긴다. 받는 중은 `Skeleton` 세 줄 + 낭독용 "원문을 불러오는 중입니다", 실패는 `ErrorState`(404 "원문을 찾을 수 없습니다", 그 밖 "원문을 불러오지 못했습니다" + 다시 시도).
-    - 닫으면 포커스가 지금 열린 출처 링크(본문 알약이 먼저)로 돌아온다.
+    - 닫기: ✕ 버튼, Esc(넓은 화면은 포커스가 패널 안에 있을 때), 뒤로 가기. 어느 쪽이든 포커스가 출처 링크(본문 알약이 먼저, 대화상자는 연 링크)로 돌아온다.
+    - PDF Blob은 응답 형식과 상관없이 `application/pdf`로 다룬다. `blob:` 주소가 앱과 같은 출처라 HTML이면 앱 권한으로 스크립트가 돈다(리뷰 08).
   - **clarification 선택지**: 답 아래 `outline` `sm` 버튼 줄(`flex-wrap gap-2`, `aria-label="선택지"`). 마지막 메시지이고 보내는 중·답변 중이 아닐 때만 보인다. 고른 답은 다음 질문 말풍선으로 남는다.
   - **abstain**(답하지 못함): 본문을 `text-muted-foreground`로 흐리게 한다. 출처가 없다.
   - 질문은 제목 태그가 아니다. 페이지 `h1`은 보이지 않는 대화 제목(`sr-only`, 첫 질문 앞 30자)이다. 화면 이동 때 포커스가 여기로 간다.
