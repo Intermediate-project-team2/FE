@@ -36,7 +36,7 @@
    - `quote`가 있으면 머리 아래에 세 줄까지 보인다. PDF 속 위치를 칠할 수 없어서(pdf.js 없음) 찾을 글자를 보여 준다.
    - 본문: PDF를 `fetch`로 받아 `blob:` 주소를 `iframe`에 넣고 `#page=N`으로 쪽을 옮긴다. 브라우저 내장 뷰어다.
    - 받는 중: 뼈대(`Skeleton`)와 낭독용 "원문을 불러오는 중입니다".
-   - 실패: `ErrorState` "원문을 불러오지 못했습니다." + BE 문구(`describeError`) + "다시 시도". 404·401의 BE JSON이 패널에 글자로 보이지 않는다.
+   - 실패: `ErrorState`(`describeError`). 404는 "원문을 찾을 수 없습니다"이고 다시 시도가 없다(다시 받아도 같다). 500·연결 실패는 "원문을 불러오지 못했습니다" + "다시 시도". 401은 "로그인이 필요합니다". 404·401의 BE JSON이 패널에 글자로 보이지 않는다.
    - 대화를 옮기면(주소가 바뀌면) 패널이 닫힌다. 주소의 출처가 이 대화에 없으면 패널을 열지 않는다.
 3. **화면 폭**
    - `xl`(1280px) 이상: 사이드바 | 채팅 | 패널. 패널은 남은 폭의 절반(`aside`, `sticky top-0 h-svh`, 왼쪽 `border-l`). 채팅은 남은 칸 가운데 최대 768px.
@@ -129,14 +129,14 @@ PDF 받기는 이 화면에서만 쓰므로 `pages/conversation`에 둔다. 10·
 
 ## 테스트 계획
 
-| 바꿀 동작                                                                                                                                                              | 테스트 파일                                           | RED에서 실패할 이유   |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | --------------------- |
-| `getBlob`: 성공이면 Blob, 실패면 BE 문구를 담은 `ApiError`                                                                                                             | `src/shared/api/client.test.ts`                       | 함수가 없다           |
-| `useObjectUrl`: Blob이면 주소, 바뀌면 앞 주소 `revoke`, 언마운트하면 `revoke`, null이면 null                                                                           | `src/shared/lib/dom/use-object-url.test.ts`           | 파일이 없다           |
-| `sourceSearch(messageId, n)`·`parseSource(value)`: `:`가 든 id, 잘못된 값은 null                                                                                       | `src/pages/conversation/lib/source-param.test.ts`     | 파일이 없다           |
-| `documentRawQuery`: `/api/documents/{인코딩}/raw`를 Blob으로                                                                                                           | `src/pages/conversation/api/document-queries.test.ts` | 파일이 없다           |
-| `remarkCitations`: 링크 주소가 넘긴 함수의 값, 낭독기 이름에 ", 새 탭" 없음                                                                                            | `src/pages/conversation/lib/remark-citations.test.ts` | 지금은 PDF 주소·새 탭 |
-| 화면: 알약·목록 줄을 누르면 패널(사업명·12쪽·iframe `blob:…#page=12`), 다른 출처로 바꾸기, 닫기, 뒤로 가기로 닫기, 404면 오류 문구와 다시 시도, 좁은 화면이면 대화상자 | `src/app/app-flow.test.tsx`                           | 패널이 없다           |
+| 바꿀 동작                                                                                                                                                                                          | 테스트 파일                                           | RED에서 실패할 이유   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | --------------------- |
+| `getBlob`: 성공이면 Blob, 실패면 BE 문구를 담은 `ApiError`                                                                                                                                         | `src/shared/api/client.test.ts`                       | 함수가 없다           |
+| `useObjectUrl`: Blob이면 주소, 바뀌면 앞 주소 `revoke`, 언마운트하면 `revoke`, null이면 null                                                                                                       | `src/shared/lib/dom/use-object-url.test.ts`           | 파일이 없다           |
+| `sourceSearch(messageId, n)`·`parseSource(value)`: `:`가 든 id, 잘못된 값은 null                                                                                                                   | `src/pages/conversation/lib/source-param.test.ts`     | 파일이 없다           |
+| `documentRawQuery`: `/api/documents/{인코딩}/raw`를 Blob으로                                                                                                                                       | `src/pages/conversation/api/document-queries.test.ts` | 파일이 없다           |
+| `remarkCitations`: 링크 주소가 넘긴 함수의 값, 낭독기 이름에 ", 새 탭" 없음                                                                                                                        | `src/pages/conversation/lib/remark-citations.test.ts` | 지금은 PDF 주소·새 탭 |
+| 화면: 알약·목록 줄을 누르면 패널(사업명·12쪽·iframe `blob:…#page=12`), 다른 출처로 바꾸기, 닫기, 뒤로 가기로 닫기, 404면 "찾을 수 없습니다", 500이면 오류 문구와 다시 시도, 좁은 화면이면 대화상자 | `src/app/app-flow.test.tsx`                           | 패널이 없다           |
 
 jsdom에 없는 `URL.createObjectURL`·`matchMedia`는 테스트에서 `vi.stubGlobal`·`vi.spyOn`으로 만든다.
 
@@ -157,7 +157,7 @@ jsdom에 없는 `URL.createObjectURL`·`matchMedia`는 테스트에서 `vi.stubG
 - [ ] 1280px 이상에서 알약이나 출처 줄을 누르면 채팅 오른쪽에 패널이 열리고, PDF가 그 쪽(`#page=N`)으로 보인다. 채팅은 그대로 스크롤·입력할 수 있다.
 - [ ] 1280px 미만에서는 패널이 채팅을 덮고, 닫거나 Esc·뒤로 가기를 누르면 채팅으로 돌아온다.
 - [ ] 열린 출처가 알약·목록 줄에 표시되고, 다른 출처를 누르면 패널 내용만 바뀐다.
-- [ ] 받는 중·실패(404)가 패널 안에 보이고, 실패하면 다시 시도할 수 있다.
+- [ ] 받는 중·실패(404, 500)가 패널 안에 보이고, 500이면 다시 시도할 수 있다.
 - [ ] 목 API로 견본 PDF가 열린다.
 - [ ] 다른 화면(홈, 없는 주소)의 모양이 바뀌지 않는다.
 
@@ -171,3 +171,4 @@ jsdom에 없는 `URL.createObjectURL`·`matchMedia`는 테스트에서 `vi.stubG
 ## 변경 기록
 
 - 2026-12-17: 작성, 승인
+- 2026-12-17: 계획 변경 — 실패 표시를 `describeError` 규칙에 맞춤. 404는 다시 시도해도 같아서 버튼이 없다(RED 테스트를 404 하나에서 404·500 둘로 나눔)
