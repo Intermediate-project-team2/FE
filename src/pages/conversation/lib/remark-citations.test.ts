@@ -106,6 +106,15 @@ describe('remarkCitations', () => {
     )
   })
 
+  it('앞에 0이 붙은 [01]은 출처 번호가 아니다 (리뷰 07)', () => {
+    const tree = run(root(paragraph(text('항목 [01] [1]'))))
+
+    expect(tree.children?.[0]?.children).toEqual([
+      text(`항목 [01]${NBSP}`),
+      citationLink(1, 'R023', 12, '스마트 가로등 통합관제'),
+    ])
+  })
+
   it('citations가 비면 트리를 바꾸지 않는다', () => {
     const tree = root(paragraph(text('[1]')))
     remarkCitations([])(tree)

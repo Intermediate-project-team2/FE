@@ -237,6 +237,26 @@ describe('시나리오', () => {
     expect(userBubbles()).toHaveLength(1)
   })
 
+  // 리뷰 07: 실패한 다시 묻기의 오류 문구가 다른 질문의 실패 상자에 남지 않는다
+  it('다시 묻기 실패 문구는 그 질문에만 보이고, 다른 질문이 실패하면 남지 않는다', async () => {
+    localStorage.setItem('team2-mock', 'agent-fail')
+    const user = userEvent.setup()
+    await renderApp()
+    await user.type(await screen.findByLabelText('질문'), '스마트 가로등 사업 예산 얼마야?{Enter}')
+    const alert = await screen.findByRole('alert')
+
+    localStorage.setItem('team2-mock', 'busy')
+    await user.click(within(alert).getByRole('button', { name: '다시 묻기' }))
+    expect(await screen.findByText(/^질문을 보내지 못했습니다\./)).toBeInTheDocument()
+
+    localStorage.setItem('team2-mock', 'agent-fail')
+    await user.type(screen.getByLabelText('질문'), '그 사업 보안 요구사항 정리해줘{Enter}')
+    await vi.waitFor(() => expect(userBubbles()).toHaveLength(2))
+    const failed = await screen.findByRole('alert')
+    expect(within(failed).getByRole('button', { name: '다시 묻기' })).toBeInTheDocument()
+    expect(screen.queryByText(/^질문을 보내지 못했습니다\./)).not.toBeInTheDocument()
+  })
+
   it('답 없이 끝난 질문은 새로고침 뒤 문구 없이 재시도 버튼만 보이고, 누르면 답이 온다', async () => {
     localStorage.setItem('team2-mock', 'agent-fail')
     const user = userEvent.setup()
@@ -500,5 +520,25 @@ describe('답 렌더링 (phase 07)', () => {
     const text = screen.getByText(/공고 문서에서 관련 내용을 찾지 못했습니다/)
     expect(text.closest('.text-muted-foreground')).not.toBeNull()
     expect(sources()).toBeNull()
+  })
+
+  // 리뷰 07: 지난 clarification에서 실패한 선택지의 오류 문구가 새 clarification 아래에 다시 보이지 않는다
+  it('선택지 보내기 실패 문구는 그 clarification에만 보인다', async () => {
+    const { user } = await askAndWait('가로등 사업 마감 언제야?', /어느 공고를 말씀하시는 건가요/)
+
+    localStorage.setItem('team2-mock', 'busy')
+    await user.click(screen.getByRole('button', { name: 'R023: 스마트 가로등 통합관제' }))
+    expect(await screen.findByText(/^답을 보내지 못했습니다\./)).toBeInTheDocument()
+
+    localStorage.removeItem('team2-mock')
+    await user.type(screen.getByLabelText('질문'), 'R031: 스마트 가로등 유지보수{Enter}')
+    await screen.findByText(/제출 마감은 2027년 1월 5일/)
+    await user.type(screen.getByLabelText('질문'), '그 사업 마감 다시 알려줘{Enter}')
+    await vi.waitFor(() =>
+      expect(screen.getAllByText('어느 공고를 말씀하시는 건가요?')).toHaveLength(2),
+    )
+
+    expect(screen.getByRole('list', { name: '선택지' })).toBeInTheDocument()
+    expect(screen.queryByText(/^답을 보내지 못했습니다\./)).not.toBeInTheDocument()
   })
 })

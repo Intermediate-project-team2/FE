@@ -96,4 +96,26 @@ describe('AnswerMarkdown', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
     expect(screen.getAllByRole('link')).toHaveLength(2)
   })
+
+  // 리뷰 07: 답에 섞인 이미지 주소로 화면이 외부에 요청을 보내지 않게 한다 (계약에 이미지가 없다)
+  it('이미지는 불러오지 않고 대체 글자만 보인다', () => {
+    const { container } = render(
+      <AnswerMarkdown content={'![현장 사진](https://example.com/a.png?q=1)'} citations={[]} />,
+    )
+
+    expect(container.querySelector('img')).toBeNull()
+    expect(screen.getByText('현장 사진')).toBeInTheDocument()
+  })
+
+  // 리뷰 07: GFM 각주. 숨김 제목(sr-only)이 그대로 숨고 한국어이며, 같은 쪽 안 링크는 새 탭이 아니다
+  it('각주의 제목은 숨겨진 "각주"이고, 각주 링크는 같은 탭에서 옮긴다', () => {
+    render(<AnswerMarkdown content={'본문[^a]\n\n[^a]: 각주 내용'} citations={[]} />)
+
+    expect(screen.queryByText('Footnotes')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: '각주' })).toHaveClass('sr-only')
+    for (const link of screen.getAllByRole('link')) {
+      expect(link.getAttribute('href')).toMatch(/^#/)
+      expect(link).not.toHaveAttribute('target')
+    }
+  })
 })
