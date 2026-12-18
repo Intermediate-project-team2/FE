@@ -235,7 +235,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - 불러오기 실패는 `ErrorState`(`src/shared/ui/error-state.tsx`)를 쓴다.
   - 제목은 **무엇이** 실패했는지 말한다. 화면이 `titles`로 완성 문장을 준다: `{ notFound: '공고를 찾을 수 없습니다', failed: '공고를 불러오지 못했습니다' }`. 조사를 붙이는 조각(`${대상}을(를)`)을 잇지 않는다.
   - 설명은 **다음에 할 일**을 고정 문구로 쓴다. BE·클라이언트 `message`는 보여 주지 않는다.
-  - 401·403은 로그인·권한 문구를 쓴다 (`shared/api/describe-error.ts`).
+  - 401·403은 로그인·권한 문구를 쓴다 (`shared/api/describe-error.ts`). 단, 로그인 폼의 계정 틀림(401 `INVALID_CREDENTIALS`)은 BE 문구다(phase 11). 쓰는 중 로그인이 풀리면(그 밖 401) 화면에 문구를 두지 않고 로그인 화면으로 간다.
 - 오류 글자는 `text-destructive`. 포인트 색(틸)과 섞지 않는다.
 - 에이전트가 일하는 중에는 `role="status"` 문장에 `bg-brand` 점과 `text-brand` 상태를 둔다.
 
@@ -275,6 +275,13 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
   - Enter 보내기, Shift+Enter 줄바꿈. 한글 조합 중 Enter는 무시한다.
   - 실패 문장은 질문창 아래에 `text-caption text-destructive` + `role="alert"`로 둔다. 입력한 질문은 지우지 않는다.
 - **예시 질문 칩**: `secondary` 버튼, 높이 36px(`h-9 px-4`). 원본의 category-chip이다.
+- **사이드바 계정 줄** ([phase 11](phases/11-login.md)): 사이드바 맨 아래, 테마 버튼 위. 이름(`text-label font-medium`)과 이메일(`text-caption text-muted-foreground`)은 왼쪽(`ps-3`, 길면 `truncate`), 오른쪽에 로그아웃 `ghost` `icon`(`LogOut`, `aria-label="로그아웃"`). 로그아웃이 실패하면 줄 아래에 `text-caption text-destructive` 문장(`role="alert"`). 모바일 서랍도 같다.
+- **로그인 화면** ([phase 11](phases/11-login.md), `pages/login`): 사이드바·위 막대 없이 가운데 폼만 둔다. 폭 `max-w-sm`, 세로는 첫 화면처럼 가운데보다 조금 위(`pb-[10vh]`).
+  - 위에서부터 "team2"(`font-display text-h3`, 가운데), (로그인이 풀려서 왔으면) `bg-muted` 상자 "로그인이 풀렸습니다. 다시 로그인해 주세요."(`role="status"`), `h1` "로그인"(`text-h1`)과 안내(`text-muted-foreground`), 이메일·비밀번호 입력창(4.2, 라벨 위), `default` 버튼 "로그인"(`w-full`), 오류 문장, (목 API일 때만) 목 계정 안내(`text-caption text-muted-foreground`).
+  - 빈 칸으로 보내면 요청하지 않고 "이메일과 비밀번호를 입력해 주세요.", 빈 칸에 `aria-invalid`와 `aria-describedby`, 첫 빈 칸에 포커스.
+  - 계정 틀림·422는 BE 문구, 그 밖은 "로그인하지 못했습니다. 잠시 뒤 다시 시도해 주세요." 오류 문장은 버튼 아래 `text-caption text-destructive` `role="alert"`. 계정이 틀리면 비밀번호를 지우고 그 칸에 포커스.
+  - 보내는 중에는 버튼이 "로그인하는 중…"이고 `aria-disabled`.
+  - 입력창은 `autocomplete`(`username`·`current-password`)를 단다. 자동 포커스는 하지 않는다(화면 이동 때 `h1`).
 - **첫 화면**: 제목(`text-h1`, 데스크톱 `text-display`)과 질문창을 세로 가운데보다 조금 위(`pb-[10vh]`)에 둔다.
 - 사이드바의 "최근"은 제목 태그가 아니라 `nav`의 이름표(`aria-labelledby`)다. DOM에서 사이드바가 페이지 `h1`보다 앞에 있어서 제목 순서가 꼬이지 않게 했다.
 
