@@ -14,6 +14,18 @@ describe('describeError', () => {
     })
   })
 
+  it('401 INVALID_CREDENTIALS(계정 틀림)는 로그인 안내가 아니라 BE 문구를 설명으로 준다 (phase 11)', () => {
+    expect(describeError(apiError(401, 'INVALID_CREDENTIALS'))).toEqual({
+      title: '로그인하지 못했습니다',
+      description: 'BE 문구',
+      retryable: false,
+    })
+  })
+
+  it('BE 형식이 아닌 401도 로그인 안내다', () => {
+    expect(describeError(apiError(401))).toMatchObject({ title: '로그인이 필요합니다' })
+  })
+
   it('403은 접근 불가 안내', () => {
     expect(describeError(apiError(403, 'FORBIDDEN'))).toMatchObject({
       title: '접근할 수 없습니다',

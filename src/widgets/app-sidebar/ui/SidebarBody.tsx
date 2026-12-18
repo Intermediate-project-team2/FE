@@ -6,6 +6,7 @@ import { routes } from '@/shared/config'
 import { Button } from '@/shared/ui/button'
 
 import { ConversationHistory } from './ConversationHistory'
+import { SidebarAccount } from './SidebarAccount'
 
 /** 사이드바 안쪽. 데스크톱 사이드바와 모바일 서랍이 같이 쓴다. */
 export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
@@ -37,8 +38,11 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       </nav>
 
-      <div className="px-1">
-        <ThemeToggle />
+      <div className="flex flex-col gap-2">
+        <SidebarAccount />
+        <div className="px-1">
+          <ThemeToggle />
+        </div>
       </div>
     </div>
   )

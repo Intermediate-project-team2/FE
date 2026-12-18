@@ -42,6 +42,18 @@ describe('apiClient', () => {
     expect(init.headers).toMatchObject({ 'Content-Type': 'application/json' })
   })
 
+  it('204(본문 없음)는 JSON이라고 적혀 있어도 undefined다 (계약 3번 로그아웃, phase 11)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(null, { status: 204, headers: { 'Content-Type': 'application/json' } }),
+      ),
+    )
+
+    await expect(apiClient.post('/auth/logout')).resolves.toBeUndefined()
+  })
+
   it('BE 형식의 실패는 code와 message를 가진 ApiError', async () => {
     stubFetch(409, { code: 'CONVERSATION_BUSY', message: '앞 질문에 답변하는 중입니다.' })
 

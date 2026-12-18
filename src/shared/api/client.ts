@@ -53,10 +53,15 @@ export function apiUrl(path: string, query?: Query) {
   return url
 }
 
-/** 응답 본문. JSON이면 파싱하고 아니면 글자 그대로 */
+/**
+ * 응답 본문. JSON이면 파싱하고 아니면 글자 그대로. 본문이 비면(204 등) undefined다.
+ * 204에도 `Content-Type: application/json`을 붙이는 서버가 있어서 머리글만 보고 파싱하지 않는다 (phase 11, 계약 3번).
+ */
 export async function readBody(response: Response): Promise<unknown> {
+  const text = await response.text()
+  if (text === '') return undefined
   const isJson = response.headers.get('Content-Type')?.includes('application/json')
-  return isJson ? response.json() : response.text()
+  return isJson ? (JSON.parse(text) as unknown) : text
 }
 
 async function request<T>(method: string, path: string, options: RequestOptions = {}) {

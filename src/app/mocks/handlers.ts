@@ -1,4 +1,4 @@
-// 개발용 목 API (MSW). BE 계약 v2(team2-rfp-insight PR #9, docs/API.md Draft v2 `00933cb`)를 흉내 낸다.
+// 개발용 목 API (MSW). BE 계약(team2-rfp-insight docs/API.md, Draft v4 `2811205`)을 흉내 낸다.
 // 켜는 법과 시나리오: docs/architecture.md 3장 "목 API".
 import { delay, http, HttpResponse } from 'msw'
 
@@ -17,6 +17,7 @@ import {
   unansweredQuestion,
 } from './conversations'
 import { samplePdf } from './sample-pdf'
+import { currentConsultant, endSession, MOCK_ACCOUNT, startSession } from './session'
 
 const API = '/api'
 
@@ -141,6 +142,40 @@ function answerStream(
 
 export const handlers = [
   http.get(`${API}/health`, () => HttpResponse.json({ status: 'ok' })),
+
+  // 계약 v4: /health·/auth/login 밖은 로그인해야 한다. 로그인했으면 아무것도 돌려주지 않아 다음 핸들러로 넘긴다 (phase 11)
+  http.all(`${API}/*`, ({ request }) => {
+    if (new URL(request.url).pathname === `${API}/auth/login`) return
+    if (!currentConsultant()) return error(401, 'NOT_AUTHENTICATED', '로그인이 필요합니다.')
+  }),
+
+  // 2. 로그인. 목 계정 하나(consultant1@example.com / demo-password)
+  http.post(`${API}/auth/login`, async ({ request }) => {
+    await delay(300)
+    const body = (await request.json().catch(() => null)) as {
+      email?: unknown
+      password?: unknown
+    } | null
+    const email = typeof body?.email === 'string' ? body.email.trim() : ''
+    const password = typeof body?.password === 'string' ? body.password : ''
+    if (!email || !password)
+      return error(422, 'INVALID_INPUT', '이메일과 비밀번호를 입력해 주세요.')
+    if (email !== MOCK_ACCOUNT.email || password !== MOCK_ACCOUNT.password) {
+      return error(401, 'INVALID_CREDENTIALS', '이메일 또는 비밀번호가 올바르지 않습니다.')
+    }
+    startSession()
+    return HttpResponse.json(MOCK_ACCOUNT.consultant)
+  }),
+
+  // 3. 로그아웃 (본문 없는 204)
+  http.post(`${API}/auth/logout`, async () => {
+    await delay(150)
+    endSession()
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // 4. 로그인한 계정 (로그인하지 않았으면 위 핸들러가 401)
+  http.get(`${API}/auth/me`, () => HttpResponse.json(currentConsultant())),
 
   // 7. 공고 원문 PDF (phase 08). 견본 답의 공고(R023 같은 R+숫자 3자리)만 있고 나머지는 404
   http.get(`${API}/documents/:docId/raw`, async ({ params }) => {

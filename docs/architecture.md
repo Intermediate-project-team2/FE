@@ -71,7 +71,7 @@ src/
 
 ## 3. BE API 연동
 
-- BE의 엔드포인트와 요청·응답 형식은 BE 레포의 API 계약이 기준이다: `team2-rfp-insight`의 `docs/API.md` (Draft v1, [PR #9](https://github.com/Intermediate-project-team2/team2-rfp-insight/pull/9)에서 합의 중). BE 구현 뒤에는 FastAPI의 `/openapi.json`이 기준이 된다.
+- BE의 엔드포인트와 요청·응답 형식은 BE 레포의 API 계약이 기준이다: `team2-rfp-insight`의 `docs/API.md` (지금 Draft v4 `2811205`, 처음 합의는 [PR #9](https://github.com/Intermediate-project-team2/team2-rfp-insight/pull/9)). BE 구현 뒤에는 FastAPI의 `/openapi.json`이 기준이 된다.
 - 모든 요청은 `apiClient`(`src/shared/api/client.ts`)를 거친다. JSON 직렬화, 쿼리스트링, 에러(`ApiError`, `status`/`body`/`code` 포함)를 한곳에서 처리한다. BE 에러 본문이 `{ code, message }` 형식이면 `message`가 `ApiError.message`, `code`가 `ApiError.code`가 된다.
 - 화면에 에러를 보여 줄 때는 `describeError()`(문구)나 `shared/ui/error-state.tsx`(안내 + 다시 시도)를 쓴다. 4xx는 다시 요청해도 같으므로 쿼리가 재시도하지 않는다 (`app/api/query-client.ts`).
 - 기본 주소는 `VITE_API_BASE_URL`, 비어 있으면 같은 출처의 `/api`로 보낸다. 쿠키 인증을 쓰면 이 값은 같은 출처의 상대 경로(`/api`)여야 한다. 절대 주소를 넣으면 다른 출처라 쿠키가 붙지 않는다.
@@ -104,7 +104,7 @@ export const postDetailQuery = (postId: string) =>
 | 5   | `POST /api/conversations`                      | –             | `201 { conversation_id }`                                                                        |
 | 6   | `POST /api/conversations/:id/messages`         | `{ content }` | SSE: `accepted` 한 번 → `status` 0번 이상 → `result` 또는 `error` 한 번. 시작 전 404·409·422·500 |
 | 8   | `GET /api/conversations`                       | –             | `{ conversations: [{ conversation_id, title, updated_at }] }` 최근 순, 빈 대화 제외 (M3)         |
-| 9   | `GET /api/conversations/:id/messages?limit=20` | –             | `{ messages, has_more, is_answering }` (페이지 안은 오래된 순). 없으면 404 (M3)                  |
+| 9   | `GET /api/conversations/:id/messages?limit=20` | –             | `{ messages, has_more, is_answering }` (페이지 안은 오래된 순). 없으면 404 (v4부터 M2)           |
 | 7   | `GET /api/documents/:doc_id/raw`               | –             | 공고 원문 PDF. 출처 원문 패널이 Blob으로 받는다. 패널의 "새 탭에서 열기" 링크 주소로도 쓴다 (M2) |
 
 - **경계 변환**: 계약 키는 snake_case다(`message_id`). `entities/conversation/model/map-dto.ts`가 화면용 camelCase 타입으로 바꾼다. 화면 코드는 Dto를 쓰지 않는다.
@@ -143,6 +143,22 @@ export const postDetailQuery = (postId: string) =>
   - 마지막 메시지가 clarification이면 BE는 다음 입력을 무엇이든 그 답으로 처리한다. 질문창 안내 문구(`lib/composer-hint.ts`)로 알린다.
 - 대화 화면 제목은 첫 사용자 메시지다(대화 하나를 받는 API가 없다). 탭 제목은 앞 30자로 줄인다.
 
+### 로그인 (계약 v4 2·3·4번, [phase 11](phases/11-login.md))
+
+| #   | 메서드·경로             | 요청                  | 응답                                                                                   |
+| --- | ----------------------- | --------------------- | -------------------------------------------------------------------------------------- |
+| 2   | `POST /api/auth/login`  | `{ email, password }` | `{ consultant_id, name, email }` + `session` 쿠키(7일). 401 `INVALID_CREDENTIALS`, 422 |
+| 3   | `POST /api/auth/logout` | –                     | 204, 쿠키 삭제                                                                         |
+| 4   | `GET /api/auth/me`      | –                     | 계정, 401 `NOT_AUTHENTICATED`                                                          |
+
+- `/health`·`/auth/login` 밖의 모든 요청은 쿠키가 없거나 만료되면 401 `NOT_AUTHENTICATED`다.
+- **로그인 확인** (`app/router/auth-loaders.ts`): 앱 화면(사이드바 레이아웃)의 loader가 `sessionQuery`(4번, 401이면 `null`)를 `ensureQueryData`로 확인한다. 로그인하지 않았으면 `/login?next={경로+쿼리}`로 보낸다. 한 번 확인한 계정은 캐시에 남아(`staleTime: Infinity`) 화면을 옮길 때마다 묻지 않는다. `/login`의 loader는 로그인했으면 `next`로 보낸다.
+- **`next`** 는 `safeNextPath`(`shared/lib/url`)로 앱 안 경로만 따른다. `//…`·`/\…`·다른 출처·`/login`은 첫 화면이다.
+- **로그인 풀림** (`app/api/session-expiry.ts`): `QueryCache`·`MutationCache`의 `onError`가 `isSessionExpired`(401이면서 `INVALID_CREDENTIALS`가 아님)를 본다. 그러면 한 번만 쿼리 캐시를 비우고 세션을 `null`로 둔 뒤, `/login?next={지금 주소}`로 바꾼다(`replace`, state `SESSION_EXPIRED_STATE`라 로그인 화면이 "풀렸습니다"를 보인다). 이미 로그인 화면이면 하지 않는다.
+- 로그인·로그아웃하면 쿼리 캐시를 비운다. 다른 계정으로 로그인해도 앞 계정의 대화가 남지 않는다.
+- `apiClient`는 본문이 빈 응답(204)을 `undefined`로 준다. 204에 `Content-Type: application/json`이 붙어도 파싱하지 않는다.
+- 4번이 401 밖으로 실패하면(500·서버 꺼짐) 첫 화면 loader가 실패해 라우트 오류 화면이다.
+
 ### 목 API (MSW)
 
 BE가 구현되기 전에는 [MSW](https://mswjs.io)로 위 계약을 흉내 내는 목을 쓴다. 네트워크 단에서 가로채므로 화면 코드는 실제 BE와 똑같이 `apiClient`를 쓴다.
@@ -166,6 +182,7 @@ BE가 구현되기 전에는 [MSW](https://mswjs.io)로 위 계약을 흉내 내
   | `answering`  | 스트림이 `accepted` 뒤 바로 끊기고 run은 뒤에서 이어진다. 그동안 9번은 `is_answering: true` (답변 중 새로고침) |
 
 - 없는 대화(`/conversations/nope`)는 404다.
+- **로그인** ([phase 11](phases/11-login.md)): 목 계정은 `consultant1@example.com` / `demo-password`(김입찰) 하나다. 목 API일 때만 로그인 화면이 이 계정을 알려 준다. 로그인 상태는 `localStorage`의 `team2-mock-session`에 둔다(브라우저 목은 진짜 쿠키를 만들 수 없다). `/health`·`/auth/login` 밖의 목 API는 로그인하지 않았으면 401이다. 쓰는 중 로그인이 풀리는 것은 `localStorage.removeItem('team2-mock-session')`으로 흉내 낸다. 통합 테스트는 로그인한 상태에서 시작한다.
 - 같은 핸들러를 통합 테스트(`src/app/app-flow.test.tsx`)가 MSW node로 쓴다. 핸들러를 바꾸면 이 테스트도 돌려 본다.
 - BE에 새 엔드포인트가 생기면 화면을 만들기 전에 목 핸들러부터 추가한다.
 - `public/mockServiceWorker.js`는 `msw init`이 만드는 파일이라 고치지 않는다. MSW를 올리면 `pnpm exec msw init public`으로 다시 만든다.
@@ -186,9 +203,9 @@ BE 계약 Draft v2(PR #9 `00933cb`, FE 승인)의 합의 체크리스트 기준�
 - [x] 질문 상한: 4,000자, 422 `message`로 알림. FE는 숫자를 고정하지 않는다
 - [x] PDF 뷰어: 브라우저 내장 뷰어 `#page=N` (phase 07 새 탭, phase 08 원문 패널)
 - [x] `content`의 Markdown 렌더링(표 포함): phase 07
-- [ ] M2에는 8·9번(대화 목록·지난 메시지)이 없다(M3). 실제 BE에 붙일 때 사이드바와 지난 대화를 어떻게 처리할지 정한다
+- [ ] M2에는 8번(대화 목록)이 없다(M3). 계약 v4에서 9번(지난 메시지)은 M2로 앞당겨졌다. 실제 BE에 붙일 때 사이드바를 어떻게 처리할지 정한다
 - [ ] 배포: FE와 BE를 같은 출처(`/api`)로, HTTPS면 cookie `Secure`. SSE는 BE가 `EventSourceResponse`(버퍼링 끔, 15초 `: ping`)
-- [ ] 로그인 실패(`INVALID_CREDENTIALS`)는 `describeError`가 따로 처리 (로그인 phase)
+- [x] 로그인 실패(`INVALID_CREDENTIALS`)는 `describeError`가 BE 문구로 따로 처리 ([phase 11](phases/11-login.md))
 
 ## 4. 의존성 보안 (공급망 공격 대비)
 
