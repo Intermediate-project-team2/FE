@@ -39,6 +39,8 @@ export function LoginPage() {
 
   const submit = useMutation({
     mutationFn: login,
+    // 보낸 값(비밀번호)이 화면이 사라진 뒤 뮤테이션 캐시(메모리)에 남지 않게 바로 버린다 (리뷰 11 발견 1)
+    gcTime: 0,
     onSuccess: (consultant) => {
       // 앞 계정의 대화가 남지 않게 비우고, 로그인한 계정을 넣은 뒤 돌아간다. 뒤로 가기로 이 화면에 오지 않게 바꾼다.
       queryClient.removeQueries()
