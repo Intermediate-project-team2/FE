@@ -66,13 +66,12 @@ describe('conversationListQuery', () => {
 })
 
 describe('messagesQuery', () => {
-  it('GET /api/conversations/:id/messages?limit=20, id는 인코딩한다 (계약 9번)', async () => {
+  it('첫 페이지는 GET /api/conversations/:id/messages?limit=20, id는 인코딩한다 (계약 9번)', async () => {
     const fetchMock = stubFetch(200, { messages: [], has_more: false, is_answering: true })
 
-    await expect(newClient().fetchQuery(messagesQuery('a/b'))).resolves.toEqual({
-      messages: [],
-      hasMore: false,
-      isAnswering: true,
+    await expect(newClient().fetchInfiniteQuery(messagesQuery('a/b'))).resolves.toEqual({
+      pages: [{ messages: [], hasMore: false, isAnswering: true }],
+      pageParams: [undefined],
     })
     expect(requestOf(fetchMock)).toMatchObject({
       path: '/api/conversations/a%2Fb/messages',
@@ -82,10 +81,44 @@ describe('messagesQuery', () => {
     expect(messagesQuery('a/b').queryKey).toEqual(conversationKeys.messages('a/b'))
   })
 
+  it('다음 페이지는 지금 가장 오래된 메시지 id를 before로 보내 더 오래된 것을 받는다 (계약 9번 Case 2)', async () => {
+    const dto = (id: string) => ({
+      message_id: id,
+      role: 'user',
+      type: null,
+      content: id,
+      citations: [],
+      options: [],
+      created_at: '2026-12-19T10:00:00+09:00',
+    })
+    const fetchMock = vi.fn(async (url: URL) => {
+      const before = new URL(url).searchParams.get('before')
+      const body =
+        before === null
+          ? { messages: [dto('m_103'), dto('m_104')], has_more: true, is_answering: false }
+          : { messages: [dto('m_101'), dto('m_102')], has_more: false, is_answering: false }
+      return new Response(JSON.stringify(body), {
+        headers: { 'Content-Type': 'application/json' },
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const data = await newClient().fetchInfiniteQuery({ ...messagesQuery('c_7'), pages: 3 })
+
+    // has_more가 false면 다음 페이지가 없어 세 번째는 받지 않는다
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(new URL(fetchMock.mock.calls[1]![0]).search).toBe('?limit=20&before=m_103')
+    expect(data.pageParams).toEqual([undefined, 'm_103'])
+    expect(data.pages.map((page) => page.messages.map((m) => m.messageId))).toEqual([
+      ['m_103', 'm_104'],
+      ['m_101', 'm_102'],
+    ])
+  })
+
   it('404면 ApiError로 실패한다', async () => {
     stubFetch(404, { code: 'NOT_FOUND', message: '대화를 찾을 수 없습니다.' })
 
-    await expect(newClient().fetchQuery(messagesQuery('nope'))).rejects.toMatchObject({
+    await expect(newClient().fetchInfiniteQuery(messagesQuery('nope'))).rejects.toMatchObject({
       status: 404,
       code: 'NOT_FOUND',
     })
@@ -127,11 +160,17 @@ describe('streamQuery', () => {
 
 describe('messagesRefetchInterval', () => {
   // 계약 v2 9번: is_answering이 true면 잠시 뒤 다시 조회 (답변 중 새로고침). 간격 2초는 FE가 정했다.
-  it('답변 중이면 2초마다, 아니면 다시 받지 않는다', () => {
-    expect(messagesRefetchInterval({ messages: [], hasMore: false, isAnswering: true })).toBe(2000)
-    expect(messagesRefetchInterval({ messages: [], hasMore: false, isAnswering: false })).toBe(
-      false,
-    )
+  const pages = (isAnswering: boolean) => ({
+    pages: [
+      { messages: [], hasMore: true, isAnswering },
+      { messages: [], hasMore: false, isAnswering: false },
+    ],
+    pageParams: [undefined, 'm_1'],
+  })
+
+  it('최신 페이지가 답변 중이면 2초마다, 아니면 다시 받지 않는다', () => {
+    expect(messagesRefetchInterval(pages(true))).toBe(2000)
+    expect(messagesRefetchInterval(pages(false))).toBe(false)
   })
 
   it('아직 받지 않았으면 다시 받지 않는다', () => {

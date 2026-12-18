@@ -3,10 +3,14 @@ import { describe, expect, it, vi } from 'vitest'
 
 import {
   conversationKeys,
+  isAnsweringNow,
+  pagesToMessages,
   toMessage,
+  updateLatestPage,
   type ConversationStream,
   type MessageDto,
   type MessagePage,
+  type MessagePages,
 } from '@/entities/conversation'
 import { ApiError } from '@/shared/api'
 
@@ -67,12 +71,30 @@ const answerDto = {
 function setup() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const navigate = vi.fn()
+  // 메시지 캐시는 페이지 묶음이다(최신 페이지가 처음, phase 10). 화면처럼 오래된 순 한 줄로 펴서 본다.
   const messages = (id: string) =>
-    queryClient.getQueryData<MessagePage>(conversationKeys.messages(id))?.messages ?? []
+    pagesToMessages(
+      queryClient.getQueryData<MessagePages>(conversationKeys.messages(id)) ?? {
+        pages: [],
+        pageParams: [],
+      },
+    )
   const stream = (id: string) =>
     queryClient.getQueryData<ConversationStream>(conversationKeys.stream(id))
-  return { queryClient, navigate, messages, stream }
+  /** 받아 둔 메시지 페이지들 (첫 페이지가 최신) */
+  const seed = (id: string, ...pages: MessagePage[]) =>
+    queryClient.setQueryData<MessagePages>(conversationKeys.messages(id), {
+      pages,
+      pageParams: pages.map((_, i) => (i === 0 ? undefined : `before-${i}`)),
+    })
+  return { queryClient, navigate, messages, stream, seed }
 }
+
+const pageOf = (...dtos: ReturnType<typeof userDto>[]): MessagePage => ({
+  messages: dtos.map((dto) => toMessage(dto as MessageDto)),
+  hasMore: false,
+  isAnswering: false,
+})
 
 describe('sendMessage: 새 대화', () => {
   it('대화를 만들고, 스트림이 열린 뒤 그 대화 화면으로 이동하고, 대화 id를 준다', async () => {
@@ -166,12 +188,8 @@ describe('sendMessage: 스트림', () => {
   })
 
   it('accepted의 메시지가 캐시에 이미 있으면(같은 질문 다시 보내기) 하나만 남긴다', async () => {
-    const { queryClient, navigate, messages } = setup()
-    queryClient.setQueryData(conversationKeys.messages('c_1'), {
-      messages: [toMessage(userDto('m_u1', '예산?') as MessageDto)],
-      hasMore: false,
-      isAnswering: false,
-    })
+    const { queryClient, navigate, messages, seed } = setup()
+    seed('c_1', pageOf(userDto('m_u1', '예산?')))
     const s = controllableStream()
     stubBackend({ message: s.response })
 
@@ -196,19 +214,54 @@ describe('sendMessage: 스트림', () => {
       const sending = sendMessage('예산?', { conversationId: 'c_1', queryClient, navigate })
       s.send('accepted', userDto('m_u1', '예산?'))
       // 보내는 도중 메시지를 다시 받았다: BE는 run이 도는 중이라 is_answering: true를 줬다
-      queryClient.setQueryData<MessagePage>(conversationKeys.messages('c_1'), (page) => ({
-        messages: page?.messages ?? [],
-        hasMore: false,
-        isAnswering: true,
-      }))
+      queryClient.setQueryData<MessagePages>(conversationKeys.messages('c_1'), (data) =>
+        updateLatestPage(data, (page) => ({ ...page, isAnswering: true })),
+      )
       s.send(event, data)
       s.close()
       await sending
 
       expect(
-        queryClient.getQueryData<MessagePage>(conversationKeys.messages('c_1'))?.isAnswering,
+        isAnsweringNow(queryClient.getQueryData<MessagePages>(conversationKeys.messages('c_1'))),
       ).toBe(false)
     }
+  })
+
+  it('이전 페이지를 받아 둔 대화면 질문과 답은 최신 페이지에 붙고, 이전 페이지는 그대로다 (phase 10)', async () => {
+    const { queryClient, navigate, messages, seed } = setup()
+    seed(
+      'c_1',
+      { ...pageOf(userDto('m_u3', '셋째'), userDto('m_u4', '넷째')), hasMore: true },
+      pageOf(userDto('m_u1', '첫째'), userDto('m_u2', '둘째')),
+    )
+    const older = queryClient.getQueryData<MessagePages>(conversationKeys.messages('c_1'))!.pages[1]
+    const s = controllableStream()
+    stubBackend({ message: s.response })
+
+    const sending = sendMessage('예산?', { conversationId: 'c_1', queryClient, navigate })
+    s.send('accepted', userDto('m_u5', '예산?'))
+    s.send('result', answerDto)
+    s.close()
+    await sending
+
+    const data = queryClient.getQueryData<MessagePages>(conversationKeys.messages('c_1'))!
+    expect(data.pages[0]!.messages.map((m) => m.messageId)).toEqual([
+      'm_u3',
+      'm_u4',
+      'm_u5',
+      'm_a1',
+    ])
+    expect(data.pages[0]!.hasMore).toBe(true)
+    expect(data.pages[1]).toBe(older)
+    expect(data.pageParams).toEqual([undefined, 'before-1'])
+    expect(messages('c_1').map((m) => m.messageId)).toEqual([
+      'm_u1',
+      'm_u2',
+      'm_u3',
+      'm_u4',
+      'm_u5',
+      'm_a1',
+    ])
   })
 
   it('모르는 이벤트는 무시한다', async () => {
@@ -292,12 +345,8 @@ describe('sendMessage: 실패', () => {
 
 describe('sendMessage: 다시 묻기 (계약 v2 재시도)', () => {
   it('retry면 임시 질문을 붙이지 않고, 기존 질문 뒤에 답을 붙인다', async () => {
-    const { queryClient, navigate, messages, stream } = setup()
-    queryClient.setQueryData(conversationKeys.messages('c_1'), {
-      messages: [toMessage(userDto('m_u1', '평가 배점표 보여줘') as MessageDto)],
-      hasMore: false,
-      isAnswering: false,
-    })
+    const { queryClient, navigate, messages, stream, seed } = setup()
+    seed('c_1', pageOf(userDto('m_u1', '평가 배점표 보여줘')))
     const s = controllableStream()
     stubBackend({ message: s.response })
 

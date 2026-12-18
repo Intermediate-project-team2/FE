@@ -121,6 +121,11 @@ export const postDetailQuery = (postId: string) =>
   4. 첫 질문은 스트림이 열린 뒤 대화 화면으로 이동한다.
   5. `result`면 답을 붙이고 목록을 무효화한다. `error`면 실패 상태다.
   6. 답 없이 끊기면 실패로 두지 않고 메시지를 다시 받는다. v2는 끊겨도 run을 끝까지 돌리고 저장한다.
+- **지난 메시지(9번) 페이지** ([phase 10](phases/10-older-messages-and-scroll.md))
+  - `messagesQuery`는 무한 쿼리(`infiniteQueryOptions`)다. 첫 페이지는 `?limit=20`, 다음 페이지는 지금 가장 오래된 메시지 id를 `before`로 보낸다(`getNextPageParam`). `has_more`가 `false`면 다음 페이지가 없다.
+  - 캐시 값은 `{ pages, pageParams }`(`MessagePages`)이고 첫 페이지가 최신이다. 화면은 `pagesToMessages`로 오래된 순 한 줄로 편다. 답변 중 여부는 최신 페이지의 값이다(`isAnsweringNow`).
+  - 질문 보내기는 최신 페이지에만 붙인다(`updateLatestPage`). 받아 둔 이전 페이지는 건드리지 않는다.
+  - 다시 받기(답변 중 2초, 무효화)는 받아 둔 페이지를 첫 페이지부터 다시 받고 `before`를 새로 계산한다. 그 사이 새 메시지가 생겨도 빠지거나 겹치지 않는다. 대신 페이지 수만큼 요청이 간다.
 - **답변 중(`is_answering`)**: 9번이 `true`면 대화 화면이 "답변을 만드는 중입니다"를 보이고 질문창을 막는다. 2초마다 다시 받는다(`messagesRefetchInterval`, 간격은 FE가 정함). 이 화면에서 보내는 중이면 다시 받지 않는다.
 - **다시 묻기**
   - 답 없이 끝난 마지막 질문에는 문구 없이 재시도 버튼만 보인다.
@@ -144,7 +149,7 @@ BE가 구현되기 전에는 [MSW](https://mswjs.io)로 위 계약을 흉내 내
 
 - 켜기: `.env.local`에 `VITE_API_MOCK=true`를 넣고 `pnpm dev`. 값이 없으면 목 코드가 번들에 들어가지 않는다.
 - 위치: `src/app/mocks/` (`handlers.ts`, `conversations.ts` 저장소, `answers.ts` 견본 답, `sample-pdf.ts` 견본 PDF, `browser.ts`, `enable-mocking.ts`). 목은 엔티티 타입을 쓰므로 모든 레이어를 import 할 수 있는 `app`에 둔다.
-- 대화와 메시지는 `localStorage`의 `team2-mock-conversations`에 계약 Dto 그대로 남는다. 처음에는 견본 대화 1개가 있다. 지우려면 `localStorage.removeItem('team2-mock-conversations')`. 저장된 형식이 지금 계약(v2 snake_case)과 다르면(phase 04의 `message-id` 등) 버리고 견본으로 다시 시작한다(리뷰 08). `answering` 시나리오의 뒤에서 도는 run은 `team2-mock-pending`에 답이 저장될 시각으로 남는다. 브라우저 목은 페이지 안에서 돌아서, 메모리에 두면 새로고침할 때 사라지기 때문이다.
+- 대화와 메시지는 `localStorage`의 `team2-mock-conversations`에 계약 Dto 그대로 남는다. 처음에는 견본 대화 2개가 있다: 예산 질문 하나(`c_seed_budget`)와 질문·답 25쌍(`c_seed_long`, 세 페이지라 "이전 메시지 더 보기"를 볼 수 있다). 지우려면 `localStorage.removeItem('team2-mock-conversations')`. 저장된 형식이 지금 계약(v2 snake_case)과 다르면(phase 04의 `message-id` 등) 버리고 견본으로 다시 시작한다(리뷰 08). `answering` 시나리오의 뒤에서 도는 run은 `team2-mock-pending`에 답이 저장될 시각으로 남는다. 브라우저 목은 페이지 안에서 돌아서, 메모리에 두면 새로고침할 때 사라지기 때문이다.
 - 조회는 300ms 늦게 온다(불러오는 중 화면을 보려고). SSE는 `accepted` 뒤 진행 문구 5개를 400ms 간격으로 보내고 결과를 보낸다. 간격은 `localStorage.setItem('team2-mock-delay', '<ms>')`로 바꾼다(통합 테스트는 0).
 - 4,000자를 넘는 질문은 422 "질문은 4,000자까지 보낼 수 있습니다."(계약 v2 Case 19). 답 없이 끝난 마지막 질문과 같은 내용을 다시 보내면 새로 저장하지 않는다.
 - 답은 질문 낱말로 계약 문서의 예시를 고른다(괄호는 계약 Case 번호): `보여줘`(5, 번호 목록·쪽 없는 출처), `비교`(4, 표), `예산`(3), `보안`·`요구사항`(2, 목록·원문 인용), `R023: …`(7, 선택지에 답함), `마감`(9, clarification 선택지), `요약`(10, 선택지 없는 clarification), `낙찰`(11, abstain). 그 밖에는 견본 답 한 줄이다(8).

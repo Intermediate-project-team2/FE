@@ -8,6 +8,12 @@ export {
   streamQuery,
 } from './api/conversation-queries'
 export { toMessage } from './model/map-dto'
+export {
+  isAnsweringNow,
+  pagesToMessages,
+  updateLatestPage,
+  type MessagePages,
+} from './model/message-pages'
 export type {
   Citation,
   ConversationStream,
