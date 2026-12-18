@@ -1,11 +1,11 @@
 # Phase 10: 이전 메시지 더 보기와 대화 스크롤
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: [09 원문 패널의 출처 번호 줄](09-source-switcher.md) (완료, PR #23)
 - 관련 이슈: #24
 - 브랜치: `feat/24-older-messages`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `b5e074c` (계획 변경 `8f647e1`)
+- 구현 커밋: `d22a35d` (RED `f432324`, 문서 `077c3ff`)
 - 리뷰 문서: [10-older-messages-and-scroll-review.md](../reviews/10-older-messages-and-scroll-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -162,14 +162,14 @@ jsdom은 레이아웃이 없어 실제 위치는 Playwright로 본다: 열 때 �
 
 ## 작업 단계
 
-- [ ] 1. 이슈·브랜치, 이 문서 커밋·푸시
-- [ ] 2. 테스트 먼저(RED): 쿼리·페이지 헬퍼·보내기 캐시·스크롤 판단·스크롤 훅·통합
-- [ ] 3. `entities/conversation` 무한 쿼리와 페이지 헬퍼, `send-message` 캐시
-- [ ] 4. 대화 화면: 더 보기 버튼·상태·포커스, 제목
-- [ ] 5. 스크롤: `shared/lib/dom` 훅, `scroll-intent`, 연결, `ScrollRestoration` 키
-- [ ] 6. 목 견본 대화
-- [ ] 7. Playwright: 위 확인 목록, 1440·1280·390, 라이트·다크
-- [ ] 8. 문서(architecture 3장, design-system 4.8)
+- [x] 1. 이슈·브랜치, 이 문서 커밋·푸시
+- [x] 2. 테스트 먼저(RED): 쿼리·페이지 헬퍼·보내기 캐시·스크롤 판단·스크롤 훅·통합
+- [x] 3. `entities/conversation` 무한 쿼리와 페이지 헬퍼, `send-message` 캐시
+- [x] 4. 대화 화면: 더 보기 버튼·상태·포커스, 제목
+- [x] 5. 스크롤: `shared/lib/dom` 훅, `scroll-intent`, 연결, `ScrollRestoration` 키
+- [x] 6. 목 견본 대화
+- [x] 7. Playwright: 위 확인 목록, 1440·1280·390, 라이트·다크
+- [x] 8. 문서(architecture 3장, design-system 4.8)
 
 ## 완료 기준
 
@@ -194,3 +194,7 @@ jsdom은 레이아웃이 없어 실제 위치는 Playwright로 본다: 열 때 �
 
 - 2026-12-18: 작성, 승인
 - 2026-12-18: 계획 변경 — 제목은 이전 메시지가 남아 있을 때만 목록 `title`을 쓴다. 계약 8번 `title`은 "첫 질문의 앞 30자"라, 첫 질문을 이미 받았으면 그 질문으로 만드는 지금 제목(30자 넘으면 "…")이 더 정확하다
+- 2026-12-18: 구현 끝. 계획과 다른 점
+  - 스크롤 훅 파일은 `shared/lib/dom/use-chat-scroll.ts`(`useChatScroll`·`useKeepInView`), 판단 함수는 `pages/conversation/lib/scroll-target.ts`.
+  - "열 때 뒤로 가기 제외"는 "뒤로·앞으로 가기(POP)로 와서 저장된 위치가 이미 복원됐으면(`scrollY > 0`)"으로 했다. 처음 페이지 열기도 POP이라, 주소로 바로 열어도 맨 아래로 가게 하려고.
+  - `ScrollRestoration`은 `getKey`를 경로로 했다(`preventScrollReset`은 쓰지 않음). 닫을 때 포커스를 출처 링크로 돌려보내는 `focus()`가 화면을 연 때의 위치로 옮겨서, `preventScroll`을 더했다(Playwright에서 발견).
