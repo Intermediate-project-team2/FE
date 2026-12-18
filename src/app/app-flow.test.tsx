@@ -1140,6 +1140,29 @@ describe('로그인 (phase 11)', () => {
     ).toBeInTheDocument()
   })
 
+  it('로그인한 뒤 비밀번호가 뮤테이션 캐시(메모리)에 남지 않는다 (리뷰 11 발견 1)', async () => {
+    loggedOut()
+    window.history.replaceState(null, '', '/login')
+    const user = userEvent.setup()
+    await renderApp()
+    // renderApp이 불러온 앱과 같은 모듈이다 (vi.resetModules 뒤 처음 불러온 것)
+    const { queryClient } = await import('./api/query-client')
+    await loginHeading()
+
+    await user.type(screen.getByLabelText('이메일'), 'consultant1@example.com')
+    await user.type(screen.getByLabelText('비밀번호'), 'demo-password{Enter}')
+    await screen.findByRole('heading', { level: 1, name: 'RFP 문서에 무엇이든 물어보세요' })
+
+    await vi.waitFor(() =>
+      expect(
+        queryClient
+          .getMutationCache()
+          .getAll()
+          .some((mutation) => JSON.stringify(mutation.state.variables).includes('demo-password')),
+      ).toBe(false),
+    )
+  })
+
   it('빈 칸으로 보내면 요청하지 않고 문구를 보이며, 빈 칸 표시와 첫 빈 칸 포커스', async () => {
     loggedOut()
     let requests = 0
