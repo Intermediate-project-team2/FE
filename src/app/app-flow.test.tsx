@@ -33,6 +33,11 @@ beforeEach(() => {
     addEventListener: () => {},
     removeEventListener: () => {},
   })) as unknown as typeof window.matchMedia
+  // jsdom에는 레이아웃과 스크롤이 없다. 대화 화면이 스크롤을 옮기므로(phase 10) 부른 것만 남긴다.
+  window.scrollTo = vi.fn() as unknown as typeof window.scrollTo
+  window.scrollBy = vi.fn() as unknown as typeof window.scrollBy
+  Element.prototype.scrollIntoView = vi.fn()
+  Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
 })
 afterEach(() => server.resetHandlers())
 
@@ -806,6 +811,28 @@ describe('출처 원문 패널 (phase 08)', () => {
     expect(panel()).not.toBeInTheDocument()
   })
 
+  it('대화 중간에서 출처를 열고 바꾸고 닫아도 채팅을 맨 위로 보내지 않는다 (phase 10, phase 08 버그)', async () => {
+    screenWidth(true)
+    const user = await askAndWait('그 사업 보안 요구사항 정리해줘', /보안 요구사항은/)
+    // 채팅을 내려 읽던 중이다
+    Object.defineProperty(window, 'scrollY', { value: 800, configurable: true })
+    const scrollTo = vi.mocked(window.scrollTo)
+    scrollTo.mockClear()
+
+    await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 31쪽' }))
+    const aside = await screen.findByRole('complementary', { name: '출처 원문' })
+    await user.click(
+      within(within(aside).getByRole('navigation', { name: '이 답의 출처' })).getAllByRole(
+        'link',
+      )[1]!,
+    )
+    await vi.waitFor(() => expect(source()).toMatch(/:2$/))
+    await user.click(within(aside).getByRole('button', { name: '원문 닫기' }))
+    await vi.waitFor(() => expect(panel()).not.toBeInTheDocument())
+
+    expect(scrollTo).not.toHaveBeenCalledWith(0, 0)
+  })
+
   describe('출처 번호 줄 (phase 09)', () => {
     const switcher = (root: HTMLElement) =>
       within(root).queryByRole('navigation', { name: '이 답의 출처' })
@@ -910,5 +937,155 @@ describe('출처 원문 패널 (phase 08)', () => {
       await within(aside).findByTitle(/원문$/)
       expect(switcher(aside)).not.toBeInTheDocument()
     })
+  })
+})
+
+describe('이전 메시지 더 보기와 스크롤 (phase 10)', () => {
+  /** 질문·답 25쌍(50개). 계약 9번 limit 20이면 최신 20개, 20개, 10개 세 페이지다 */
+  function storeLongConversation() {
+    const messages = Array.from({ length: 25 }, (_, index) => {
+      const n = index + 1
+      const at = `2026-12-15T10:${String(n).padStart(2, '0')}:00+09:00`
+      return [
+        {
+          message_id: `m_q${n}`,
+          role: 'user',
+          type: null,
+          content: `질문 ${n}`,
+          citations: [],
+          options: [],
+          created_at: at,
+        },
+        {
+          message_id: `m_a${n}`,
+          role: 'assistant',
+          type: 'answer',
+          content: `답 ${n}`,
+          citations: [],
+          options: [],
+          created_at: at,
+        },
+      ]
+    }).flat()
+    localStorage.setItem(
+      'team2-mock-conversations',
+      JSON.stringify([{ id: 'c_long', createdAt: '2026-12-15T10:00:00+09:00', messages }]),
+    )
+    window.history.replaceState(null, '', '/conversations/c_long')
+  }
+
+  const more = () => within(screen.getByRole('main')).queryByRole('button', { name: /이전 메시지/ })
+  const bubbleTexts = () => userBubbles().map((bubble) => bubble.textContent)
+
+  it('긴 대화는 최신 20개부터 보이고, 더 보기로 끝까지 받으면 버튼이 사라지고 포커스는 제목으로 간다', async () => {
+    const user = userEvent.setup()
+    storeLongConversation()
+    await renderApp()
+
+    await findInMain.text('답 25')
+    expect(bubbleTexts()[0]).toBe('내 질문: 질문 16')
+    // 첫 질문을 아직 받지 않았어도 제목은 대화의 첫 질문이다 (계약 8번 title)
+    expect(await screen.findByRole('heading', { level: 1, name: '질문 1' })).toBeInTheDocument()
+    const button = screen.getByRole('button', { name: '이전 메시지 더 보기' })
+
+    await user.click(button)
+    await vi.waitFor(() => expect(bubbleTexts()[0]).toBe('내 질문: 질문 6'))
+    expect(bubbleTexts()).toHaveLength(20)
+    // 같은 버튼이 남아 포커스를 지킨다
+    expect(screen.getByRole('button', { name: '이전 메시지 더 보기' })).toBe(button)
+    expect(button).toHaveFocus()
+    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent(
+      '이전 메시지 20개를 불러왔습니다',
+    )
+
+    await user.click(button)
+    await vi.waitFor(() => expect(bubbleTexts()[0]).toBe('내 질문: 질문 1'))
+    expect(bubbleTexts()).toHaveLength(25)
+    expect(more()).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent(
+      '이전 메시지 30개를 불러왔습니다',
+    )
+  })
+
+  it('받는 동안은 누를 수 없고, 실패하면 문구와 다시 시도가 보이며 보던 대화는 그대로다', async () => {
+    const user = userEvent.setup()
+    storeLongConversation()
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    let failing = true
+    server.use(
+      http.get('*/api/conversations/:conversationId/messages', async ({ request }) => {
+        if (!new URL(request.url).searchParams.has('before')) return
+        await gate
+        if (failing) {
+          return HttpResponse.json(
+            { code: 'INTERNAL_ERROR', message: '서버 문제' },
+            { status: 500 },
+          )
+        }
+      }),
+    )
+    await renderApp()
+    await findInMain.text('답 25')
+
+    const button = screen.getByRole('button', { name: '이전 메시지 더 보기' })
+    await user.click(button)
+    await vi.waitFor(() => expect(button).toHaveAccessibleName('불러오는 중…'))
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+
+    release()
+    expect(await findInMain.text('이전 메시지를 불러오지 못했습니다')).toBeInTheDocument()
+    expect(button).toHaveAccessibleName('다시 시도')
+    expect(bubbleTexts()[0]).toBe('내 질문: 질문 16')
+
+    failing = false
+    await user.click(button)
+    await vi.waitFor(() => expect(bubbleTexts()[0]).toBe('내 질문: 질문 6'))
+    expect(
+      within(screen.getByRole('main')).queryByText('이전 메시지를 불러오지 못했습니다'),
+    ).not.toBeInTheDocument()
+    expect(button).toHaveAccessibleName('이전 메시지 더 보기')
+  })
+
+  it('더 없는 대화에는 버튼이 없다', async () => {
+    window.history.replaceState(null, '', '/conversations/c_seed_budget')
+    await renderApp()
+    await screen.findByText(BUDGET_ANSWER)
+    expect(more()).not.toBeInTheDocument()
+  })
+
+  it('대화를 열면 맨 아래(최신)로 바로 간다', async () => {
+    storeLongConversation()
+    await renderApp()
+    await findInMain.text('답 25')
+
+    await vi.waitFor(() =>
+      expect(window.scrollTo).toHaveBeenCalledWith(
+        expect.objectContaining({ behavior: 'instant' }),
+      ),
+    )
+  })
+
+  it('질문을 보내면 맨 아래로 가고, 답이 오면 그 답의 첫 줄로 간다', async () => {
+    const user = userEvent.setup()
+    window.history.replaceState(null, '', '/conversations/c_seed_budget')
+    await renderApp()
+    await screen.findByText(BUDGET_ANSWER)
+    const scrollTo = vi.mocked(window.scrollTo)
+    const scrollIntoView = vi.mocked(Element.prototype.scrollIntoView)
+    scrollTo.mockClear()
+
+    await user.type(screen.getByLabelText('질문'), '하자 보수 기간은?{Enter}')
+
+    await vi.waitFor(() =>
+      expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' })),
+    )
+    const answer = await screen.findByText(/목 API의 견본 답변입니다/)
+    await vi.waitFor(() => expect(scrollIntoView).toHaveBeenCalled())
+    const target = scrollIntoView.mock.contexts.at(-1) as Element
+    expect(target.id).toMatch(/^message-/)
+    expect(target.contains(answer)).toBe(true)
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'start', behavior: 'smooth' })
   })
 })
