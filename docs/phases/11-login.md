@@ -1,11 +1,11 @@
 # Phase 11: 로그인
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: [10 이전 메시지 더 보기와 대화 스크롤](10-older-messages-and-scroll.md) (완료, PR #25)
 - 관련 이슈: #26
 - 브랜치: `feat/26-login`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `d20ad87`
+- 구현 커밋: `667a665` (RED `b7e5c0b`, 문서 `b67dd23`)
 - 리뷰 문서: [11-login-review.md](../reviews/11-login-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -201,16 +201,16 @@ Playwright: 로그인 화면 1440·390 라이트·다크(빈 칸·틀림·풀림
 
 ## 작업 단계
 
-- [ ] 1. 이슈·브랜치, 이 문서 커밋·푸시
-- [ ] 2. 테스트 먼저(RED)
-- [ ] 3. `shared`: 오류 문구, `isSessionExpired`, `safeNextPath`, `routes.login`, (필요하면) 204
-- [ ] 4. `entities/session`
-- [ ] 5. 목: 계정·세션·401
-- [ ] 6. `app`: 라우트·loader, 풀림 처리
-- [ ] 7. `pages/login`
-- [ ] 8. `features/logout`, 사이드바 계정 줄
-- [ ] 9. Playwright: 1440·390, 라이트·다크, 키보드
-- [ ] 10. 문서(architecture 3장, design-system 4.5·4.8)
+- [x] 1. 이슈·브랜치, 이 문서 커밋·푸시
+- [x] 2. 테스트 먼저(RED)
+- [x] 3. `shared`: 오류 문구, `isSessionExpired`, `safeNextPath`, `routes.login`, (필요하면) 204
+- [x] 4. `entities/session`
+- [x] 5. 목: 계정·세션·401
+- [x] 6. `app`: 라우트·loader, 풀림 처리
+- [x] 7. `pages/login`
+- [x] 8. `features/logout`, 사이드바 계정 줄
+- [x] 9. Playwright: 1440·390, 라이트·다크, 키보드
+- [x] 10. 문서(architecture 3장, design-system 4.5·4.8)
 
 ## 완료 기준
 
@@ -232,3 +232,8 @@ Playwright: 로그인 화면 1440·390 라이트·다크(빈 칸·틀림·풀림
 ## 변경 기록
 
 - 2026-12-18: 작성, 승인
+- 2026-12-18: 구현 끝. 계획과 다른 점
+  - 204: `apiClient`가 `Content-Type: application/json`인 빈 본문을 파싱하다 실패해서(RED로 확인) `readBody`가 빈 본문을 `undefined`로 준다.
+  - 목 사용 여부는 `shared/config/env.ts`의 `isApiMocked()`로 읽는다. "풀렸습니다" 표시는 `pages/login/lib/expired-state.ts`(앱이 state로 넘김).
+  - 로그아웃 실패 문장은 `LogoutButton`의 형제로 그리고, 사이드바가 `errorClassName`으로 줄 아래 한 칸에 둔다.
+  - 첫 화면이 loader(로그인 확인) 뒤에 그려져, 사이드바를 바로 찾던 기존 통합 테스트 2개가 기다려 찾도록 고쳤다(동작은 그대로).
