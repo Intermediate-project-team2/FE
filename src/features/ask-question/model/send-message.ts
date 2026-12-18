@@ -5,11 +5,12 @@ import {
   createConversation,
   messagesPath,
   toMessage,
+  updateLatestPage,
   type ConversationStream,
   type ErrorEventDto,
   type Message,
   type MessageDto,
-  type MessagePage,
+  type MessagePages,
   type StatusEventDto,
 } from '@/entities/conversation'
 import { routes } from '@/shared/config'
@@ -49,12 +50,11 @@ export async function sendMessage(
   const messagesKey = conversationKeys.messages(id)
   const streamKey = conversationKeys.stream(id)
   const setStream = (stream: ConversationStream) => queryClient.setQueryData(streamKey, stream)
+  // 새 질문과 답은 최신 페이지에 붙인다. 받아 둔 이전 페이지는 건드리지 않는다 (phase 10).
   const updateMessages = (update: (messages: Message[]) => Message[]) =>
-    queryClient.setQueryData<MessagePage>(messagesKey, (page) => ({
-      messages: update(page?.messages ?? []),
-      hasMore: page?.hasMore ?? false,
-      isAnswering: page?.isAnswering ?? false,
-    }))
+    queryClient.setQueryData<MessagePages>(messagesKey, (data) =>
+      updateLatestPage(data, (page) => ({ ...page, messages: update(page.messages) })),
+    )
 
   const temp: Message = {
     messageId: `temp-${crypto.randomUUID()}`,
@@ -71,9 +71,9 @@ export async function sendMessage(
   // run이 끝났다. 보내는 도중 메시지를 다시 받아 is_answering: true가 남아 있으면
   // 답이 온 뒤에도 "답변을 만드는 중"이 보이고 질문창이 막히므로 끈다 (리뷰 06).
   const runEnded = () =>
-    queryClient.setQueryData<MessagePage>(
+    queryClient.setQueryData<MessagePages>(
       messagesKey,
-      (page) => page && { ...page, isAnswering: false },
+      (data) => data && updateLatestPage(data, (page) => ({ ...page, isAnswering: false })),
     )
 
   let accepted = false

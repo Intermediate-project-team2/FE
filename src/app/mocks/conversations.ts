@@ -6,7 +6,47 @@ const STORAGE_KEY = 'team2-mock-conversations'
 
 type StoredConversation = { id: string; createdAt: string; messages: MessageDto[] }
 
-/** 처음 켰을 때 사이드바가 비어 보이지 않게 넣는 견본 대화 (계약 9번 Case 1·2의 예시) */
+/** 긴 견본 대화에서 돌려 쓰는 질문과 답 (공고 R023) */
+const LONG_TOPICS = [
+  ['사업 기간은 얼마야?', '사업 기간은 계약일부터 12개월입니다.', 8],
+  ['입찰 참가 자격 알려줘', '소프트웨어사업자로 신고된 업체만 참가할 수 있습니다.', 15],
+  ['하자 보수 기간은?', '하자 보수 기간은 검수 완료일부터 1년입니다.', 27],
+  ['제안서 분량 제한 있어?', '제안서는 표지·목차를 빼고 100쪽 이내로 작성해야 합니다.', 19],
+  ['평가 배점은 어떻게 돼?', '기술 평가 90점, 가격 평가 10점입니다.', 22],
+] as const
+
+/** 질문·답 25쌍(50개). 계약 9번 limit 20이면 세 페이지라 "이전 메시지 더 보기"를 볼 수 있다 (phase 10) */
+function longSeedMessages(): MessageDto[] {
+  return Array.from({ length: 25 }, (_, index) => {
+    const [question, answer, page] = LONG_TOPICS[index % LONG_TOPICS.length]!
+    const n = index + 1
+    const at = `2026-12-14T09:${String(n).padStart(2, '0')}:00+09:00`
+    return [
+      {
+        message_id: `m_long_q${n}`,
+        role: 'user',
+        type: null,
+        content: `${n}. ${question}`,
+        citations: [],
+        options: [],
+        created_at: at,
+      },
+      {
+        message_id: `m_long_a${n}`,
+        role: 'assistant',
+        type: 'answer',
+        content: `${answer} [1]`,
+        citations: [
+          { number: 1, doc_id: 'R023', title: '스마트 가로등 통합관제', page, quote: null },
+        ],
+        options: [],
+        created_at: at,
+      },
+    ] satisfies MessageDto[]
+  }).flat()
+}
+
+/** 처음 켰을 때 사이드바가 비어 보이지 않게 넣는 견본 대화 (계약 9번 Case 1·2의 예시, 긴 대화) */
 const SEED: StoredConversation[] = [
   {
     id: 'c_seed_budget',
@@ -34,6 +74,7 @@ const SEED: StoredConversation[] = [
       },
     ],
   },
+  { id: 'c_seed_long', createdAt: '2026-12-14T09:00:00+09:00', messages: longSeedMessages() },
 ]
 
 /**
