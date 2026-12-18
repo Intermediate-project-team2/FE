@@ -746,7 +746,8 @@ describe('출처 원문 패널 (phase 08)', () => {
 
     await user.keyboard('{Escape}')
 
-    expect(panel()).not.toBeInTheDocument()
+    // 닫기는 navigate(-1)이라 popstate 뒤에 반영된다 (리뷰 10 발견 3, 리뷰 09 발견 2와 같음)
+    await vi.waitFor(() => expect(panel()).not.toBeInTheDocument())
     expect(pill).toHaveFocus()
   })
 
