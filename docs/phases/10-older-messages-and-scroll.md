@@ -1,12 +1,12 @@
 # Phase 10: 이전 메시지 더 보기와 대화 스크롤
 
-- 상태: 리뷰 중
+- 상태: 완료
 - 선행 phase: [09 원문 패널의 출처 번호 줄](09-source-switcher.md) (완료, PR #23)
 - 관련 이슈: #24
 - 브랜치: `feat/24-older-messages`
 - 계획 커밋: `b5e074c` (계획 변경 `8f647e1`)
 - 구현 커밋: `d22a35d` (RED `f432324`, 문서 `077c3ff`)
-- 리뷰 문서: [10-older-messages-and-scroll-review.md](../reviews/10-older-messages-and-scroll-review.md) (리뷰 단계에서 작성)
+- 리뷰 문서: [10-older-messages-and-scroll-review.md](../reviews/10-older-messages-and-scroll-review.md) (통과)
 
 ## 목표
 
@@ -173,14 +173,14 @@ jsdom은 레이아웃이 없어 실제 위치는 Playwright로 본다: 열 때 �
 
 ## 완료 기준
 
-- [ ] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
-- [ ] 20개보다 긴 대화에서 "이전 메시지 더 보기"로 오래된 메시지를 끝까지 받을 수 있고, 더 없으면 버튼이 없다. 받는 중·실패·다시 시도가 보인다.
-- [ ] 더 보기 뒤에도 보던 메시지가 화면에서 제자리에 있고, 포커스가 버튼(사라지면 `h1`)에 있다.
-- [ ] 대화를 열면 최신 메시지가 보이는 맨 아래에서 시작한다. 뒤로 가기로 돌아오면 보던 위치다.
-- [ ] 질문을 보내면 맨 아래로 가서 질문과 진행 상태가 보이고, 답이 오면 답의 첫 줄이 화면 위쪽에 온다.
-- [ ] 출처 패널을 열고, 바꾸고, 닫아도 채팅 스크롤 위치가 그대로다.
-- [ ] 이전 메시지가 남아 있어도 대화 제목(`h1`·탭)이 그 대화의 첫 질문이다(목록의 대화 제목).
-- [ ] 질문을 보내는 동안 이전 페이지를 받았거나, 답변 중 다시 받기가 돌아도 메시지가 빠지거나 겹치지 않는다.
+- [x] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
+- [x] 20개보다 긴 대화에서 "이전 메시지 더 보기"로 오래된 메시지를 끝까지 받을 수 있고, 더 없으면 버튼이 없다. 받는 중·실패·다시 시도가 보인다.
+- [x] 더 보기 뒤에도 보던 메시지가 화면에서 제자리에 있고, 포커스가 버튼(사라지면 `h1`)에 있다.
+- [x] 대화를 열면 최신 메시지가 보이는 맨 아래에서 시작한다. 뒤로 가기로 돌아오면 보던 위치다.
+- [x] 질문을 보내면 맨 아래로 가서 질문과 진행 상태가 보이고, 답이 오면 답의 첫 줄이 화면 위쪽에 온다.
+- [x] 출처 패널을 열고, 바꾸고, 닫아도 채팅 스크롤 위치가 그대로다.
+- [x] 이전 메시지가 남아 있어도 대화 제목(`h1`·탭)이 그 대화의 첫 질문이다(목록의 대화 제목).
+- [x] 질문을 보내는 동안 이전 페이지를 받았거나, 답변 중 다시 받기가 돌아도 메시지가 빠지거나 겹치지 않는다.
 
 ## 위험과 열린 질문
 
@@ -198,3 +198,4 @@ jsdom은 레이아웃이 없어 실제 위치는 Playwright로 본다: 열 때 �
   - 스크롤 훅 파일은 `shared/lib/dom/use-chat-scroll.ts`(`useChatScroll`·`useKeepInView`), 판단 함수는 `pages/conversation/lib/scroll-target.ts`.
   - "열 때 뒤로 가기 제외"는 "뒤로·앞으로 가기(POP)로 와서 저장된 위치가 이미 복원됐으면(`scrollY > 0`)"으로 했다. 처음 페이지 열기도 POP이라, 주소로 바로 열어도 맨 아래로 가게 하려고.
   - `ScrollRestoration`은 `getKey`를 경로로 했다(`preventScrollReset`은 쓰지 않음). 닫을 때 포커스를 출처 링크로 돌려보내는 `focus()`가 화면을 연 때의 위치로 옮겨서, `preventScroll`을 더했다(Playwright에서 발견).
+- 2026-12-18: 리뷰 10 통과(발견 1 새로고침은 맨 아래, 2 주소로 연 출처를 닫을 때 화면 밖 포커스 — 둘 다 이유를 적고 그대로). 완료
