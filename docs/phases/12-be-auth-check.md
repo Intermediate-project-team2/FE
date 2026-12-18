@@ -110,7 +110,7 @@
 - [x] 5. Playwright로 PR #16 체크리스트와 추가 항목 확인. FE 문제가 나오면 계획 변경 후 고침
 - [x] 6. 문서(architecture 3장)
 - [ ] 7. BE PR #16 댓글 초안 → 사용자 확인 → 올리기
-- [ ] 8. BE 컨테이너·worktree 정리
+- [x] 8. BE 컨테이너·worktree 정리
 
 ## 완료 기준
 
