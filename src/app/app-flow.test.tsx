@@ -1209,6 +1209,22 @@ describe('로그인 (phase 11)', () => {
     expect(window.location.pathname).toBe('/conversations/c_seed_budget')
   })
 
+  it('이미 로그아웃된 상태(로그아웃 401)에서 로그아웃하면 실패 문장·풀림 안내 없이 로그인 화면이다 (phase 12, 계약 v5)', async () => {
+    window.history.replaceState(null, '', '/conversations/c_seed_budget')
+    const user = userEvent.setup()
+    await renderApp()
+    await screen.findByText(BUDGET_ANSWER)
+
+    loggedOut() // 다른 탭에서 로그아웃했거나 쿠키가 만료됐다. 목 3번은 401이다
+    await user.click(screen.getByRole('button', { name: '로그아웃' }))
+
+    expect(await loginHeading()).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/login')
+    expect(next()).toBeNull()
+    expect(screen.queryByText('로그인이 풀렸습니다. 다시 로그인해 주세요.')).not.toBeInTheDocument()
+    expect(screen.queryByText(/로그아웃하지 못했습니다/)).not.toBeInTheDocument()
+  })
+
   it('사이드바에 계정이 있고, 로그아웃하면 로그인 화면이며 뒤로 가도 대화가 보이지 않는다', async () => {
     const user = userEvent.setup()
     await renderApp()
