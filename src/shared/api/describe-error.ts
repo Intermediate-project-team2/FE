@@ -26,6 +26,14 @@ export type ErrorTitles = {
  */
 export function describeError(error: unknown, titles?: ErrorTitles): ErrorDescription {
   if (error instanceof ApiError) {
+    if (error.status === 401 && error.code === 'INVALID_CREDENTIALS') {
+      // 로그인 폼의 계정 틀림. "로그인이 필요합니다"가 아니라 BE 문구를 보인다 (phase 11, 계약 2번 Case 2)
+      return {
+        title: titles?.failed ?? '로그인하지 못했습니다',
+        description: error.message,
+        retryable: false,
+      }
+    }
     if (error.status === 401) {
       return {
         title: '로그인이 필요합니다',

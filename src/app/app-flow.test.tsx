@@ -44,6 +44,8 @@ beforeEach(() => {
 afterEach(() => server.resetHandlers())
 
 const history = () => screen.getByRole('navigation', { name: '최근' })
+/** 사이드바 기록을 기다려 찾는다. 첫 화면은 로그인 확인(loader)이 끝난 뒤에 그려진다 (phase 11) */
+const findHistory = () => screen.findByRole('navigation', { name: '최근' })
 
 /** 계약 Case 3의 답. 본문의 [1]은 출처 번호 알약이라 글자로는 찾지 않는다 (phase 07) */
 const BUDGET_ANSWER = /^예산은 3억 5천만 원입니다\./
@@ -410,7 +412,7 @@ describe('시나리오', () => {
     localStorage.setItem('team2-mock', 'empty')
     await renderApp()
 
-    expect(await within(history()).findByText('아직 질문이 없습니다')).toBeInTheDocument()
+    expect(await within(await findHistory()).findByText('아직 질문이 없습니다')).toBeInTheDocument()
   })
 
   it('error: 기록을 불러오지 못하면 다시 시도할 수 있다', async () => {
@@ -418,7 +420,7 @@ describe('시나리오', () => {
     await renderApp()
 
     expect(
-      await within(history()).findByText('대화 기록을 불러오지 못했습니다'),
+      await within(await findHistory()).findByText('대화 기록을 불러오지 못했습니다'),
     ).toBeInTheDocument()
     expect(within(history()).getByRole('button', { name: '다시 시도' })).toBeInTheDocument()
   })
@@ -1188,7 +1190,9 @@ describe('로그인 (phase 11)', () => {
     const user = userEvent.setup()
     await renderApp()
     await user.click(
-      await within(history()).findByRole('link', { name: '스마트 가로등 사업 예산 얼마야?' }),
+      await within(await findHistory()).findByRole('link', {
+        name: '스마트 가로등 사업 예산 얼마야?',
+      }),
     )
     await screen.findByText(BUDGET_ANSWER)
 
