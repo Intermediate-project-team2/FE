@@ -25,6 +25,8 @@ afterAll(() => server.close())
 beforeEach(() => {
   localStorage.clear()
   localStorage.setItem('team2-mock-delay', '0')
+  // 목 API는 로그인해야 쓸 수 있다(phase 11). 로그인 테스트 밖은 로그인한 상태에서 시작한다.
+  localStorage.setItem('team2-mock-session', '1')
   window.history.replaceState(null, '', '/')
   // jsdom에 없는 브라우저 API: ThemeProvider가 시스템 테마를 읽는다.
   window.matchMedia ??= ((query: string) => ({
@@ -1088,5 +1090,142 @@ describe('이전 메시지 더 보기와 스크롤 (phase 10)', () => {
     expect(target.id).toMatch(/^message-/)
     expect(target.contains(answer)).toBe(true)
     expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'start', behavior: 'smooth' })
+  })
+})
+
+describe('로그인 (phase 11)', () => {
+  const loggedOut = () => localStorage.removeItem('team2-mock-session')
+  const loginHeading = () => screen.findByRole('heading', { level: 1, name: '로그인' })
+  const next = () => new URLSearchParams(window.location.search).get('next')
+
+  it('로그인하지 않고 대화 주소를 열면 로그인 화면이고, 틀리면 BE 문구, 맞으면 그 대화로 간다', async () => {
+    loggedOut()
+    vi.stubEnv('VITE_API_MOCK', 'true')
+    window.history.replaceState(null, '', '/conversations/c_seed_budget')
+    const user = userEvent.setup()
+    await renderApp()
+
+    expect(await loginHeading()).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/login')
+    expect(next()).toBe('/conversations/c_seed_budget')
+    expect(document.title).toBe('로그인 · team2')
+    // 로그인 전에는 사이드바(대화 기록)가 없다
+    expect(screen.queryByRole('navigation', { name: '최근' })).not.toBeInTheDocument()
+    expect(
+      screen.getByText('목 API 계정: consultant1@example.com / demo-password'),
+    ).toBeInTheDocument()
+
+    const email = screen.getByLabelText('이메일')
+    const password = screen.getByLabelText('비밀번호')
+    expect(email).toHaveAttribute('autocomplete', 'username')
+    expect(password).toHaveAttribute('type', 'password')
+    await user.type(email, 'consultant1@example.com')
+    await user.type(password, 'wrong-password')
+    await user.click(screen.getByRole('button', { name: '로그인' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '이메일 또는 비밀번호가 올바르지 않습니다.',
+    )
+    expect(password).toHaveValue('')
+    expect(password).toHaveFocus()
+
+    await user.type(password, 'demo-password{Enter}')
+
+    expect(await screen.findByText(BUDGET_ANSWER)).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/conversations/c_seed_budget')
+    expect(
+      within(history()).getByRole('link', { name: '스마트 가로등 사업 예산 얼마야?' }),
+    ).toBeInTheDocument()
+  })
+
+  it('빈 칸으로 보내면 요청하지 않고 문구를 보이며, 빈 칸 표시와 첫 빈 칸 포커스', async () => {
+    loggedOut()
+    let requests = 0
+    server.use(
+      http.post('*/api/auth/login', () => {
+        requests += 1
+      }),
+    )
+    window.history.replaceState(null, '', '/login')
+    const user = userEvent.setup()
+    await renderApp()
+    await loginHeading()
+
+    await user.click(screen.getByRole('button', { name: '로그인' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('이메일과 비밀번호를 입력해 주세요.')
+    const email = screen.getByLabelText('이메일')
+    expect(email).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('비밀번호')).toHaveAttribute('aria-invalid', 'true')
+    expect(email).toHaveFocus()
+
+    await user.type(email, 'consultant1@example.com')
+    await user.click(screen.getByRole('button', { name: '로그인' }))
+    expect(screen.getByLabelText('비밀번호')).toHaveFocus()
+    expect(email).not.toHaveAttribute('aria-invalid', 'true')
+    expect(requests).toBe(0)
+  })
+
+  it('목 API가 아니면 목 계정 안내가 없다', async () => {
+    loggedOut()
+    vi.stubEnv('VITE_API_MOCK', 'false')
+    window.history.replaceState(null, '', '/login')
+    await renderApp()
+    await loginHeading()
+
+    expect(screen.queryByText(/목 API 계정/)).not.toBeInTheDocument()
+  })
+
+  it('로그인한 채 로그인 화면을 열면 next(없으면 첫 화면)로 간다', async () => {
+    window.history.replaceState(null, '', '/login?next=%2Fconversations%2Fc_seed_budget')
+    await renderApp()
+
+    expect(await screen.findByText(BUDGET_ANSWER)).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/conversations/c_seed_budget')
+  })
+
+  it('사이드바에 계정이 있고, 로그아웃하면 로그인 화면이며 뒤로 가도 대화가 보이지 않는다', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    await user.click(
+      await within(history()).findByRole('link', { name: '스마트 가로등 사업 예산 얼마야?' }),
+    )
+    await screen.findByText(BUDGET_ANSWER)
+
+    expect(screen.getByText('김입찰')).toBeInTheDocument()
+    expect(screen.getByText('consultant1@example.com')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '로그아웃' }))
+
+    expect(await loginHeading()).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/login')
+    expect(localStorage.getItem('team2-mock-session')).toBeNull()
+
+    act(() => window.history.back())
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/login'))
+    expect(await loginHeading()).toBeInTheDocument()
+    expect(screen.queryByText(BUDGET_ANSWER)).not.toBeInTheDocument()
+  })
+
+  it('쓰는 중 로그인이 풀리면 질문을 보낼 때 로그인 화면으로 가고, 다시 로그인하면 그 대화로 돌아온다', async () => {
+    window.history.replaceState(null, '', '/conversations/c_seed_budget')
+    const user = userEvent.setup()
+    await renderApp()
+    await screen.findByText(BUDGET_ANSWER)
+
+    loggedOut() // 쿠키가 만료됐다
+    await user.type(screen.getByLabelText('질문'), '하자 보수 기간은?{Enter}')
+
+    expect(await loginHeading()).toBeInTheDocument()
+    expect(next()).toBe('/conversations/c_seed_budget')
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '로그인이 풀렸습니다. 다시 로그인해 주세요.',
+    )
+
+    await user.type(screen.getByLabelText('이메일'), 'consultant1@example.com')
+    await user.type(screen.getByLabelText('비밀번호'), 'demo-password{Enter}')
+
+    expect(await screen.findByText(BUDGET_ANSWER)).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/conversations/c_seed_budget')
   })
 })
