@@ -1,4 +1,4 @@
-import { useRef, type ReactNode, type RefObject } from 'react'
+import { useCallback, useRef, type ReactNode, type RefObject } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 
@@ -21,7 +21,7 @@ import { Sheet, SheetContent } from '@/shared/ui/sheet'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 import { composerHint } from '../lib/composer-hint'
-import { openedBySourceLink, parseSource, SOURCE_PARAM } from '../lib/source-param'
+import { openedBySourceLink, parseSource, SOURCE_PARAM, sourceSearch } from '../lib/source-param'
 import { AnswerMarkdown } from './AnswerMarkdown'
 import { CitationList } from './CitationList'
 import { QuestionBubble } from './QuestionBubble'
@@ -57,8 +57,25 @@ function ConversationView({ conversationId }: { conversationId: string }) {
   const [searchParams] = useSearchParams()
   const sideBySide = useMediaQuery(SIDE_BY_SIDE)
   const mainRef = useRef<HTMLElement>(null)
-  // 패널을 닫은 뒤 포커스를 돌려보낼 출처 링크
-  const returnFocusRef = useRef<HTMLElement | null>(null)
+  /**
+   * 패널이 사라질 때 포커스를 채팅에서 그 출처를 여는 링크(본문 알약이 먼저)로 보낸다. 닫기 버튼이나 패널 안 번호에
+   * 있던 포커스가 body로 빠지지 않게 한다. `search`는 닫히기 직전에 열려 있던 출처의 `?source=`다 (리뷰 08·09).
+   */
+  const focusSourceLink = useCallback((search: string | undefined) => {
+    if (search === undefined) return
+    mainRef.current?.querySelector<HTMLElement>(`a[href$="${search}"]`)?.focus()
+  }, [])
+  // 넓은 화면 패널: 뒤로 가기로 닫히면 closeSource를 거치지 않는다. 사라질 때 포커스가 패널 안이었으면 돌려보낸다.
+  // 콜백이 바뀌지 않아야 근거를 바꿀 때(다시 그릴 때)는 돌지 않고 패널이 사라질 때만 돈다.
+  const asideRef = useCallback(
+    (node: HTMLElement | null) => {
+      if (node === null) return
+      return () => {
+        if (node.contains(document.activeElement)) focusSourceLink(node.dataset.source)
+      }
+    },
+    [focusSourceLink],
+  )
 
   const firstQuestion =
     messages.data?.messages.find((m) => m.role === 'user')?.content ??
@@ -121,18 +138,19 @@ function ConversationView({ conversationId }: { conversationId: string }) {
 
   // 패널에 열린 출처. 주소의 출처가 이 대화에 없으면 열지 않는다
   const sourceRef = parseSource(searchParams.get(SOURCE_PARAM))
-  const source =
+  const sourceMessage =
     sourceRef === null
       ? undefined
-      : list
-          .find((message) => message.messageId === sourceRef.messageId)
-          ?.citations.find((citation) => citation.number === sourceRef.number)
-  // 출처 링크로 열었으면 그 기록으로 돌아가고(뒤로 가기와 같음), 주소로 바로 들어왔으면 출처만 뺀다
-  // 닫기 버튼이 사라지며 포커스가 body로 빠지지 않게, 지금 열린 출처 링크(본문 알약이 먼저)로 돌려보낸다.
+      : list.find((message) => message.messageId === sourceRef.messageId)
+  const source = sourceMessage?.citations.find((citation) => citation.number === sourceRef?.number)
+  const openSearch =
+    source === undefined || sourceMessage === undefined
+      ? undefined
+      : sourceSearch(sourceMessage.messageId, source.number)
+  // 출처 링크로 열었으면 그 기록으로 돌아가고(뒤로 가기와 같음), 주소로 바로 들어왔으면 출처만 뺀다.
   // 대화상자(Sheet)는 열린 동안 포커스를 가두므로, 닫힌 뒤(onCloseAutoFocus)에 한 번 더 보낸다.
   const closeSource = () => {
-    returnFocusRef.current = mainRef.current?.querySelector('a[aria-current="true"]') ?? null
-    returnFocusRef.current?.focus()
+    focusSourceLink(openSearch)
     if (openedBySourceLink(location.state)) void navigate(-1)
     else void navigate({ pathname: location.pathname }, { replace: true })
   }
@@ -159,8 +177,10 @@ function ConversationView({ conversationId }: { conversationId: string }) {
     )
 
   const panel =
-    source === undefined ? null : sideBySide ? (
+    source === undefined || sourceMessage === undefined ? null : sideBySide ? (
       <aside
+        ref={asideRef}
+        data-source={openSearch}
         aria-label="출처 원문"
         className="sticky top-0 h-svh w-1/2 shrink-0 border-l border-border bg-background"
         // 대화상자처럼 Esc로 닫는다. 비모달이라 포커스가 패널 안에 있을 때만이다 (리뷰 08)
@@ -168,7 +188,12 @@ function ConversationView({ conversationId }: { conversationId: string }) {
           if (event.key === 'Escape') closeSource()
         }}
       >
-        <SourcePanel citation={source} onClose={closeSource} />
+        <SourcePanel
+          citation={source}
+          messageId={sourceMessage.messageId}
+          citations={sourceMessage.citations}
+          onClose={closeSource}
+        />
       </aside>
     ) : (
       <Sheet
@@ -182,17 +207,19 @@ function ConversationView({ conversationId }: { conversationId: string }) {
           showCloseButton={false}
           aria-describedby={undefined}
           className="w-full max-w-none gap-0 p-0 sm:max-w-2xl"
-          // 연 링크를 기억한다. 뒤로 가기로 닫으면 closeSource를 거치지 않는다 (리뷰 08)
-          onOpenAutoFocus={() => {
-            returnFocusRef.current =
-              document.activeElement instanceof HTMLElement ? document.activeElement : null
-          }}
+          // 어떻게 닫혔든(✕·Esc·뒤로 가기) 마지막에 열려 있던 출처의 채팅 링크로 포커스를 보낸다
           onCloseAutoFocus={(event) => {
             event.preventDefault()
-            returnFocusRef.current?.focus()
+            focusSourceLink(openSearch)
           }}
         >
-          <SourcePanel citation={source} onClose={closeSource} dialog />
+          <SourcePanel
+            citation={source}
+            messageId={sourceMessage.messageId}
+            citations={sourceMessage.citations}
+            onClose={closeSource}
+            dialog
+          />
         </SheetContent>
       </Sheet>
     )

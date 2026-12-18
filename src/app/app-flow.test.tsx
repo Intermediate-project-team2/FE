@@ -648,7 +648,8 @@ describe('출처 원문 패널 (phase 08)', () => {
 
     await user.click(await screen.findByRole('button', { name: '원문 닫기' }))
 
-    expect(panel()).not.toBeInTheDocument()
+    // 출처 링크로 열었으면 닫기는 뒤로 가기(navigate(-1))라 popstate 뒤에 닫힌다
+    await vi.waitFor(() => expect(panel()).not.toBeInTheDocument())
     expect(source()).toBeNull()
     // 닫기 버튼이 사라져도 포커스가 body로 빠지지 않고 열었던 출처 알약으로 돌아온다
     expect(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' })).toHaveFocus()
@@ -803,5 +804,111 @@ describe('출처 원문 패널 (phase 08)', () => {
     await renderApp()
     await screen.findByText(BUDGET_ANSWER)
     expect(panel()).not.toBeInTheDocument()
+  })
+
+  describe('출처 번호 줄 (phase 09)', () => {
+    const switcher = (root: HTMLElement) =>
+      within(root).queryByRole('navigation', { name: '이 답의 출처' })
+
+    it('근거가 둘 이상이면 패널에 번호 줄이 있고, 누르면 그 근거로 바뀐다. 기록은 쌓이지 않는다 (Case 2)', async () => {
+      screenWidth(true)
+      const user = await askAndWait('그 사업 보안 요구사항 정리해줘', /보안 요구사항은/)
+      await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 31쪽' }))
+      const aside = await screen.findByRole('complementary', { name: '출처 원문' })
+
+      const nav = switcher(aside)!
+      const links = within(nav).getAllByRole('link')
+      expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
+        '출처 1: 스마트 가로등 통합관제 31쪽',
+        '출처 2: 스마트 가로등 통합관제 32쪽',
+      ])
+      expect(links[0]).toHaveAttribute('aria-current', 'true')
+      expect(links[1]).not.toHaveAttribute('aria-current')
+
+      await user.click(links[1]!)
+
+      await vi.waitFor(() =>
+        expect(within(aside).getByTitle(/원문$/)).toHaveAttribute(
+          'src',
+          expect.stringMatching(/#page=32&navpanes=0$/),
+        ),
+      )
+      expect(aside).toHaveTextContent('32쪽')
+      expect(aside).toHaveTextContent('“관리자 계정은 2단계 인증을 적용하여야 한다.”')
+      expect(within(switcher(aside)!).getAllByRole('link')[1]).toHaveAttribute(
+        'aria-current',
+        'true',
+      )
+      // 채팅 쪽 표시도 따라 바뀐다
+      const chatRows = within(sources()).getAllByRole('link')
+      expect(chatRows[1]).toHaveAttribute('aria-current', 'true')
+      expect(chatRows[0]).not.toHaveAttribute('aria-current')
+      // 바꾸기는 기록을 쌓지 않는다
+      window.history.back()
+      await vi.waitFor(() => expect(panel()).not.toBeInTheDocument())
+      expect(source()).toBeNull()
+    })
+
+    it('좁은 화면: 대화상자 안의 번호 줄로 닫지 않고 바꾼다', async () => {
+      screenWidth(false)
+      const user = await askAndWait('그 사업 보안 요구사항 정리해줘', /보안 요구사항은/)
+      await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 31쪽' }))
+      const dialog = await screen.findByRole('dialog')
+
+      await user.click(
+        within(switcher(dialog)!).getByRole('link', {
+          name: '출처 2: 스마트 가로등 통합관제 32쪽',
+        }),
+      )
+
+      await vi.waitFor(() =>
+        expect(within(screen.getByRole('dialog')).getByTitle(/원문$/)).toHaveAttribute(
+          'src',
+          expect.stringMatching(/#page=32&navpanes=0$/),
+        ),
+      )
+      expect(source()).toMatch(/:2$/)
+    })
+
+    // 리뷰 09: 패널 안에서 바꾼 뒤 뒤로 가기로 닫으면 포커스가 body로 빠지거나(넓은 화면) 처음 연 링크로 갔다(좁은 화면).
+    // 어느 쪽이든 마지막에 열려 있던 근거의 채팅 링크로 돌아온다.
+    it.each([
+      ['넓은 화면', true],
+      ['좁은 화면', false],
+    ])(
+      '%s: 번호 줄로 바꾼 뒤 뒤로 가기로 닫으면 포커스가 바꾼 근거의 채팅 링크로 간다',
+      async (_, wide) => {
+        screenWidth(wide)
+        const user = await askAndWait('그 사업 보안 요구사항 정리해줘', /보안 요구사항은/)
+        await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 31쪽' }))
+        const root = wide
+          ? await screen.findByRole('complementary', { name: '출처 원문' })
+          : await screen.findByRole('dialog')
+        await user.click(
+          within(switcher(root)!).getByRole('link', {
+            name: '출처 2: 스마트 가로등 통합관제 32쪽',
+          }),
+        )
+
+        window.history.back()
+
+        await vi.waitFor(() => expect(source()).toBeNull())
+        await vi.waitFor(() =>
+          expect(
+            screen.getByRole('link', { name: '출처 2: 스마트 가로등 통합관제 32쪽' }),
+          ).toHaveFocus(),
+        )
+      },
+    )
+
+    it('근거가 하나면 번호 줄이 없다 (Case 3)', async () => {
+      screenWidth(true)
+      const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
+      await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }))
+
+      const aside = await screen.findByRole('complementary', { name: '출처 원문' })
+      await within(aside).findByTitle(/원문$/)
+      expect(switcher(aside)).not.toBeInTheDocument()
+    })
   })
 })
