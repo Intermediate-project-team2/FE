@@ -47,7 +47,8 @@
      - 금액: `350,000,000원`
      - 날짜: `2026년 12월 1일`
      - 마감: 시각이 있으면 `2027년 1월 5일 17:00`, 날짜만 있으면 `2027년 1월 7일`
-     - 시각 문자열의 시·분을 그대로 쓴다(KST로 오므로 브라우저 시간대로 바꾸지 않는다).
+     - 시각은 KST로 보인다(브라우저 시간대로 바꾸지 않는다). `+09:00`이면 시·분이 그대로이고, 다른 오프셋(`Z` 등)이 와도 KST로 바꿔 보인다.
+   - 대화에서 왔다는 기록 표시(`lib/document-link.ts`): 출처 패널(`pages/conversation`)이 남기고 공고 화면(`pages/document`)이 읽는다. 두 페이지 슬라이스가 같이 쓰므로 `entities/document`에 둔다.
 2. **공고 화면** (`pages/document`, 라우트 `/documents/:docId`, 로그인 필요)
    - **머리**
      - `h1` 사업명
@@ -167,13 +168,13 @@
 
 ### FSD 배치
 
-| 레이어   | 슬라이스       | 세그먼트            | 만들거나 바꿀 것                                                                                                    |
-| -------- | -------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| entities | `document`     | api, model, lib, ui | 10·11번 쿼리와 타입, `format-notice.ts`. 옮겨 옴: `documentRawQuery`, `document-url.ts`, `DocumentPdf`(iframe·상태) |
-| pages    | `document`     | ui, lib             | `DocumentPage`(머리·요약·PDF·대화상자), `lib/page-param.ts`(`?page=` 읽기)                                          |
-| pages    | `conversation` | ui                  | `SourcePanel`: `entities/document`를 쓰고, 머리에 "공고 요약 보기"                                                  |
-| shared   | –              | config              | `routes.document(docId, page?)`                                                                                     |
-| app      | –              | router, mocks       | 라우트(로그인 필요 레이아웃 안), 10·11번 목                                                                         |
+| 레이어   | 슬라이스       | 세그먼트            | 만들거나 바꿀 것                                                                                                                        |
+| -------- | -------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| entities | `document`     | api, model, lib, ui | 10·11번 쿼리와 타입, `format-notice.ts`, `document-link.ts`. 옮겨 옴: `documentRawQuery`, `document-url.ts`, `DocumentPdf`(iframe·상태) |
+| pages    | `document`     | ui, lib             | `DocumentPage`(머리·요약·PDF·대화상자), `lib/page-param.ts`(`?page=` 읽기)                                                              |
+| pages    | `conversation` | ui                  | `SourcePanel`: `entities/document`를 쓰고, 머리에 "공고 요약 보기"                                                                      |
+| shared   | –              | config              | `routes.document(docId, page?)`                                                                                                         |
+| app      | –              | router, mocks       | 라우트(로그인 필요 레이아웃 안), 10·11번 목                                                                                             |
 
 ### 새 의존성
 
@@ -185,6 +186,7 @@
 | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------- |
 | 금액·공고일·마감(시각 있음·날짜만) 글자, 이상한 값은 원문 그대로                                                                                  | `src/entities/document/lib/format-notice.test.ts`    | 파일이 없다         |
 | 10번 경로·인코딩·camelCase, 11번 항목, 404 코드(`SUMMARY_NOT_FOUND`·`NOT_FOUND`)가 `ApiError.code`로                                              | `src/entities/document/api/document-queries.test.ts` | 쿼리가 없다         |
+| 대화에서 왔다는 기록 표시: 표시를 남긴 state만 참, 그 밖(null·다른 객체)은 거짓                                                                   | `src/entities/document/lib/document-link.test.ts`    | 파일이 없다         |
 | `?page=` 읽기: 양의 정수만, 아니면 없음                                                                                                           | `src/pages/document/lib/page-param.test.ts`          | 파일이 없다         |
 | 통합: 출처 패널 "공고 요약 보기" → 공고 화면(기본 정보·요약 7개·PDF 12쪽), 14쪽 누르면 PDF `#page=14`·`aria-current`, 뒤로 가기로 대화(패널 열림) | `src/app/app-flow.test.tsx`                          | 화면이 없다         |
 | 통합: R031(요약 없음 문구, 마감 날짜만), 없는 공고(404 화면), 좁은 화면(쪽 → 대화상자, 닫으면 포커스)                                             | `src/app/app-flow.test.tsx`                          | 화면이 없다         |
@@ -225,3 +227,4 @@ Playwright: 1440·1280·390, 라이트·다크. 요약 칸과 PDF 높이, 쪽 �
 
 - 2026-12-19: 작성
 - 2026-12-19: 승인(이슈 #30)
+- 2026-12-19: 계획 변경 - 테스트를 쓰며 정함. ① 대화에서 왔다는 기록 표시는 두 페이지 슬라이스가 같이 써서 `entities/document/lib/document-link.ts`에 둔다(같은 레이어 슬라이스끼리 import 금지). ② 마감 시각이 `+09:00`이 아닌 오프셋으로 와도 KST로 바꿔 보인다(시·분을 그대로 쓰면 틀린 시각이 된다).
