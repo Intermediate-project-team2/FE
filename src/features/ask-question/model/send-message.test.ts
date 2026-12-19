@@ -331,6 +331,46 @@ describe('sendMessage: 실패', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
+  // phase 14: 다른 탭이 보낸 질문에 답하는 중이다. 다시 받아야 그 질문과 is_answering(답변 중)이 보인다.
+  it('대화에 보내다 스트림 전에 409면 질문을 되돌리고, 그 대화의 메시지를 다시 받게 무효로 한 뒤 던진다', async () => {
+    const { queryClient, navigate, messages, stream, seed } = setup()
+    seed('c_1', pageOf(userDto('m_1', '첫 질문')))
+    stubBackend({
+      message: json(409, { code: 'CONVERSATION_BUSY', message: '앞 질문에 답변하는 중입니다.' }),
+    })
+
+    const error = await sendMessage('끼어드는 질문', {
+      conversationId: 'c_1',
+      queryClient,
+      navigate,
+    }).catch((e: unknown) => e)
+
+    expect(error).toMatchObject({ status: 409, code: 'CONVERSATION_BUSY' })
+    expect(messages('c_1').map((m) => m.content)).toEqual(['첫 질문'])
+    expect(stream('c_1')).toEqual({ state: 'idle' })
+    expect(queryClient.getQueryState(conversationKeys.messages('c_1'))?.isInvalidated).toBe(true)
+  })
+
+  it('대화에 보내다 스트림 전에 422면 메시지를 다시 받지 않는다 (다시 받아도 같다)', async () => {
+    const { queryClient, navigate, seed } = setup()
+    seed('c_1', pageOf(userDto('m_1', '첫 질문')))
+    stubBackend({
+      message: json(422, {
+        code: 'INVALID_INPUT',
+        message: '질문은 4,000자까지 보낼 수 있습니다.',
+      }),
+    })
+
+    const error = await sendMessage('긴 질문', {
+      conversationId: 'c_1',
+      queryClient,
+      navigate,
+    }).catch((e: unknown) => e)
+
+    expect(error).toMatchObject({ status: 422 })
+    expect(queryClient.getQueryState(conversationKeys.messages('c_1'))?.isInvalidated).toBe(false)
+  })
+
   it('대화 만들기가 실패하면 메시지를 보내지 않고 던진다', async () => {
     const { queryClient, navigate } = setup()
     const fetchMock = stubBackend({
