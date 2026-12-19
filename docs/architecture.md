@@ -43,6 +43,7 @@ src/
 ├── pages/                    # 라우트 하나 = 슬라이스 하나
 │   ├── home/                 # / 첫 화면: 제목, 질문창, 예시 질문
 │   ├── conversation/         # /conversations/:conversationId 대화 화면: 메시지, 진행 문구, 다시 묻기, 후속 질문창
+│   ├── document/             # /documents/:docId 공고 화면: 기본 정보, 공고 요약, 원문 PDF (phase 13)
 │   ├── not-found/
 │   └── route-error/          # 라우터 ErrorBoundary
 ├── widgets/
@@ -51,7 +52,8 @@ src/
 │   ├── ask-question/         # 질문창과 sendMessage(대화 만들기 → SSE 받기 → 캐시 갱신)
 │   └── theme-toggle/         # 테마 바꾸기
 ├── entities/
-│   └── conversation/         # 계약 Dto와 화면 타입, 경계 변환(map-dto), 쿼리(목록·메시지·진행 상태), 기록 링크
+│   ├── conversation/         # 계약 Dto와 화면 타입, 경계 변환(map-dto), 쿼리(목록·메시지·진행 상태), 기록 링크
+│   └── document/             # 공고: 쿼리(원문 PDF·기본 정보·요약), PDF 주소, 보이는 글자, PDF 보기(DocumentPdf)
 └── shared/
     ├── api/                  # apiClient(fetch 래퍼), ApiError, describeError, postEventStream(SSE)
     ├── config/               # 화면 주소(routes)
@@ -99,13 +101,13 @@ export const postDetailQuery = (postId: string) =>
 
 [phase 04](phases/04-conversation-api.md)에서 계약에 맞췄고 [phase 06](phases/06-contract-v2.md)에서 v2(`00933cb`)로 바꿨다. FE가 쓰는 것은 아래 다섯이다. 계약이 바뀌면 `entities/conversation`과 `app/mocks`만 고친다.
 
-| #   | 메서드·경로                                    | 요청          | 응답                                                                                             |
-| --- | ---------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------ |
-| 5   | `POST /api/conversations`                      | –             | `201 { conversation_id }`                                                                        |
-| 6   | `POST /api/conversations/:id/messages`         | `{ content }` | SSE: `accepted` 한 번 → `status` 0번 이상 → `result` 또는 `error` 한 번. 시작 전 404·409·422·500 |
-| 8   | `GET /api/conversations`                       | –             | `{ conversations: [{ conversation_id, title, updated_at }] }` 최근 순, 빈 대화 제외 (M3)         |
-| 9   | `GET /api/conversations/:id/messages?limit=20` | –             | `{ messages, has_more, is_answering }` (페이지 안은 오래된 순). 없으면 404 (v4부터 M2)           |
-| 7   | `GET /api/documents/:doc_id/raw`               | –             | 공고 원문 PDF. 출처 원문 패널이 Blob으로 받는다. 패널의 "새 탭에서 열기" 링크 주소로도 쓴다 (M2) |
+| #   | 메서드·경로                                    | 요청          | 응답                                                                                                |
+| --- | ---------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------- |
+| 5   | `POST /api/conversations`                      | –             | `201 { conversation_id }`                                                                           |
+| 6   | `POST /api/conversations/:id/messages`         | `{ content }` | SSE: `accepted` 한 번 → `status` 0번 이상 → `result` 또는 `error` 한 번. 시작 전 404·409·422·500    |
+| 8   | `GET /api/conversations`                       | –             | `{ conversations: [{ conversation_id, title, updated_at }] }` 최근 순, 빈 대화 제외 (M3)            |
+| 9   | `GET /api/conversations/:id/messages?limit=20` | –             | `{ messages, has_more, is_answering }` (페이지 안은 오래된 순). 없으면 404 (v4부터 M2)              |
+| 7   | `GET /api/documents/:doc_id/raw`               | –             | 공고 원문 PDF. 출처 원문 패널·공고 화면이 Blob으로 받는다. "새 탭에서 열기" 링크 주소로도 쓴다 (M2) |
 
 - **경계 변환**: 계약 키는 snake_case다(`message_id`). `entities/conversation/model/map-dto.ts`가 화면용 camelCase 타입으로 바꾼다. 화면 코드는 Dto를 쓰지 않는다.
 - **SSE**: `EventSource`는 GET만 돼서 `shared/api/postEventStream`이 `fetch` 본문을 읽는다. 조각 나누기는 `parseSseChunk`다. `data`는 한 줄 JSON이고, `:`로 시작하는 줄(`: ping`)은 무시한다. 스트림 전 실패는 `ApiError`, 열리면 `onOpen`.
@@ -137,11 +139,26 @@ export const postDetailQuery = (postId: string) =>
   - `content`는 Markdown이다. `react-markdown` + `remark-gfm`(표)으로 그린다. raw HTML은 그리지 않고(`rehype-raw` 안 씀), 링크 주소는 기본 `urlTransform`이 걸러 `javascript:` 등이 빠진다. 이미지는 그리지 않는다(외부 요청 차단). `dangerouslySetInnerHTML`을 쓰지 않는다.
   - 본문의 `[n]`은 `citations[].number`와 짝이다. `lib/remark-citations.ts`가 글자 속 `[n]` 중 `citations`에 있는 번호만 출처 링크로 바꾼다(`[01]`처럼 0으로 시작하면 아님). 인라인 코드·링크 안은 건드리지 않는다.
   - 출처는 원문 패널에서 연다 ([phase 08](phases/08-source-panel.md)). 출처 링크는 대화 주소의 `?source={message_id}:{n}`(`lib/source-param.ts`)이고, 대화 화면이 그 답의 `citations`에서 출처를 찾는다. 없으면 패널을 열지 않는다.
-  - 패널은 `api/document-queries.ts`의 `documentRawQuery`로 7번을 Blob으로 받고(`apiClient.getBlob`, 다시 받지 않음), `useObjectUrl`(`shared/lib/dom`)의 `blob:` 주소에 `#page=N&navpanes=0`(`panelPdfUrl`)을 붙여 iframe에 넣는다. iframe에 BE 주소를 바로 넣지 않는 것은 404·401을 패널 안 문구로 보이고, 목 API로도 열기 위해서다(MSW는 iframe 같은 문서 이동 요청을 가로채지 않는다). 대신 다 받아야 보인다.
+  - 패널은 `entities/document`의 `DocumentPdf`로 PDF를 보인다(phase 13에서 `pages/conversation`에서 내림). `documentRawQuery`로 7번을 Blob으로 받고(`apiClient.getBlob`, 다시 받지 않음), `useObjectUrl`(`shared/lib/dom`)의 `blob:` 주소에 `#page=N&navpanes=0`(`panelPdfUrl`)을 붙여 iframe에 넣는다. iframe에 BE 주소를 바로 넣지 않는 것은 404·401을 패널 안 문구로 보이고, 목 API로도 열기 위해서다(MSW는 iframe 같은 문서 이동 요청을 가로채지 않는다). 대신 다 받아야 보인다.
   - 패널의 "새 탭에서 열기"는 `documentPdfUrl`: `apiUrl('/documents/{인코딩된 doc_id}/raw')` + `#page=N`. 404·401이면 새 탭에 BE 응답이 그대로 보인다(로그인 phase에서 다시 본다).
   - `type`: `clarification`은 마지막 메시지일 때만 선택지 버튼을 두고, 고른 값을 새 질문으로 보낸다. `abstain`은 흐린 글자다.
   - 마지막 메시지가 clarification이면 BE는 다음 입력을 무엇이든 그 답으로 처리한다. 질문창 안내 문구(`lib/composer-hint.ts`)로 알린다.
 - 대화 화면 제목은 첫 사용자 메시지다(대화 하나를 받는 API가 없다). 탭 제목은 앞 30자로 줄인다.
+
+### 공고 화면 (계약 v5 10·11번, [phase 13](phases/13-document-screen.md))
+
+| #   | 메서드·경로                           | 응답                                                                                                            |
+| --- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| 10  | `GET /api/documents/:doc_id/metadata` | `{ doc_id, notice_number?, title, organization, budget?, published_at?, deadline_at? }`. 없으면 404 `NOT_FOUND` |
+| 11  | `GET /api/documents/:doc_id/summary`  | `{ items: [{ label, values, page? }] }`. 요약이 없으면 404 `SUMMARY_NOT_FOUND`, 공고가 없으면 404 `NOT_FOUND`   |
+
+- 쿼리는 `entities/document/api/document-queries.ts`: `documentMetadataQuery`·`documentSummaryQuery`. camelCase로 바꾸고, null이거나 빠진 값은 `null`이다. 공고는 바뀌지 않는다고 보고 다시 받지 않는다(`staleTime: Infinity`). `isSummaryMissing(error)`가 `SUMMARY_NOT_FOUND`를 가린다.
+- 공고 화면(`pages/document`)은 10·11번을 함께 보낸다(계약 순서도의 `par`). 10번이 실패하면 화면 전체가 오류이고, 11번만 실패하면 요약 칸에만 보인다. `SUMMARY_NOT_FOUND`는 오류가 아니라 BE 문구를 흐리게 보인다.
+- 보이는 글자는 `lib/format-notice.ts`: 예산 `350,000,000원`, 날짜 `2026년 12월 1일`, 마감 `2027년 1월 5일 17:00`(날짜만 오면 시각 없이). 마감 시각은 KST로 보인다(오프셋이 `+09:00`가 아니면 바꾼다). 형식이 다르면 받은 글자 그대로다.
+- 주소: `routes.document(docId, page?)` = `/documents/{인코딩된 doc_id}?page=N`. `?page`가 PDF 쪽이다(`pages/document/lib/page-param.ts`, 양의 정수만).
+- 들어가는 길은 출처 원문 패널의 "공고 요약 보기"뿐이다(계약에 공고 목록이 없다). 이 링크는 기록(`state`)에 돌아갈 대화 주소를 남기고(`conversationState`), 공고 화면은 그 주소가 있을 때만 "대화로 돌아가기"를 둔다(`conversationHref`, 앱 안 경로만 믿는다).
+- 대화의 출처 패널과 공고 화면은 같은 `documentRawQuery` 캐시를 쓴다. 한 번 받은 PDF는 화면을 오가도 다시 받지 않는다.
+- 지금 BE의 10·11번은 목이라 어느 공고든 R023 값을 준다(BE develop `bfef3e4`). BACKLOG 4단계(공고 데이터) 뒤에 실제 BE로 다시 본다.
 
 ### 로그인 (계약 v5 2·3·4번, [phase 11](phases/11-login.md)·[12](phases/12-be-auth-check.md))
 
@@ -177,12 +194,13 @@ BE(team2-rfp-insight) README·`docs/development.md`가 기준이다. [phase 12](
 BE가 구현되기 전에는 [MSW](https://mswjs.io)로 위 계약을 흉내 내는 목을 쓴다. 네트워크 단에서 가로채므로 화면 코드는 실제 BE와 똑같이 `apiClient`를 쓴다.
 
 - 켜기: `.env.local`에 `VITE_API_MOCK=true`를 넣고 `pnpm dev`. 값이 없으면 목 코드가 번들에 들어가지 않는다.
-- 위치: `src/app/mocks/` (`handlers.ts`, `conversations.ts` 저장소, `answers.ts` 견본 답, `sample-pdf.ts` 견본 PDF, `browser.ts`, `enable-mocking.ts`). 목은 엔티티 타입을 쓰므로 모든 레이어를 import 할 수 있는 `app`에 둔다.
+- 위치: `src/app/mocks/` (`handlers.ts`, `conversations.ts` 저장소, `answers.ts` 견본 답, `documents.ts` 공고 정보·요약, `sample-pdf.ts` 견본 PDF, `browser.ts`, `enable-mocking.ts`). 목은 엔티티 타입을 쓰므로 모든 레이어를 import 할 수 있는 `app`에 둔다.
 - 대화와 메시지는 `localStorage`의 `team2-mock-conversations`에 계약 Dto 그대로 남는다. 처음에는 견본 대화 2개가 있다: 예산 질문 하나(`c_seed_budget`)와 질문·답 25쌍(`c_seed_long`, 세 페이지라 "이전 메시지 더 보기"를 볼 수 있다). 지우려면 `localStorage.removeItem('team2-mock-conversations')`. 저장된 형식이 지금 계약(v2 snake_case)과 다르면(phase 04의 `message-id` 등) 버리고 견본으로 다시 시작한다(리뷰 08). `answering` 시나리오의 뒤에서 도는 run은 `team2-mock-pending`에 답이 저장될 시각으로 남는다. 브라우저 목은 페이지 안에서 돌아서, 메모리에 두면 새로고침할 때 사라지기 때문이다.
 - 조회는 300ms 늦게 온다(불러오는 중 화면을 보려고). SSE는 `accepted` 뒤 진행 문구 5개를 400ms 간격으로 보내고 결과를 보낸다. 간격은 `localStorage.setItem('team2-mock-delay', '<ms>')`로 바꾼다(통합 테스트는 0).
 - 4,000자를 넘는 질문은 422 "질문은 4,000자까지 보낼 수 있습니다."(계약 v2 Case 19). 답 없이 끝난 마지막 질문과 같은 내용을 다시 보내면 새로 저장하지 않는다.
 - 답은 질문 낱말로 계약 문서의 예시를 고른다(괄호는 계약 Case 번호): `보여줘`(5, 번호 목록·쪽 없는 출처), `비교`(4, 표), `예산`(3), `보안`·`요구사항`(2, 목록·원문 인용), `R023: …`(7, 선택지에 답함), `마감`(9, clarification 선택지), `요약`(10, 선택지 없는 clarification), `낙찰`(11, abstain). 그 밖에는 견본 답 한 줄이다(8).
 - 공고 원문 PDF(7번)는 `R`+숫자 3자리 문서만 있고(그 밖은 404), 40쪽짜리 견본을 만들어 준다. 쪽마다 문서 id와 `Page N / 40`이 크게 적혀 있어 패널이 그 쪽을 열었는지 눈으로 본다(내장 글꼴에 한글이 없어 영문).
+- 공고 기본 정보·요약(10·11번, `documents.ts`)은 계약 Case 그대로다: `R023`(값 모두, 요약 7항목), `R031`(마감 날짜만, 요약 없음 `SUMMARY_NOT_FOUND`), `R047`(값 없음, 요약 없음). 그 밖은 404 `NOT_FOUND`. `R031`은 견본 답 `비교`의 출처 2라 대화에서 들어가 볼 수 있다.
 - 시나리오: 브라우저 콘솔에서 `localStorage.setItem('team2-mock', '<값>')` 후 새로고침. 되돌리기는 `localStorage.removeItem('team2-mock')`.
 
   | 값           | 동작                                                                                                           |

@@ -5,4 +5,7 @@ export const routes = {
   login: (next?: string) =>
     next === undefined || next === '/' ? '/login' : `/login?${new URLSearchParams({ next })}`,
   conversation: (conversationId: string) => `/conversations/${encodeURIComponent(conversationId)}`,
+  /** 공고 화면. `page`는 처음 보일 PDF 쪽이다(`?page=N`, 없으면 첫 쪽) (phase 13) */
+  document: (docId: string, page?: number | null) =>
+    `/documents/${encodeURIComponent(docId)}${page == null ? '' : `?page=${page}`}`,
 }
