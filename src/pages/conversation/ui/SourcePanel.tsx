@@ -1,15 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, XIcon } from 'lucide-react'
 
 import type { Citation } from '@/entities/conversation'
-import { useObjectUrl } from '@/shared/lib/dom'
+import { DocumentPdf, documentPdfUrl } from '@/entities/document'
 import { Button } from '@/shared/ui/button'
-import { ErrorState } from '@/shared/ui/error-state'
 import { SheetTitle } from '@/shared/ui/sheet'
-import { Skeleton } from '@/shared/ui/skeleton'
 
-import { documentRawQuery } from '../api/document-queries'
-import { documentPdfUrl, panelPdfUrl } from '../lib/document-url'
 import { citationLabel } from '../lib/remark-citations'
 import { sourceSearch } from '../lib/source-param'
 import { CitationPill } from './CitationPill'
@@ -27,7 +22,7 @@ type SourcePanelProps = {
 
 /**
  * 출처 원문 패널의 내용 (phase 08, design-system 4.8). 머리(사업명·쪽·새 탭·닫기, 번호 줄), quote, PDF 순이다.
- * PDF는 Blob으로 받아 `blob:` 주소를 iframe에 넣고 `#page=N`으로 쪽을 옮긴다(브라우저 내장 뷰어, `panelPdfUrl`).
+ * PDF 보기는 `entities/document`의 `DocumentPdf`다(공고 화면과 같이 쓴다, phase 13).
  */
 export function SourcePanel({
   citation,
@@ -36,10 +31,7 @@ export function SourcePanel({
   onClose,
   dialog = false,
 }: SourcePanelProps) {
-  const pdf = useQuery(documentRawQuery(citation.docId))
-  const url = useObjectUrl(pdf.data)
   const Title = dialog ? SheetTitle : 'h2'
-  const src = url === undefined ? undefined : panelPdfUrl(url, citation.page)
 
   return (
     <div className="flex h-full flex-col">
@@ -76,27 +68,7 @@ export function SourcePanel({
       )}
 
       <div className="min-h-0 flex-1">
-        {src !== undefined ? (
-          // 쪽만 바뀌어도 새로 연다. 같은 문서에서 #page만 바꾸면 뷰어가 쪽을 옮기지 않을 수 있다
-          <iframe key={src} src={src} title={`${citation.title} 원문`} className="size-full" />
-        ) : pdf.isError ? (
-          <div className="p-4">
-            <ErrorState
-              error={pdf.error}
-              titles={{ notFound: '원문을 찾을 수 없습니다', failed: '원문을 불러오지 못했습니다' }}
-              onRetry={() => void pdf.refetch()}
-            />
-          </div>
-        ) : (
-          <div className="space-y-3 p-4">
-            <p role="status" className="sr-only">
-              원문을 불러오는 중입니다
-            </p>
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-2/3" />
-          </div>
-        )}
+        <DocumentPdf docId={citation.docId} title={citation.title} page={citation.page} />
       </div>
     </div>
   )
