@@ -113,7 +113,7 @@ function DocumentView({ docId }: { docId: string }) {
       <div className="flex min-w-0 flex-1">
         <section
           aria-labelledby="document-summary-heading"
-          className={`min-w-0 flex-1 space-y-6 pt-8 pb-12 md:pb-20 ${GUTTER} xl:w-2/5 xl:min-w-80 xl:flex-none`}
+          className={`min-w-0 flex-1 space-y-6 pb-12 md:pb-20 xl:pt-8 ${GUTTER} xl:w-2/5 xl:min-w-80 xl:flex-none`}
         >
           <h2 id="document-summary-heading" className="text-h3 font-medium text-foreground">
             공고 요약
@@ -244,20 +244,22 @@ function NoticeFacts({ notice }: { notice: DocumentMetadata }) {
   )
 }
 
-/** 항목 사이 `·`. 줄이 좁으면 항목 단위로 넘긴다 */
+/**
+ * 항목 사이 `·`. 줄이 좁으면 항목 단위로 넘기고, 한 줄보다 긴 항목만 안에서 줄을 바꾼다. `·`은 각 항목 앞에 붙고, 줄 첫 항목의 `·`은 왼쪽 밖으로 밀려
+ * 잘린다(`-ms-4` + 부모 `overflow-hidden`). 그래서 줄이 넘어가도 `·`으로 시작하는 줄이 없다.
+ */
 function FactLine({ facts }: { facts: (string | false)[] }) {
   const shown = facts.filter((fact): fact is string => fact !== false)
   if (shown.length === 0) return null
   return (
-    <p>
-      {shown.map((fact, index) => (
-        <span key={fact} className="inline-block whitespace-nowrap">
-          {index > 0 && (
-            <span aria-hidden className="px-1.5">
-              ·
-            </span>
-          )}
-          {fact}
+    <p className="flex flex-wrap gap-x-4 overflow-hidden">
+      {shown.map((fact) => (
+        <span key={fact} className="-ms-4 flex min-w-0">
+          <span aria-hidden className="w-4 shrink-0 text-center">
+            ·
+          </span>
+          {/* 한 줄보다 길어 안에서 넘어가도 둘째 줄이 글자 첫 줄과 같은 자리에서 시작한다 */}
+          <span className="min-w-0">{fact}</span>
         </span>
       ))}
     </p>
