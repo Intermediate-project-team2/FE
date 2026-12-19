@@ -4,8 +4,8 @@
 - 선행 phase: [12 로그아웃 401과 실제 BE 인증 연동 확인](12-be-auth-check.md) (완료, PR #29)
 - 관련 이슈: #30
 - 브랜치: `feat/30-document-screen`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `5046534` (계획 변경 `f79c706`)
+- 구현 커밋: `5f8853b` (옮기기 `675e54d`, RED `5fd31b8`·`f3b59cd`), 좁은 화면 줄바꿈 `b2e2bff`, 문서 `f08794e`
 - 리뷰 문서: [13-document-screen-review.md](../reviews/13-document-screen-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -48,7 +48,7 @@
      - 날짜: `2026년 12월 1일`
      - 마감: 시각이 있으면 `2027년 1월 5일 17:00`, 날짜만 있으면 `2027년 1월 7일`
      - 시각은 KST로 보인다(브라우저 시간대로 바꾸지 않는다). `+09:00`이면 시·분이 그대로이고, 다른 오프셋(`Z` 등)이 와도 KST로 바꿔 보인다.
-   - 대화에서 왔다는 기록 표시(`lib/document-link.ts`): 출처 패널(`pages/conversation`)이 남기고 공고 화면(`pages/document`)이 읽는다. 두 페이지 슬라이스가 같이 쓰므로 `entities/document`에 둔다.
+   - 대화에서 왔다는 기록 표시(`lib/document-link.ts`): 출처 패널(`pages/conversation`)이 돌아갈 대화 주소를 남기고(`conversationState`) 공고 화면(`pages/document`)이 읽는다(`conversationHref`, 앱 안 경로만). 두 페이지 슬라이스가 같이 쓰므로 `entities/document`에 둔다.
 2. **공고 화면** (`pages/document`, 라우트 `/documents/:docId`, 로그인 필요)
    - **머리**
      - `h1` 사업명
@@ -186,7 +186,7 @@
 | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------- |
 | 금액·공고일·마감(시각 있음·날짜만) 글자, 이상한 값은 원문 그대로                                                                                  | `src/entities/document/lib/format-notice.test.ts`    | 파일이 없다         |
 | 10번 경로·인코딩·camelCase, 11번 항목, 404 코드(`SUMMARY_NOT_FOUND`·`NOT_FOUND`)가 `ApiError.code`로                                              | `src/entities/document/api/document-queries.test.ts` | 쿼리가 없다         |
-| 대화에서 왔다는 기록 표시: 표시를 남긴 state만 참, 그 밖(null·다른 객체)은 거짓                                                                   | `src/entities/document/lib/document-link.test.ts`    | 파일이 없다         |
+| 대화에서 왔다는 기록 표시: 남긴 대화 주소를 돌려주고, 그 밖(null·다른 객체·앱 밖 주소)은 null                                                     | `src/entities/document/lib/document-link.test.ts`    | 파일이 없다         |
 | `?page=` 읽기: 양의 정수만, 아니면 없음                                                                                                           | `src/pages/document/lib/page-param.test.ts`          | 파일이 없다         |
 | 통합: 출처 패널 "공고 요약 보기" → 공고 화면(기본 정보·요약 7개·PDF 12쪽), 14쪽 누르면 PDF `#page=14`·`aria-current`, 뒤로 가기로 대화(패널 열림) | `src/app/app-flow.test.tsx`                          | 화면이 없다         |
 | 통합: R031(요약 없음 문구, 마감 날짜만), 없는 공고(404 화면), 좁은 화면(쪽 → 대화상자, 닫으면 포커스)                                             | `src/app/app-flow.test.tsx`                          | 화면이 없다         |
@@ -198,14 +198,14 @@ Playwright: 1440·1280·390, 라이트·다크. 요약 칸과 PDF 높이, 쪽 �
 ## 작업 단계
 
 - [x] 1. 이슈·브랜치, 이 문서 커밋·푸시
-- [ ] 2. `refactor`: PDF 받기·주소·보기를 `entities/document`로 옮기기(테스트 초록)
-- [ ] 3. 테스트 먼저(RED)
-- [ ] 4. `entities/document` 10·11번, `format-notice`
-- [ ] 5. 목 10·11번
-- [ ] 6. `pages/document` 화면, 라우트, `routes.document`
-- [ ] 7. 출처 패널 "공고 요약 보기"
-- [ ] 8. Playwright
-- [ ] 9. 문서(architecture 3장, design-system 4.8)
+- [x] 2. `refactor`: PDF 받기·주소·보기를 `entities/document`로 옮기기(테스트 초록)
+- [x] 3. 테스트 먼저(RED)
+- [x] 4. `entities/document` 10·11번, `format-notice`
+- [x] 5. 목 10·11번
+- [x] 6. `pages/document` 화면, 라우트, `routes.document`
+- [x] 7. 출처 패널 "공고 요약 보기"
+- [x] 8. Playwright
+- [x] 9. 문서(architecture 3장, design-system 4.8)
 
 ## 완료 기준
 
@@ -228,3 +228,4 @@ Playwright: 1440·1280·390, 라이트·다크. 요약 칸과 PDF 높이, 쪽 �
 - 2026-12-19: 작성
 - 2026-12-19: 승인(이슈 #30)
 - 2026-12-19: 계획 변경 - 테스트를 쓰며 정함. ① 대화에서 왔다는 기록 표시는 두 페이지 슬라이스가 같이 써서 `entities/document/lib/document-link.ts`에 둔다(같은 레이어 슬라이스끼리 import 금지). ② 마감 시각이 `+09:00`이 아닌 오프셋으로 와도 KST로 바꿔 보인다(시·분을 그대로 쓰면 틀린 시각이 된다).
+- 2026-12-19: 구현 중 변경(코드를 먼저 고치고 여기에 뒤늦게 적음, 리뷰 13에 남김). ① 기록 표시에 `true` 대신 돌아갈 대화 주소를 담는다. "대화로 돌아가기"가 실제 주소의 링크라 Ctrl·Cmd+클릭이면 새 탭에 그 대화가 열린다(누르면 그대로 뒤로 가기). 따로 RED(`f3b59cd`)를 두었다. ② 좁은 화면에서 기본 정보 줄이 넘어가면 `·`으로 시작하는 줄이 생겨, 줄 첫 `·`을 잘라 낸다(Playwright에서 찾음). ③ 통합 테스트가 앞 테스트의 라우터를 치운다. 남은 라우터가 뒤로 가기를 같이 받아 로그인 화면으로 보냈다.
