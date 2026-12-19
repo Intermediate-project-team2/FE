@@ -6,6 +6,7 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { appendMessage, startPendingRun } from './mocks/conversations'
 import { handlers } from './mocks/handlers'
 
 const server = setupServer(...handlers)
@@ -435,6 +436,55 @@ describe('시나리오', () => {
       '/',
     )
   })
+})
+
+describe('다른 탭의 답변 중에 질문하기 (phase 14)', () => {
+  it('409 문구를 보이고 대화를 다시 받아 다른 탭의 질문과 답변 중을 보인다. 답이 오면 질문창이 풀리고 질문과 문구는 남는다', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    await user.type(await screen.findByLabelText('질문'), '스마트 가로등 사업 예산 얼마야?{Enter}')
+    await screen.findByText(BUDGET_ANSWER)
+    const conversationId = decodeURIComponent(window.location.pathname.split('/').at(-1)!)
+
+    // 다른 탭: 같은 대화에 질문을 보냈고 BE가 답하는 중이다. 이 탭은 아직 모른다.
+    appendMessage(conversationId, {
+      role: 'user',
+      type: null,
+      content: '그 사업 계약 기간은?',
+      citations: [],
+      options: [],
+    })
+    startPendingRun(conversationId, '그 사업 계약 기간은?', 1500)
+
+    const input = screen.getByLabelText('질문')
+    await user.type(input, '끼어드는 질문{Enter}')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '질문을 보내지 못했습니다. 앞 질문에 답변하는 중입니다.',
+    )
+    await findInMain.text('답변을 만드는 중입니다')
+    await vi.waitFor(() => expect(userBubbles()).toHaveLength(2))
+    expect(userBubbles()[1]).toHaveTextContent('그 사업 계약 기간은?')
+    expect(screen.getByRole('button', { name: '질문 보내기' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    expect(input).toHaveValue('끼어드는 질문')
+
+    // 답이 저장되면 다음 다시 받기(2초)에서 보인다
+    await vi.waitFor(
+      () => expect(within(screen.getByRole('main')).queryByRole('status')).toBeNull(),
+      { timeout: 8000 },
+    )
+    // 다른 탭 질문의 답 (목의 견본 답변)
+    expect(screen.getByText(/^목 API의 견본 답변입니다\./)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '질문 보내기' })).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    expect(input).toHaveValue('끼어드는 질문')
+    expect(screen.getByRole('alert')).toHaveTextContent('앞 질문에 답변하는 중입니다.')
+  }, 15000)
 })
 
 describe('답 렌더링 (phase 07)', () => {
