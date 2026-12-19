@@ -1,7 +1,9 @@
 import { ArrowUpRight, XIcon } from 'lucide-react'
+import { Link, useLocation } from 'react-router'
 
 import type { Citation } from '@/entities/conversation'
-import { DocumentPdf, documentPdfUrl } from '@/entities/document'
+import { conversationState, DocumentPdf, documentPdfUrl } from '@/entities/document'
+import { routes } from '@/shared/config'
 import { Button } from '@/shared/ui/button'
 import { SheetTitle } from '@/shared/ui/sheet'
 
@@ -32,6 +34,7 @@ export function SourcePanel({
   dialog = false,
 }: SourcePanelProps) {
   const Title = dialog ? SheetTitle : 'h2'
+  const location = useLocation()
 
   return (
     <div className="flex h-full flex-col">
@@ -39,9 +42,17 @@ export function SourcePanel({
         <div className="flex items-start gap-1">
           <div className="min-w-0 flex-1 py-2">
             <Title className="text-body font-medium text-foreground">{citation.title}</Title>
-            {citation.page !== null && (
-              <p className="text-caption text-muted-foreground">{citation.page}쪽</p>
-            )}
+            <p className="text-caption text-muted-foreground">
+              {citation.page !== null && `${citation.page}쪽 · `}
+              {/* 공고 화면으로 간다(phase 13). 돌아올 대화 주소(패널이 열린 채)를 기록에 남긴다 */}
+              <Link
+                to={routes.document(citation.docId, citation.page)}
+                state={conversationState(location.pathname + location.search)}
+                className="inline-block py-1 text-muted-foreground hover:text-foreground"
+              >
+                공고 요약 보기
+              </Link>
+            </p>
           </div>
           <Button asChild variant="ghost" size="icon">
             <a

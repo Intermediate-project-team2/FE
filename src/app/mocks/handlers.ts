@@ -16,6 +16,7 @@ import {
   startPendingRun,
   unansweredQuestion,
 } from './conversations'
+import { DOCUMENT_METADATA, DOCUMENT_SUMMARY } from './documents'
 import { samplePdf } from './sample-pdf'
 import { currentConsultant, endSession, MOCK_ACCOUNT, startSession } from './session'
 
@@ -65,6 +66,8 @@ const serverError = () =>
   error(500, 'INTERNAL_ERROR', '서버에 문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.')
 
 const notFound = () => error(404, 'NOT_FOUND', '대화를 찾을 수 없습니다.')
+
+const documentNotFound = () => error(404, 'NOT_FOUND', '공고를 찾을 수 없습니다.')
 
 /** `data`는 한 줄 JSON (계약 v2 형식 표) */
 const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
@@ -185,6 +188,24 @@ export const handlers = [
     return new HttpResponse(samplePdf(docId), {
       headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline' },
     })
+  }),
+
+  // 10. 공고 기본 정보 (phase 13). R023·R031·R047 밖은 404
+  http.get(`${API}/documents/:docId/metadata`, async ({ params }) => {
+    await delay(200)
+    const metadata = DOCUMENT_METADATA[String(params.docId)]
+    if (!metadata) return documentNotFound()
+    return HttpResponse.json(metadata)
+  }),
+
+  // 11. 공고 요약 (phase 13). 공고가 있는데 요약이 없으면 SUMMARY_NOT_FOUND (R031·R047)
+  http.get(`${API}/documents/:docId/summary`, async ({ params }) => {
+    await delay(400)
+    const docId = String(params.docId)
+    if (!DOCUMENT_METADATA[docId]) return documentNotFound()
+    const summary = DOCUMENT_SUMMARY[docId]
+    if (!summary) return error(404, 'SUMMARY_NOT_FOUND', '아직 요약이 준비되지 않았습니다.')
+    return HttpResponse.json(summary)
   }),
 
   // 8. 대화 목록

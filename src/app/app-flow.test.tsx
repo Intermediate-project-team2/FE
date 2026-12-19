@@ -13,11 +13,18 @@ const server = setupServer(...handlers)
 // 목 응답 지연(300ms)과 500 응답의 재시도 1회(약 1초)를 기다린다. SSE 간격은 beforeEach에서 0으로 줄인다.
 configure({ asyncUtilTimeout: 5000 })
 
+/** 앞 테스트의 라우터를 치운다. 남아 있으면 뒤로 가기(popstate)를 같이 받아 그 테스트의 로그인 상태로 화면을 옮긴다 */
+let disposeRouter: (() => void) | undefined
+
 /** 라우터와 쿼리 캐시는 모듈에 하나씩이라, 테스트마다 새로 불러와 앞 테스트의 주소·캐시를 남기지 않는다. */
 async function renderApp() {
+  disposeRouter?.()
   vi.resetModules()
   const { App } = await import('./App')
   render(<App />)
+  // App과 같은 모듈 묶음에서 불러오므로 App이 쓰는 그 라우터다
+  const { getRouter } = await import('./router/router')
+  disposeRouter = () => getRouter().dispose()
 }
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
@@ -1439,7 +1446,7 @@ describe('공고 화면 (phase 13)', () => {
     screenWidth(true)
     await openDirect('/documents/R999')
 
-    const alert = await within(screen.getByRole('main')).findByRole('alert')
+    const alert = await findInMain.role('alert')
     expect(alert).toHaveTextContent('공고를 찾을 수 없습니다')
     expect(within(alert).queryByRole('button', { name: '다시 시도' })).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: '공고 요약' })).not.toBeInTheDocument()
