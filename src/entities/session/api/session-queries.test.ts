@@ -99,4 +99,17 @@ describe('logout (3번 POST /auth/logout)', () => {
       body: undefined,
     })
   })
+
+  // 계약 v5 3번 Case 2: 쿠키가 없거나 만료됐으면 401. 이미 로그아웃된 것이라 실패로 보지 않는다 (phase 12)
+  it('401(이미 로그아웃됨)이면 실패가 아니라 그대로 끝난다', async () => {
+    stubFetch(401, { code: 'NOT_AUTHENTICATED', message: '로그인이 필요합니다.' })
+
+    await expect(logout()).resolves.toBeUndefined()
+  })
+
+  it('그 밖 실패(500)는 그대로 실패한다', async () => {
+    stubFetch(500, { code: 'INTERNAL_ERROR', message: '서버 문제' })
+
+    await expect(logout()).rejects.toMatchObject({ status: 500 })
+  })
 })

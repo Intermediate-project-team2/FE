@@ -71,7 +71,7 @@ src/
 
 ## 3. BE API 연동
 
-- BE의 엔드포인트와 요청·응답 형식은 BE 레포의 API 계약이 기준이다: `team2-rfp-insight`의 `docs/API.md` (지금 Draft v4 `2811205`, 처음 합의는 [PR #9](https://github.com/Intermediate-project-team2/team2-rfp-insight/pull/9)). BE 구현 뒤에는 FastAPI의 `/openapi.json`이 기준이 된다.
+- BE의 엔드포인트와 요청·응답 형식은 BE 레포의 API 계약이 기준이다: `team2-rfp-insight`의 `docs/API.md` (지금 Draft v5 `353d7f9`, 처음 합의는 [PR #9](https://github.com/Intermediate-project-team2/team2-rfp-insight/pull/9)). BE 구현 뒤에는 FastAPI의 `/openapi.json`이 기준이 된다.
 - 모든 요청은 `apiClient`(`src/shared/api/client.ts`)를 거친다. JSON 직렬화, 쿼리스트링, 에러(`ApiError`, `status`/`body`/`code` 포함)를 한곳에서 처리한다. BE 에러 본문이 `{ code, message }` 형식이면 `message`가 `ApiError.message`, `code`가 `ApiError.code`가 된다.
 - 화면에 에러를 보여 줄 때는 `describeError()`(문구)나 `shared/ui/error-state.tsx`(안내 + 다시 시도)를 쓴다. 4xx는 다시 요청해도 같으므로 쿼리가 재시도하지 않는다 (`app/api/query-client.ts`).
 - 기본 주소는 `VITE_API_BASE_URL`, 비어 있으면 같은 출처의 `/api`로 보낸다. 쿠키 인증을 쓰면 이 값은 같은 출처의 상대 경로(`/api`)여야 한다. 절대 주소를 넣으면 다른 출처라 쿠키가 붙지 않는다.
@@ -143,21 +143,34 @@ export const postDetailQuery = (postId: string) =>
   - 마지막 메시지가 clarification이면 BE는 다음 입력을 무엇이든 그 답으로 처리한다. 질문창 안내 문구(`lib/composer-hint.ts`)로 알린다.
 - 대화 화면 제목은 첫 사용자 메시지다(대화 하나를 받는 API가 없다). 탭 제목은 앞 30자로 줄인다.
 
-### 로그인 (계약 v4 2·3·4번, [phase 11](phases/11-login.md))
+### 로그인 (계약 v5 2·3·4번, [phase 11](phases/11-login.md)·[12](phases/12-be-auth-check.md))
 
 | #   | 메서드·경로             | 요청                  | 응답                                                                                   |
 | --- | ----------------------- | --------------------- | -------------------------------------------------------------------------------------- |
 | 2   | `POST /api/auth/login`  | `{ email, password }` | `{ consultant_id, name, email }` + `session` 쿠키(7일). 401 `INVALID_CREDENTIALS`, 422 |
-| 3   | `POST /api/auth/logout` | –                     | 204, 쿠키 삭제                                                                         |
+| 3   | `POST /api/auth/logout` | –                     | 204, 쿠키 삭제. 쿠키가 없거나 만료면 401(이미 로그아웃, v5 Case 2)                     |
 | 4   | `GET /api/auth/me`      | –                     | 계정, 401 `NOT_AUTHENTICATED`                                                          |
 
 - `/health`·`/auth/login` 밖의 모든 요청은 쿠키가 없거나 만료되면 401 `NOT_AUTHENTICATED`다.
 - **로그인 확인** (`app/router/auth-loaders.ts`): 앱 화면(사이드바 레이아웃)의 loader가 `sessionQuery`(4번, 401이면 `null`)를 `ensureQueryData`로 확인한다. 로그인하지 않았으면 `/login?next={경로+쿼리}`로 보낸다. 한 번 확인한 계정은 캐시에 남아(`staleTime: Infinity`) 화면을 옮길 때마다 묻지 않는다. `/login`의 loader는 로그인했으면 `next`로 보낸다.
 - **`next`** 는 `safeNextPath`(`shared/lib/url`)로 앱 안 경로만 따른다. `//…`·`/\…`·다른 출처·`/login`은 첫 화면이다.
-- **로그인 풀림** (`app/api/session-expiry.ts`): `QueryCache`·`MutationCache`의 `onError`가 `isSessionExpired`(401이면서 `INVALID_CREDENTIALS`가 아님)를 본다. 그러면 한 번만 쿼리 캐시를 비우고 세션을 `null`로 둔 뒤, `/login?next={지금 주소}`로 바꾼다(`replace`, state `SESSION_EXPIRED_STATE`라 로그인 화면이 "풀렸습니다"를 보인다). 이미 로그인 화면이면 하지 않는다.
-- 로그인·로그아웃하면 쿼리 캐시를 비운다. 다른 계정으로 로그인해도 앞 계정의 대화가 남지 않는다.
+- **로그인 풀림** (`app/api/session-expiry.ts`): `QueryCache`·`MutationCache`의 `onError`가 `isSessionExpired`(401이면서 `INVALID_CREDENTIALS`가 아님)를 본다. 그러면 한 번만 세션을 `null`로 두고 `/login?next={지금 주소}`로 바꾼다(`replace`, state `SESSION_EXPIRED_STATE`라 로그인 화면이 "풀렸습니다"를 보인다). 이미 로그인 화면이면 하지 않는다. 쿼리 캐시는 비우지 않는다. 비우면 React가 로그인 화면을 그리기 전에 떠 있던 화면이 같은 401 요청을 다시 보낸다([phase 12](phases/12-be-auth-check.md)).
+- 로그인에 성공하면(로그인 화면) 쿼리 캐시를 비운다. 그래서 로그인이 풀린 뒤 다른 계정으로 로그인해도 앞 계정의 대화가 남지 않는다. 로그아웃해도 비운다.
+- 로그아웃이 401이면 이미 로그아웃된 것이라 성공으로 보고(`logout`), 안내 없이 로그인 화면으로 간다(계약 v5 3번 Case 2).
 - `apiClient`는 본문이 빈 응답(204)을 `undefined`로 준다. 204에 `Content-Type: application/json`이 붙어도 파싱하지 않는다.
 - 4번이 401 밖으로 실패하면(500·서버 꺼짐) 첫 화면 loader가 실패해 라우트 오류 화면이다.
+
+### 실제 BE에 붙여 개발하기
+
+BE(team2-rfp-insight) README·`docs/development.md`가 기준이다. [phase 12](phases/12-be-auth-check.md)에서 쓴 순서:
+
+1. BE 저장소에서 `.env.example`을 `.env`로 복사하고, `RFP_SESSION_SECRET`(32자 이상)을 새로 만들어 넣는다: `python -c "import secrets; print(secrets.token_urlsafe(32))"`. 없으면 `docker compose` 명령이 실행되지 않는다. `RFP_DATA_DIR`(`data`) 폴더가 있어야 한다.
+2. `docker compose up --build -d --wait` (api `8080`, db `5432`).
+3. 계정 등록(회원가입 API 없음, 비밀번호 8자 이상): `echo "<비밀번호>" | docker compose exec -T api python -m src add-consultant --email consultant1@example.com --name 김입찰`
+4. FE는 목을 끄고 띄운다: `VITE_API_MOCK=false pnpm dev`. Vite가 `/api`를 `localhost:8080`으로 넘겨 같은 출처라 쿠키가 붙는다. 예전에 BE 목으로 받은 `session=mock` 쿠키가 브라우저에 남아 있으면 지운다.
+
+- 2026-12-18 기준(BE develop `bfef3e4`) 실제 구현은 2·3·4·5번이다. 6·7·8·9·10·11번은 BE 목이라 로그인은 확인하지만 고정 응답을 준다(메시지는 어느 대화든 `c_7`의 `m_101`·`m_102`, PDF는 같은 견본, 대화 목록은 고정 목록). 대화 id는 `c_1`, `c_2`처럼 늘어난다.
+- 쿠키는 `HttpOnly`, `SameSite=Lax`, 7일, `Secure` 없음(로컬 http). 서버에 세션을 저장하지 않아 로그아웃은 브라우저 쿠키만 지운다.
 
 ### 목 API (MSW)
 

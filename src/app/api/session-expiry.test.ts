@@ -27,18 +27,29 @@ function setup(path = '/conversations/c_1?source=m_2%3A1') {
 }
 
 describe('createSessionExpiry', () => {
-  it('풀렸으면 캐시를 비우고 로그아웃 상태로 두고, 지금 주소를 next로 달아 로그인 화면으로 바꾼다', () => {
+  it('풀렸으면 로그아웃 상태로 두고, 지금 주소를 next로 달아 로그인 화면으로 바꾼다', () => {
     const { queryClient, navigate, onError } = setup()
 
     onError(expired())
 
-    expect(queryClient.getQueryData(['conversations', 'list'])).toBeUndefined()
     expect(queryClient.getQueryData(sessionKeys.me())).toBeNull()
     expect(navigate).toHaveBeenCalledTimes(1)
     expect(navigate).toHaveBeenCalledWith(
       `/login?next=${encodeURIComponent('/conversations/c_1?source=m_2%3A1')}`,
       { replace: true, state: SESSION_EXPIRED_STATE },
     )
+  })
+
+  // phase 12: 캐시를 비우면 아직 떠 있는 화면(React가 로그인 화면을 그리기 전)이 비워진 데이터를 다시 받으려고
+  // 같은 401 요청을 한 번 더 보냈다(실제 BE·목 개발 서버). 앞 계정의 데이터는 다시 로그인할 때 로그인 화면이 비운다.
+  it('쿼리 캐시는 비우지 않는다. 옮긴 뒤에도 그대로다', async () => {
+    const { queryClient, navigate, onError } = setup()
+
+    onError(expired())
+    await navigate.mock.results[0]!.value
+    await Promise.resolve()
+
+    expect(queryClient.getQueryData(['conversations', 'list'])).toEqual([{ conversationId: 'c_1' }])
   })
 
   it('요청 여럿이 한꺼번에 401이어도 한 번만 보낸다', () => {
