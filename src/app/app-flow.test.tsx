@@ -1453,6 +1453,28 @@ describe('공고 화면 (phase 13)', () => {
     expect(pdfInMain()).not.toBeInTheDocument()
   })
 
+  it('기본 정보를 받지 못하면(500) 화면 전체에 오류와 다시 시도가 보이고, 다시 시도하면 공고가 보인다 (리뷰 13)', async () => {
+    screenWidth(true)
+    server.use(
+      http.get('/api/documents/:docId/metadata', () =>
+        HttpResponse.json(
+          { code: 'INTERNAL_ERROR', message: '서버에 문제가 생겼습니다.' },
+          { status: 500 },
+        ),
+      ),
+    )
+    const user = await openDirect('/documents/R023')
+
+    const alert = await findInMain.role('alert')
+    expect(alert).toHaveTextContent('공고를 불러오지 못했습니다')
+    expect(screen.queryByRole('region', { name: '공고 요약' })).not.toBeInTheDocument()
+
+    server.resetHandlers()
+    await user.click(within(alert).getByRole('button', { name: '다시 시도' }))
+    expect(await findTitle('스마트 가로등 통합관제')).toBeInTheDocument()
+    expect(await within(summary()).findAllByRole('term')).toHaveLength(SUMMARY_LABELS.length)
+  })
+
   it('요약을 받지 못하면(500) 요약 칸에만 오류와 다시 시도가 보이고, 다시 시도하면 요약이 보인다', async () => {
     screenWidth(true)
     server.use(
