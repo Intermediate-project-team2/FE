@@ -406,4 +406,24 @@ describe('sendMessage: 다시 묻기 (계약 v2 재시도)', () => {
 
     expect(messages('c_1').map((m) => m.messageId)).toEqual(['m_u1', 'm_a1'])
   })
+
+  // 리뷰 14: 다시 묻기도 다른 탭의 답변 중이면 409다. 기존 질문은 그대로 두고 다시 받는다.
+  it('retry가 스트림 전에 409면 기존 질문을 그대로 두고 메시지를 다시 받게 무효로 한다', async () => {
+    const { queryClient, navigate, messages, seed } = setup()
+    seed('c_1', pageOf(userDto('m_u1', '평가 배점표 보여줘')))
+    stubBackend({
+      message: json(409, { code: 'CONVERSATION_BUSY', message: '앞 질문에 답변하는 중입니다.' }),
+    })
+
+    const error = await sendMessage('평가 배점표 보여줘', {
+      conversationId: 'c_1',
+      queryClient,
+      navigate,
+      retry: true,
+    }).catch((e: unknown) => e)
+
+    expect(error).toMatchObject({ status: 409 })
+    expect(messages('c_1').map((m) => m.messageId)).toEqual(['m_u1'])
+    expect(queryClient.getQueryState(conversationKeys.messages('c_1'))?.isInvalidated).toBe(true)
+  })
 })
