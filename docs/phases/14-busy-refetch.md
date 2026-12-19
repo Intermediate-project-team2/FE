@@ -1,11 +1,11 @@
 # Phase 14: 409 뒤 대화 다시 받기
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: 없음 (phase 13 공고 화면은 PR #31 리뷰 중이지만 겹치는 코드가 없다)
 - 관련 이슈: #32
 - 브랜치: `fix/32-busy-refetch`
-- 계획 커밋:
-- 구현 커밋:
+- 계획 커밋: `6e4ec2b`
+- 구현 커밋: `82f6d33` (RED `a4f6a75`), 문서 `767adcb`
 - 리뷰 문서: [14-busy-refetch-review.md](../reviews/14-busy-refetch-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -115,11 +115,11 @@
 
 ## 작업 단계
 
-- [ ] 1. 이슈·브랜치(`main`에서), 이 문서 커밋·푸시
-- [ ] 2. 테스트 먼저(RED): `send-message.test.ts`, `app-flow.test.tsx`
-- [ ] 3. `sendMessage` 409 다시 받기
-- [ ] 4. 문서(`architecture.md` 3장)
-- [ ] 5. 실제 BE(PR #18 브랜치 또는 develop)로 두 탭 확인(Playwright, 넓은 화면·좁은 화면)
+- [x] 1. 이슈·브랜치(`main`에서), 이 문서 커밋·푸시
+- [x] 2. 테스트 먼저(RED): `send-message.test.ts`, `app-flow.test.tsx`
+- [x] 3. `sendMessage` 409 다시 받기
+- [x] 4. 문서(`architecture.md` 3장)
+- [x] 5. 실제 BE(PR #18이 머지된 develop `5bac8a4`)로 두 탭 확인(Playwright, 넓은 화면·좁은 화면)
 - [ ] 6. 리뷰 계획 → 리뷰 → 완료
 
 ## 완료 기준
@@ -139,3 +139,4 @@
 
 - 2026-12-19: 작성. BE PR #18 확인에서 나온 FE 개선. 사용자 결정(문구 유지, 409일 때만 다시 받기)
 - 2026-12-19: 승인(사용자 "ㄱㄱㄱ"). 이슈 #32, 브랜치 `fix/32-busy-refetch`
+- 2026-12-19: 구현 끝. BE PR #18이 그사이 머지되어 실제 BE 확인은 develop(`5bac8a4`, 코드는 `c70d478`과 같음)으로 했다. 사용자의 다른 worktree가 `develop` 브랜치를 쓰고 있어 BE 폴더는 `origin/develop`을 detached로 꺼냈다.
