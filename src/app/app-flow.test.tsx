@@ -1380,8 +1380,11 @@ describe('공고 화면 (phase 13)', () => {
     expect(budget).not.toHaveAttribute('aria-current')
     expect(requirements).toHaveFocus()
 
-    // 쪽 바꾸기는 기록을 쌓지 않아서 "대화로 돌아가기"(뒤로 가기) 한 번에 대화로 간다
-    await user.click(screen.getByRole('link', { name: '대화로 돌아가기' }))
+    // 쪽 바꾸기는 기록을 쌓지 않아서 "대화로 돌아가기"(뒤로 가기) 한 번에 대화로 간다.
+    // 링크 주소는 그 대화(패널이 열린 채)라 Ctrl·Cmd+클릭이면 새 탭에 열린다
+    const back = screen.getByRole('link', { name: '대화로 돌아가기' })
+    expect(back).toHaveAttribute('href', expect.stringMatching(/^\/conversations\/[^?]+\?source=/))
+    await user.click(back)
 
     expect(await screen.findByRole('complementary', { name: '출처 원문' })).toBeInTheDocument()
     expect(window.location.pathname).toMatch(/^\/conversations\//)
