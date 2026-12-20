@@ -5,7 +5,6 @@ import { LoginPage } from '@/pages/login'
 import { NotFoundPage } from '@/pages/not-found'
 import { RouteErrorPage } from '@/pages/route-error'
 import { ConversationPage } from '@/pages/conversation'
-import { DocumentPage } from '@/pages/document'
 
 import { queryClient, setRequestErrorHandler } from '../api/query-client'
 import { createSessionExpiry } from '../api/session-expiry'
@@ -29,7 +28,6 @@ function createRouter() {
           children: [
             { index: true, Component: HomePage },
             { path: 'conversations/:conversationId', Component: ConversationPage },
-            { path: 'documents/:docId', Component: DocumentPage },
             { path: '*', Component: NotFoundPage },
           ],
         },

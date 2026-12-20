@@ -3,12 +3,39 @@ export const SOURCE_PARAM = 'source'
 
 export type SourceRef = { messageId: string; number: number }
 
-/** 출처를 여는 검색 문자열 `?source={message_id}:{n}`. 지금 대화 주소에 붙는다 */
-export function sourceSearch(messageId: string, number: number) {
-  return `?${new URLSearchParams({ [SOURCE_PARAM]: `${messageId}:${number}` })}`
+/**
+ * 패널의 보기 (phase 15). 근거는 quote와 근거 쪽 PDF, 요약은 그 근거 공고의 기본 정보와 요약,
+ * 쪽은 요약 항목에서 연 PDF 쪽이다.
+ */
+export type SourceView = { kind: 'citation' } | { kind: 'summary' } | { kind: 'page'; page: number }
+
+const VIEW_PARAM = 'view'
+const PAGE_PARAM = 'page'
+
+/**
+ * 출처를 여는 검색 문자열 `?source={message_id}:{n}`. 지금 대화 주소에 붙는다.
+ * 보기가 요약이면 `&view=summary`, 쪽이면 `&page=N`을 붙인다. 근거는 붙이지 않는다(phase 08 주소 그대로).
+ */
+export function sourceSearch(
+  messageId: string,
+  number: number,
+  view: SourceView = { kind: 'citation' },
+) {
+  const params = new URLSearchParams({ [SOURCE_PARAM]: `${messageId}:${number}` })
+  if (view.kind === 'summary') params.set(VIEW_PARAM, 'summary')
+  if (view.kind === 'page') params.set(PAGE_PARAM, String(view.page))
+  return `?${params}`
 }
 
 const NUMBER = /^[1-9]\d*$/
+
+/** 주소에서 패널의 보기를 읽는다. `view=summary`가 먼저고, 양의 정수 `page`면 쪽, 아니면 근거다 */
+export function parseSourceView(params: URLSearchParams): SourceView {
+  if (params.get(VIEW_PARAM) === 'summary') return { kind: 'summary' }
+  const page = params.get(PAGE_PARAM)
+  if (page !== null && NUMBER.test(page)) return { kind: 'page', page: Number(page) }
+  return { kind: 'citation' }
+}
 
 /** `?source=` 값을 읽는다. id에 `:`가 있을 수 있어 마지막 `:` 뒤를 번호로 본다. 형식이 틀리면 null */
 export function parseSource(value: string | null): SourceRef | null {

@@ -106,7 +106,8 @@ export function AnswerMarkdown({
   citations,
   muted = false,
 }: AnswerMarkdownProps) {
-  const href = (citation: Citation) => sourceSearch(messageId, citation.number)
+  // 답의 출처는 패널을 그 공고의 요약으로 연다 (phase 15)
+  const href = (citation: Citation) => sourceSearch(messageId, citation.number, { kind: 'summary' })
   return (
     <div className={cn('space-y-4 text-body-lg', muted && 'text-muted-foreground')}>
       <Markdown

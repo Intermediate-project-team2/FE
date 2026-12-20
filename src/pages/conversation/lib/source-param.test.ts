@@ -4,6 +4,7 @@ import {
   OPENED_BY_SOURCE_LINK,
   openedBySourceLink,
   parseSource,
+  parseSourceView,
   sourceSearch,
 } from './source-param'
 
@@ -14,6 +15,53 @@ describe('sourceSearch', () => {
 
     expect(search.startsWith('?')).toBe(true)
     expect(new URLSearchParams(search).get('source')).toBe('m_2:1')
+  })
+
+  // phase 15: 패널의 보기. 근거(지금 뜻 그대로)·요약·원문 N쪽
+  it('보기를 주면 요약은 view=summary, 원문 N쪽은 page=N을 붙이고, 근거는 붙이지 않는다', () => {
+    const params = (search: string) => Object.fromEntries(new URLSearchParams(search))
+
+    expect(params(sourceSearch('m_2', 1, { kind: 'citation' }))).toEqual({ source: 'm_2:1' })
+    expect(params(sourceSearch('m_2', 1, { kind: 'summary' }))).toEqual({
+      source: 'm_2:1',
+      view: 'summary',
+    })
+    expect(params(sourceSearch('m_2', 1, { kind: 'page', page: 14 }))).toEqual({
+      source: 'm_2:1',
+      page: '14',
+    })
+  })
+})
+
+// phase 15: 주소에서 패널의 보기를 읽는다
+describe('parseSourceView', () => {
+  const view = (search: string) => parseSourceView(new URLSearchParams(search))
+
+  it('sourceSearch로 만든 보기를 되읽는다', () => {
+    for (const made of [
+      { kind: 'citation' },
+      { kind: 'summary' },
+      { kind: 'page', page: 14 },
+    ] as const) {
+      expect(view(sourceSearch('m_2', 1, made))).toEqual(made)
+    }
+  })
+
+  it('보기가 없으면 근거다 (phase 08 주소 그대로)', () => {
+    expect(view('?source=m_2%3A1')).toEqual({ kind: 'citation' })
+  })
+
+  it('view=summary와 page가 둘 다 있으면 요약이다', () => {
+    expect(view('?source=m_2%3A1&view=summary&page=3')).toEqual({ kind: 'summary' })
+  })
+
+  it.each(['0', '01', '-1', '1.5', 'x', ''])('page=%j는 쪽이 아니라 근거다', (page) => {
+    expect(view(`?source=m_2%3A1&page=${page}`)).toEqual({ kind: 'citation' })
+  })
+
+  it('모르는 view 값은 무시한다', () => {
+    expect(view('?source=m_2%3A1&view=other')).toEqual({ kind: 'citation' })
+    expect(view('?source=m_2%3A1&view=other&page=5')).toEqual({ kind: 'page', page: 5 })
   })
 })
 

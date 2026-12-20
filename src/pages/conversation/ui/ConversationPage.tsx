@@ -25,7 +25,13 @@ import { Skeleton } from '@/shared/ui/skeleton'
 
 import { composerHint } from '../lib/composer-hint'
 import { messageElementId, scrollTarget } from '../lib/scroll-target'
-import { openedBySourceLink, parseSource, SOURCE_PARAM, sourceSearch } from '../lib/source-param'
+import {
+  openedBySourceLink,
+  parseSource,
+  parseSourceView,
+  SOURCE_PARAM,
+  sourceSearch,
+} from '../lib/source-param'
 import { AnswerMarkdown } from './AnswerMarkdown'
 import { CitationList } from './CitationList'
 import { QuestionBubble } from './QuestionBubble'
@@ -182,10 +188,12 @@ function ConversationView({ conversationId }: { conversationId: string }) {
       ? undefined
       : list.find((message) => message.messageId === sourceRef.messageId)
   const source = sourceMessage?.citations.find((citation) => citation.number === sourceRef?.number)
+  const sourceView = parseSourceView(searchParams)
+  // 닫은 뒤 포커스를 보낼 채팅의 출처 링크 주소. 채팅의 출처 링크는 요약으로 연다 (phase 15)
   const openSearch =
     source === undefined || sourceMessage === undefined
       ? undefined
-      : sourceSearch(sourceMessage.messageId, source.number)
+      : sourceSearch(sourceMessage.messageId, source.number, { kind: 'summary' })
   // 출처 링크로 열었으면 그 기록으로 돌아가고(뒤로 가기와 같음), 주소로 바로 들어왔으면 출처만 뺀다.
   // 대화상자(Sheet)는 열린 동안 포커스를 가두므로, 닫힌 뒤(onCloseAutoFocus)에 한 번 더 보낸다.
   const closeSource = () => {
@@ -229,6 +237,7 @@ function ConversationView({ conversationId }: { conversationId: string }) {
       >
         <SourcePanel
           citation={source}
+          view={sourceView}
           messageId={sourceMessage.messageId}
           citations={sourceMessage.citations}
           onClose={closeSource}
@@ -254,6 +263,7 @@ function ConversationView({ conversationId }: { conversationId: string }) {
         >
           <SourcePanel
             citation={source}
+            view={sourceView}
             messageId={sourceMessage.messageId}
             citations={sourceMessage.citations}
             onClose={closeSource}
