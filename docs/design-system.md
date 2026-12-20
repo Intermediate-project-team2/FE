@@ -312,10 +312,11 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
     - 머리: 사업명(`h2`, `text-body font-medium`, 지금 근거의 공고) + ghost 아이콘 버튼 둘("새 탭에서 원문 열기" ↗, "원문 닫기" ✕). 그 아래 보기 줄, PDF 보기면 줄 오른쪽 끝에 지금 쪽 `N쪽`(`text-caption text-muted-foreground`). 아래 `border-b`.
     - 보기 줄([phase 09](phases/09-source-switcher.md) 번호 줄, phase 15): `nav aria-label="패널 보기"`. "요약" 알약(이름 "공고 요약", `bg-secondary text-secondary-foreground text-caption font-medium`, 지금 보기면 `bg-foreground text-background`) + 이 답의 근거 번호 알약(`CitationPill`). 근거가 하나여도 둔다. 지금 보기가 `aria-current`로 채워진다(요약이면 "요약", 근거면 그 번호, 쪽이면 없음). 링크는 `px-0.5 py-1`로 누르는 곳이 24px 이상이다.
     - 근거 보기에서 `quote`가 있으면 PDF 위에 세 줄까지(`line-clamp-3 text-caption text-muted-foreground`). PDF 속 위치를 칠할 수 없어서 찾을 글자를 보인다.
-    - 요약 보기(`DocumentSummary`, `px-4 py-4`): 기본 정보 두 줄(`text-label text-muted-foreground`): 발주기관 · 공고번호 / 예산 · 공고일 · 마감. 값이 없는 칸은 빼고, 줄이 넘어가도 `·`으로 시작하는 줄이 없다(줄 첫 `·`을 `-ms-4` + `overflow-hidden`으로 잘라 냄). 그 아래 `border-t pt-5`로 나눈 "공고 요약"(`h3`, `text-caption font-medium text-muted-foreground`)과 항목 `dl`(항목 사이 `space-y-5`).
+    - 요약 보기(`DocumentSummary`, `px-4 py-4`, [phase 17](phases/17-metadata-v6.md)): 기본 정보 두 줄(`text-label text-muted-foreground`): 발주기관 · 사업 유형 · 공고번호 / 공고일. 값이 없는 칸은 빼고, 줄이 넘어가도 `·`으로 시작하는 줄이 없다(줄 첫 `·`을 `-ms-4` + `overflow-hidden`으로 잘라 냄). 그 아래 `border-t pt-5`로 나눈 "공고 요약"(`h3`, `text-caption font-medium text-muted-foreground`)과 항목 `dl`(항목 사이 `space-y-5`): 예산(VAT)·사업기간·제출마감.
       - 이름(`dt`, `text-label font-medium`) 바로 뒤에 쪽 링크 "12쪽"(`text-brand text-caption rounded-full px-2 min-h-6`, hover `bg-brand-soft`, 낭독기 이름 "예산, 원문 12쪽 보기"). 값(`dd`, `text-body`)은 하나면 문장, 여럿이면 `list-disc ps-5` 목록, 없으면 흐린 "문서에 없음".
       - 쪽 링크를 누르면 쪽 보기로 바뀌고, 누른 링크가 숨으므로 포커스가 보기 줄의 "요약"으로 간다.
-      - 상태: 기본 정보 받는 중은 뼈대 두 줄, 실패는 요약 보기 전체 `ErrorState`(404 "공고를 찾을 수 없습니다", 그 밖 "공고 정보를 불러오지 못했습니다" + 다시 시도). 요약 받는 중은 뼈대, 요약 없음(`SUMMARY_NOT_FOUND`)은 흐린 BE 문구, 그 밖 실패는 요약 칸 `ErrorState` "요약을 불러오지 못했습니다" + 다시 시도.
+      - 그 아래 `border-t pt-5`로 나눈 "분류"(`h3`, 같은 모양): 분야·기술·핵심어 줄의 `dl`(줄 사이 `space-y-2`). 이름(`dt`, `w-12 text-caption text-muted-foreground`) 오른쪽에 태그 `ul`(`flex-wrap gap-1.5`), 태그는 `rounded-full bg-secondary px-2 py-0.5 text-caption text-secondary-foreground`. 누를 수 없는 글자라 포커스가 멈추지 않는다. 빈 줄은 빼고, 세 줄 다 비면 "분류"가 없다.
+      - 상태: 받는 중은 뼈대(기본 정보 두 줄, 요약 네 줄), 실패는 요약 보기 전체 `ErrorState`(404 "공고를 찾을 수 없습니다", 그 밖 "공고 정보를 불러오지 못했습니다" + 다시 시도).
     - 본문: PDF를 Blob으로 받아 `blob:` 주소 iframe(`#page=N&navpanes=0`). `navpanes=0`은 Chromium 내장 뷰어의 쪽 미리보기 열을 숨긴다. 받는 중은 `Skeleton` 세 줄 + 낭독용 "원문을 불러오는 중입니다", 실패는 `ErrorState`(404 "원문을 찾을 수 없습니다", 그 밖 "원문을 불러오지 못했습니다" + 다시 시도).
     - 닫기: ✕ 버튼, Esc(넓은 화면은 포커스가 패널 안에 있을 때, PDF iframe 안은 빼고), 뒤로 가기. 어느 쪽이든 포커스가 마지막에 열려 있던 출처의 채팅 링크(본문 알약이 먼저)로 돌아온다. 패널 안 번호 줄로 바꿨으면 바꾼 출처다(리뷰 09).
     - PDF Blob은 응답 형식과 상관없이 `application/pdf`로 다룬다. `blob:` 주소가 앱과 같은 출처라 HTML이면 앱 권한으로 스크립트가 돈다(리뷰 08).
@@ -375,3 +376,4 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - 2026-12-16: [phase 03](phases/03-app-shell.md). chat UI(Perplexity형) 앱 틀과 질문창 규칙(4.8).
 - 2026-12-16: [phase 04](phases/04-conversation-api.md). 대화 화면 규칙(4.8): 내 질문 말풍선(긴 질문 6줄 + 펼치기)과 본문 폭 AI 답, 보이지 않는 `h1`, 진행 문구, 실패·다시 묻기, 후속 질문창.
 - 2026-12-16: [phase 06](phases/06-contract-v2.md). 답 없는 질문은 재시도 버튼만, 답변 중 표시(4.8).
+- 2026-12-21: [phase 17](phases/17-metadata-v6.md). 출처 패널 요약 보기를 계약 v6 metadata로: 기본 정보에 사업 유형, 공고 요약은 예산(VAT)·사업기간·제출마감, 분야·기술·핵심어 태그(4.8).
