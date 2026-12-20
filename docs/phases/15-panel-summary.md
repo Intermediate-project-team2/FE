@@ -1,11 +1,11 @@
 # Phase 15: 출처 패널에서 공고 요약 보기 (공고 화면 없애기)
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: [13 공고 화면](13-document-screen.md) (완료, PR #31)
 - 관련 이슈: #34
 - 브랜치: `feat/34-panel-summary` (`feat/30-document-screen` 위에 쌓음, 위험 1)
-- 계획 커밋:
-- 구현 커밋:
+- 계획 커밋: `56e5a97` (계획 변경 `9b3cb5a`)
+- 구현 커밋: `6285b99` (RED `a681528`), 문서 `b2dedb5`
 - 리뷰 문서: [15-panel-summary-review.md](../reviews/15-panel-summary-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -127,7 +127,7 @@
 
 - 보기 버튼 줄: `nav aria-label="패널 보기"`(요약은 원문이 아니라서 "원문 보기 고르기" 대신). `요약`은 번호 알약과 같은 높이의 알약(`bg-secondary`, 지금 보기면 `bg-foreground text-background`)이다. 번호는 `CitationPill`(틸, AI 근거 표시) 그대로.
 - 쪽 표시(`12쪽`)는 보기 버튼 줄 오른쪽 끝 `text-caption text-muted-foreground`.
-- 요약 보기 여백은 `px-4 py-4`, 기본 정보 `text-label text-muted-foreground`, "공고 요약" `text-label font-medium`(패널이라 h1급 글자를 쓰지 않는다).
+- 요약 보기 여백은 `px-4 py-4`, 기본 정보 `text-label text-muted-foreground`. "공고 요약"은 `border-t pt-5`로 나누고 `text-caption font-medium text-muted-foreground`다(패널이라 h1급 글자를 쓰지 않고, 항목 이름과 구별한다).
 - 쪽 알약 `[12쪽]`: phase 13 모양(`text-caption text-brand`, hover `bg-brand-soft`)에, 자리만 이름 바로 뒤로.
 
 ### 접근성
@@ -182,14 +182,14 @@
 
 ## 작업 단계
 
-- [ ] 1. 이슈·브랜치, 이 문서 커밋·푸시
-- [ ] 2. 테스트 먼저(RED): `source-param.test.ts`, 통합
-- [ ] 3. `source-param.ts` 보기 주소
-- [ ] 4. `SourcePanel` 머리·보기 버튼·보기 셋, `DocumentSummary`
-- [ ] 5. 알약·출처 목록 줄이 요약으로 열기
-- [ ] 6. 공고 화면·라우트·`document-link` 지우기
-- [ ] 7. Playwright
-- [ ] 8. 문서(design-system 4.8, architecture 3장)
+- [x] 1. 이슈·브랜치, 이 문서 커밋·푸시
+- [x] 2. 테스트 먼저(RED): `source-param.test.ts`, 통합
+- [x] 3. `source-param.ts` 보기 주소
+- [x] 4. `SourcePanel` 머리·보기 버튼·보기 셋, `DocumentSummary`
+- [x] 5. 알약·출처 목록 줄이 요약으로 열기
+- [x] 6. 공고 화면·라우트·`document-link` 지우기
+- [x] 7. Playwright
+- [x] 8. 문서(design-system 4.8, architecture 3장)
 
 ## 완료 기준
 
@@ -213,3 +213,4 @@
 - 2026-12-20: 작성
 - 2026-12-20: 승인(이슈 #34). PR #31이 열려 있어 `feat/30` 위에 쌓는다
 - 2026-12-20: 계획 변경 - 테스트를 쓰며 정함. ① 숨긴 보기는 `hidden` 대신 `invisible` + `inert`다. `display: none`이면 요약의 스크롤 자리가 사라진다. ② 보기 줄 이름은 "패널 보기"다. 요약은 원문이 아니다. ③ 지우는 테스트(`document-link.test.ts`·`page-param.test.ts`)는 RED가 아니라 그 코드를 지우는 커밋에서 같이 지운다(RED 커밋은 돌릴 테스트가 있어야 한다).
+- 2026-12-20: 구현 끝. 구현 중 변경: ① "공고 요약" 제목이 항목 이름("예산")과 같은 글자라 위계가 없어(Playwright), 위에 선을 두고 흐린 작은 글자로 바꿨다. ② 패널 안 링크가 보기까지 따져 `aria-current`를 정하도록 `SourceLink`에 `current`를 더했다. ③ 실제 브라우저에서 확인: 요약 스크롤 자리 유지(200 → 200), 쪽 링크 뒤 포커스 "공고 요약", Tab이 숨은 요약을 건너뜀. PDF iframe 안에 포커스가 있으면 Esc가 패널을 닫지 않는다(phase 08부터, 브라우저 뷰어가 키를 받음).
