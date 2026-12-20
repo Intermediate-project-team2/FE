@@ -1,12 +1,12 @@
 # Phase 16: 대화 화면 나눠 받기 (번들 나누기)
 
-- 상태: 리뷰 중
+- 상태: 완료
 - 선행 phase: [15 출처 패널에서 공고 요약 보기](15-panel-summary.md) (PR #35, 2026-12-20 머지 `cdb4ffe`). 15가 공고 화면(`pages/document`)과 그 라우트를 지우므로, 15가 `main`에 들어간 뒤 그 위에서 시작한다.
 - 관련 이슈: #36
 - 브랜치: `refactor/36-code-splitting`
 - 계획 커밋: `d54aadb`
 - 구현 커밋: `8859141` (라우터), `54d3b6c` (빌드 설정), 문서 `f670404`. TDD 대상이 없어 RED 커밋 없음
-- 리뷰 문서: [16-code-splitting-review.md](../reviews/16-code-splitting-review.md) (리뷰 단계에서 작성)
+- 리뷰 문서: [16-code-splitting-review.md](../reviews/16-code-splitting-review.md) (통과)
 
 ## 목표
 
@@ -110,13 +110,13 @@ TDD 대상(`src/`의 `.ts`)을 바꾸지 않는다. 바꾸는 파일은 `router.
 
 ## 완료 기준
 
-- [ ] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
-- [ ] 목을 끈 `pnpm build`에 500 kB 경고가 없다.
-- [ ] 첫 덩어리(`index-*.js`)에 마크다운 패키지(`react-markdown`, `micromark*`, `mdast-*`)와 `src/pages/conversation`이 없다(sourcemap으로 확인).
-- [ ] `react`, `react-dom`, `scheduler`, `react-router`가 `vendor-react-*.js` 한 덩어리에 있다.
-- [ ] 로그인 화면과 첫 화면을 열면 대화 덩어리를 첫 화면이 정해진 뒤(첫 그리기를 막지 않고) 한 번 받고, 대화로 옮길 때 다시 받지 않는다.
-- [ ] 주소로 대화를 바로 열어도(새로고침) 지금과 같이 뜬다. 대화 덩어리를 못 받으면 `RouteErrorPage`가 뜬다.
-- [ ] `architecture.md`에 무엇을 왜 떼었는지 적혀 있다.
+- [x] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
+- [x] 목을 끈 `pnpm build`에 500 kB 경고가 없다.
+- [x] 첫 덩어리(`index-*.js`)에 마크다운 패키지(`react-markdown`, `micromark*`, `mdast-*`)와 `src/pages/conversation`이 없다(sourcemap으로 확인).
+- [x] `react`, `react-dom`, `scheduler`, `react-router`가 `vendor-react-*.js` 한 덩어리에 있다.
+- [x] 로그인 화면과 첫 화면을 열면 대화 덩어리를 첫 화면이 정해진 뒤(첫 그리기를 막지 않고) 한 번 받고, 대화로 옮길 때 다시 받지 않는다.
+- [x] 주소로 대화를 바로 열어도(새로고침) 지금과 같이 뜬다. 대화 덩어리를 못 받으면 `RouteErrorPage`가 뜬다.
+- [x] `architecture.md`에 무엇을 왜 떼었는지 적혀 있다.
 
 ## 위험과 열린 질문
 
@@ -129,3 +129,4 @@ TDD 대상(`src/`의 `.ts`)을 바꾸지 않는다. 바꾸는 파일은 `router.
 - 2026-12-20: 작성
 - 2026-12-20: 승인. 같은 날 사용자 요청으로 PR #35(phase 15)를 먼저 머지하고(`cdb4ffe`) 그 위에 브랜치를 만듦
 - 2026-12-20: 구현 끝. 미리 받기 시점의 말을 실제 동작에 맞게 고침: "첫 화면이 그려진 뒤"가 아니라 "첫 화면이 정해진 뒤(loader 끝)". 라우터 구독은 React가 그리기 전에 불려서, 배포 빌드에서 요청 206ms, 로그인 화면 `h1` 246ms였다. 요청은 기다리지 않아 첫 그리기를 막지 않으므로 코드는 그대로 둠. 덩어리 이름은 `ConversationPage-*`가 아니라 `conversation-*`(동적 import한 모듈 이름)
+- 2026-12-20: 완료. 리뷰 통과(발견 1 낮음: 정적 import로 되돌아가는 것을 막는 검사 없음, 그대로 둠)
