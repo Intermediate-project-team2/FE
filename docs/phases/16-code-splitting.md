@@ -1,11 +1,11 @@
 # Phase 16: 대화 화면 나눠 받기 (번들 나누기)
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: [15 출처 패널에서 공고 요약 보기](15-panel-summary.md) (PR #35, 2026-12-20 머지 `cdb4ffe`). 15가 공고 화면(`pages/document`)과 그 라우트를 지우므로, 15가 `main`에 들어간 뒤 그 위에서 시작한다.
 - 관련 이슈: #36
 - 브랜치: `refactor/36-code-splitting`
-- 계획 커밋:
-- 구현 커밋:
+- 계획 커밋: `d54aadb`
+- 구현 커밋: `8859141` (라우터), `54d3b6c` (빌드 설정), 문서 `f670404`. TDD 대상이 없어 RED 커밋 없음
 - 리뷰 문서: [16-code-splitting-review.md](../reviews/16-code-splitting-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -39,16 +39,17 @@
 
 1. **대화 화면을 라우트 `lazy`로** (`app/router/router.tsx`): `conversations/:conversationId` 라우트의 `Component`를 `lazy: () => import('@/pages/conversation')`로 바꾼다. 화면 코드와 마크다운 패키지가 따로 한 덩어리가 된다.
    - 로그인·첫 화면·없는 주소(`NotFoundPage`)·에러 화면은 지금처럼 첫 덩어리에 둔다. 작아서 떼어도 얻는 것이 없다.
-2. **미리 받기**: 라우터의 첫 화면이 다 그려진 뒤(`initialized`이고 이동 중이 아님) 대화 화면 덩어리를 한 번 미리 받는다. 첫 화면에서 질문을 보내면 `accepted` 뒤에 대화 화면으로 옮기는데, 이때 덩어리를 기다리지 않게 하기 위해서다. 첫 화면을 그리는 것은 막지 않는다.
+2. **미리 받기**: 라우터의 첫 화면이 정해진 뒤(loader 끝, `initialized`이고 이동 중이 아님) 대화 화면 덩어리를 한 번 미리 받는다. 요청은 React가 그 화면을 그리기 직전에 나가지만 기다리지 않는다. 첫 화면에서 질문을 보내면 `accepted` 뒤에 대화 화면으로 옮기는데, 이때 덩어리를 기다리지 않게 하기 위해서다. 첫 화면을 그리는 것은 막지 않는다.
 3. **React 묶음** (`vite.config.ts`): `react`, `react-dom`, `scheduler`, `react-router`를 `vendor-react` 한 덩어리로 묶는다(약 310 kB).
 4. **문서**: `architecture.md` 1장 "왜 이렇게 골랐나" 아래 또는 2장 라우터 설명에 덩어리 나누기(무엇을 왜 떼었나, 미리 받기, 덩어리를 못 받으면 에러 화면)를 더한다.
 
-예상 결과(압축 전, 구현 때 실제 값으로 고친다):
+결과(목을 끈 배포 빌드, 압축 전, `54d3b6c`). 계획 때 예상은 `index` 약 196 kB, `vendor-react` 약 310 kB, 대화 화면 약 180 kB였다.
 
 ```
-index-*.js          약 196 kB   앱 코드, cn, TanStack Query, Radix …
-vendor-react-*.js   약 310 kB   react, react-dom, scheduler, react-router
-ConversationPage-*.js 약 180 kB 대화 화면 + 마크다운       ← 첫 화면이 그려진 뒤 받음
+index-*.js             182.77 kB (gzip  52.98)  앱 코드, cn, TanStack Query, Radix …
+vendor-react-*.js      317.16 kB (gzip  99.92)  react, react-dom, scheduler, react-router
+conversation-*.js      188.25 kB (gzip  57.16)  대화 화면 + 마크다운     ← 첫 화면이 정해진 뒤 미리 받음
+rolldown-runtime-*.js    0.72 kB (gzip   0.42)  묶음을 나누면 rolldown이 빼는 공통 도우미
 ```
 
 ### 하지 않는 것
@@ -95,17 +96,17 @@ TDD 대상(`src/`의 `.ts`)을 바꾸지 않는다. 바꾸는 파일은 `router.
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `lazy` 라우트로도 대화 화면이 그대로 뜬다 | 기존 `app/app-flow.test.tsx` 전체 통과 (첫 화면 질문 → 대화로 이동, 사이드바로 대화 열기, 주소로 바로 열기, 출처 패널, 로그인 만료 등). Vitest는 동적 import를 그대로 처리한다 |
 | 덩어리가 나뉜다                           | 목을 끈 `pnpm build` 출력: 크기 경고 없음, `vendor-react-*`·대화 화면 덩어리가 따로 있음, sourcemap으로 첫 덩어리에 마크다운 패키지가 없음                                     |
-| 첫 화면 뒤 미리 받기, 한 번만 받기        | Playwright(실제 BE 또는 `pnpm preview` + 목): 로그인 화면·첫 화면에서 대화 덩어리 요청이 첫 그리기 뒤에 한 번, 대화로 옮길 때 다시 받지 않음                                   |
+| 첫 화면 뒤 미리 받기, 한 번만 받기        | Playwright(실제 BE 또는 `pnpm preview` + 목): 로그인 화면·첫 화면에서 대화 덩어리 요청이 첫 화면이 정해진 뒤 한 번, 대화로 옮길 때 다시 받지 않음                              |
 | 덩어리를 못 받을 때                       | Playwright에서 대화 덩어리 요청을 막고 주소로 대화를 열면 `RouteErrorPage`와 `새로고침`이 보임                                                                                 |
 
 ## 작업 단계
 
-- [ ] 1. phase 15(PR #35)가 `main`에 들어간 것을 확인하고 그 위에 브랜치를 만든다.
-- [ ] 2. 지금 빌드 크기를 다시 잰다(목 끔, sourcemap).
-- [ ] 3. `router.tsx`: 대화 라우트를 `lazy`로 바꾸고, 첫 화면 뒤 미리 받기를 더한다. `pnpm test` 통과.
-- [ ] 4. `vite.config.ts`: `vendor-react` 묶음. `pnpm build`에 경고가 없는지, 덩어리 크기를 잰다.
-- [ ] 5. `architecture.md`에 덩어리 나누기를 적는다.
-- [ ] 6. Playwright로 미리 받기, 바로 열기, 덩어리 실패를 본다(1440·390, 라이트·다크).
+- [x] 1. phase 15(PR #35)가 `main`에 들어간 것을 확인하고 그 위에 브랜치를 만든다.
+- [x] 2. 지금 빌드 크기를 다시 잰다(목 끔, sourcemap).
+- [x] 3. `router.tsx`: 대화 라우트를 `lazy`로 바꾸고, 첫 화면 뒤 미리 받기를 더한다. `pnpm test` 통과.
+- [x] 4. `vite.config.ts`: `vendor-react` 묶음. `pnpm build`에 경고가 없는지, 덩어리 크기를 잰다.
+- [x] 5. `architecture.md`에 덩어리 나누기를 적는다.
+- [x] 6. Playwright로 미리 받기, 바로 열기, 덩어리 실패를 본다(1440·390, 라이트·다크).
 
 ## 완료 기준
 
@@ -113,7 +114,7 @@ TDD 대상(`src/`의 `.ts`)을 바꾸지 않는다. 바꾸는 파일은 `router.
 - [ ] 목을 끈 `pnpm build`에 500 kB 경고가 없다.
 - [ ] 첫 덩어리(`index-*.js`)에 마크다운 패키지(`react-markdown`, `micromark*`, `mdast-*`)와 `src/pages/conversation`이 없다(sourcemap으로 확인).
 - [ ] `react`, `react-dom`, `scheduler`, `react-router`가 `vendor-react-*.js` 한 덩어리에 있다.
-- [ ] 로그인 화면과 첫 화면을 열면 대화 덩어리를 첫 그리기 뒤에 한 번 받고, 대화로 옮길 때 다시 받지 않는다.
+- [ ] 로그인 화면과 첫 화면을 열면 대화 덩어리를 첫 화면이 정해진 뒤(첫 그리기를 막지 않고) 한 번 받고, 대화로 옮길 때 다시 받지 않는다.
 - [ ] 주소로 대화를 바로 열어도(새로고침) 지금과 같이 뜬다. 대화 덩어리를 못 받으면 `RouteErrorPage`가 뜬다.
 - [ ] `architecture.md`에 무엇을 왜 떼었는지 적혀 있다.
 
@@ -127,3 +128,4 @@ TDD 대상(`src/`의 `.ts`)을 바꾸지 않는다. 바꾸는 파일은 `router.
 
 - 2026-12-20: 작성
 - 2026-12-20: 승인. 같은 날 사용자 요청으로 PR #35(phase 15)를 먼저 머지하고(`cdb4ffe`) 그 위에 브랜치를 만듦
+- 2026-12-20: 구현 끝. 미리 받기 시점의 말을 실제 동작에 맞게 고침: "첫 화면이 그려진 뒤"가 아니라 "첫 화면이 정해진 뒤(loader 끝)". 라우터 구독은 React가 그리기 전에 불려서, 배포 빌드에서 요청 206ms, 로그인 화면 `h1` 246ms였다. 요청은 기다리지 않아 첫 그리기를 막지 않으므로 코드는 그대로 둠. 덩어리 이름은 `ConversationPage-*`가 아니라 `conversation-*`(동적 import한 모듈 이름)
