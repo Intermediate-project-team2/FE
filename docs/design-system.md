@@ -304,16 +304,20 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
   - **출처 목록** (`CitationList`): 답 아래. `section aria-label="출처"`이고, 위의 "출처"는 제목 태그가 아닌 `text-label text-muted-foreground`다.
     - 한 줄: 알약 + 사업명(`text-body`) + ` · N쪽`(`text-muted-foreground`, `page`가 null이면 없음). `quote`가 있으면 아래에 `text-caption text-muted-foreground`로 두 줄까지(`line-clamp-2`). 새 탭이 아니라서 ↗ 아이콘은 없다(phase 08).
     - 줄 전체가 출처 원문 패널을 여는 링크다(밑줄 없음). `-mx-3 px-3 py-2 rounded-lg`로 번호가 본문 왼쪽 줄과 맞고, hover와 지금 패널에 열린 줄(`aria-current`)은 `bg-secondary`.
-  - **출처 원문 패널** ([phase 08](phases/08-source-panel.md), `SourcePanel`)
-    - 출처 링크는 대화 주소에 `?source={message_id}:{n}`를 붙인다. 새로고침·Ctrl+클릭에도 남고, 뒤로 가기가 패널을 닫는다. 패널이 열린 채 다른 출처를 누르면 기록을 쌓지 않고 내용만 바뀐다.
+  - **출처 원문 패널** ([phase 08](phases/08-source-panel.md), [phase 15](phases/15-panel-summary.md), `SourcePanel`)
+    - 출처 링크는 대화 주소에 `?source={message_id}:{n}&view=summary`를 붙인다. 새로고침·Ctrl+클릭에도 남고, 뒤로 가기가 패널을 닫는다. 패널이 열린 채 다른 출처를 누르거나 패널 안에서 보기를 바꾸면 기록을 쌓지 않고 내용만 바뀐다.
+    - 보기가 셋이다(phase 15). **요약**(답의 출처 링크가 여는 처음 보기): 그 근거 공고의 기본 정보와 공고 요약. **근거**: quote와 근거 쪽 PDF. **쪽**: 요약 항목의 쪽에서 연 PDF(quote 없음). 요약과 PDF를 겹쳐 두고 안 보이는 쪽은 `invisible` + `inert`다. `display: none`이 아니라서 근거를 보다 요약으로 돌아오면 보던 스크롤 자리가 남는다.
     - `xl`(1280px) 이상: 채팅 오른쪽에 나란히. `aside aria-label="출처 원문"`, 남은 폭의 절반(`w-1/2`), 화면 높이에 붙음(`sticky top-0 h-svh`), 왼쪽 `border-l`. 채팅은 남은 칸 가운데 최대 768px 그대로다.
     - `xl` 미만: 오른쪽 `Sheet` 대화상자가 채팅을 덮는다(모바일 전체 폭, 그 위 `max-w-2xl`). 이름은 사업명. Sheet 자체 닫기 버튼은 끄고 패널 머리의 닫기를 쓴다.
-    - 머리: 사업명(`h2`, `text-body font-medium`) + `N쪽 · 공고 요약 보기`(`text-caption text-muted-foreground`) + ghost 아이콘 버튼 둘("새 탭에서 원문 열기" ↗, "원문 닫기" ✕). 아래 `border-b`.
-    - "공고 요약 보기"([phase 13](phases/13-document-screen.md))는 공고 화면으로 가는 밑줄 링크다(`text-muted-foreground`, hover `text-foreground`, `py-1`로 누르는 곳 24px 이상). 틸이 아닌 것은 AI가 만든 것이 아니라 화면 이동이라서다.
-    - 출처 번호 줄([phase 09](phases/09-source-switcher.md)): 그 답의 근거가 둘 이상이면 머리 안 아래쪽에 `nav aria-label="이 답의 출처"`. 보이는 "이 답의 출처"(`text-caption text-muted-foreground`, 낭독기는 nav 이름으로 읽음) + 번호 알약(`CitationPill`) 링크. 지금 근거는 `aria-current`로 채워진다. 링크는 `px-0.5 py-1`로 누르는 곳이 24×34px다. 누르면 기록을 쌓지 않고 패널 내용만 바뀐다.
-    - `quote`가 있으면 머리 아래에 세 줄까지(`line-clamp-3 text-caption text-muted-foreground`). PDF 속 위치를 칠할 수 없어서 찾을 글자를 보인다.
+    - 머리: 사업명(`h2`, `text-body font-medium`, 지금 근거의 공고) + ghost 아이콘 버튼 둘("새 탭에서 원문 열기" ↗, "원문 닫기" ✕). 그 아래 보기 줄, PDF 보기면 줄 오른쪽 끝에 지금 쪽 `N쪽`(`text-caption text-muted-foreground`). 아래 `border-b`.
+    - 보기 줄([phase 09](phases/09-source-switcher.md) 번호 줄, phase 15): `nav aria-label="패널 보기"`. "요약" 알약(이름 "공고 요약", `bg-secondary text-secondary-foreground text-caption font-medium`, 지금 보기면 `bg-foreground text-background`) + 이 답의 근거 번호 알약(`CitationPill`). 근거가 하나여도 둔다. 지금 보기가 `aria-current`로 채워진다(요약이면 "요약", 근거면 그 번호, 쪽이면 없음). 링크는 `px-0.5 py-1`로 누르는 곳이 24px 이상이다.
+    - 근거 보기에서 `quote`가 있으면 PDF 위에 세 줄까지(`line-clamp-3 text-caption text-muted-foreground`). PDF 속 위치를 칠할 수 없어서 찾을 글자를 보인다.
+    - 요약 보기(`DocumentSummary`, `px-4 py-4`): 기본 정보 두 줄(`text-label text-muted-foreground`): 발주기관 · 공고번호 / 예산 · 공고일 · 마감. 값이 없는 칸은 빼고, 줄이 넘어가도 `·`으로 시작하는 줄이 없다(줄 첫 `·`을 `-ms-4` + `overflow-hidden`으로 잘라 냄). 그 아래 `border-t pt-5`로 나눈 "공고 요약"(`h3`, `text-caption font-medium text-muted-foreground`)과 항목 `dl`(항목 사이 `space-y-5`).
+      - 이름(`dt`, `text-label font-medium`) 바로 뒤에 쪽 링크 "12쪽"(`text-brand text-caption rounded-full px-2 min-h-6`, hover `bg-brand-soft`, 낭독기 이름 "예산, 원문 12쪽 보기"). 값(`dd`, `text-body`)은 하나면 문장, 여럿이면 `list-disc ps-5` 목록, 없으면 흐린 "문서에 없음".
+      - 쪽 링크를 누르면 쪽 보기로 바뀌고, 누른 링크가 숨으므로 포커스가 보기 줄의 "요약"으로 간다.
+      - 상태: 기본 정보 받는 중은 뼈대 두 줄, 실패는 요약 보기 전체 `ErrorState`(404 "공고를 찾을 수 없습니다", 그 밖 "공고 정보를 불러오지 못했습니다" + 다시 시도). 요약 받는 중은 뼈대, 요약 없음(`SUMMARY_NOT_FOUND`)은 흐린 BE 문구, 그 밖 실패는 요약 칸 `ErrorState` "요약을 불러오지 못했습니다" + 다시 시도.
     - 본문: PDF를 Blob으로 받아 `blob:` 주소 iframe(`#page=N&navpanes=0`). `navpanes=0`은 Chromium 내장 뷰어의 쪽 미리보기 열을 숨긴다. 받는 중은 `Skeleton` 세 줄 + 낭독용 "원문을 불러오는 중입니다", 실패는 `ErrorState`(404 "원문을 찾을 수 없습니다", 그 밖 "원문을 불러오지 못했습니다" + 다시 시도).
-    - 닫기: ✕ 버튼, Esc(넓은 화면은 포커스가 패널 안에 있을 때), 뒤로 가기. 어느 쪽이든 포커스가 마지막에 열려 있던 출처의 채팅 링크(본문 알약이 먼저)로 돌아온다. 패널 안 번호 줄로 바꿨으면 바꾼 출처다(리뷰 09).
+    - 닫기: ✕ 버튼, Esc(넓은 화면은 포커스가 패널 안에 있을 때, PDF iframe 안은 빼고), 뒤로 가기. 어느 쪽이든 포커스가 마지막에 열려 있던 출처의 채팅 링크(본문 알약이 먼저)로 돌아온다. 패널 안 번호 줄로 바꿨으면 바꾼 출처다(리뷰 09).
     - PDF Blob은 응답 형식과 상관없이 `application/pdf`로 다룬다. `blob:` 주소가 앱과 같은 출처라 HTML이면 앱 권한으로 스크립트가 돈다(리뷰 08).
   - **clarification 선택지**: 답 아래 `outline` `sm` 버튼 줄(`flex-wrap gap-2`, `aria-label="선택지"`). 마지막 메시지이고 보내는 중·답변 중이 아닐 때만 보인다. 고른 답은 다음 질문 말풍선으로 남는다.
   - **abstain**(답하지 못함): 본문을 `text-muted-foreground`로 흐리게 한다. 출처가 없다.
@@ -335,19 +339,6 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
     - 답이 오면 그 답 블록의 위쪽이 화면 위에 온다(`scroll-mt-6`, 좁은 화면은 위 막대 `h-14`만큼 더 띄운 `scroll-mt-20`). 답이 짧으면 맨 아래에서 멈춘다.
     - 부드럽게 넘기되(`smooth`), `prefers-reduced-motion`이면 바로 옮긴다.
     - 출처 원문 패널을 열고 바꾸고 닫아도 채팅 스크롤은 그대로다. 스크롤 위치는 경로마다 하나다(`ScrollRestoration`의 `getKey`가 `pathname`). 닫을 때 출처 링크로 돌려보내는 포커스도 화면을 옮기지 않는다(`preventScroll`).
-- **공고 화면** ([phase 13](phases/13-document-screen.md), `/documents/:docId`)
-  - 이 화면만 `PageMain`(최대 768px) 대신 남은 폭을 다 쓴다(PDF를 나란히 두려고). 머리와 요약 칸은 다른 화면과 같은 왼쪽 여백(`px-4 md:px-10`)에 선다.
-  - **머리**: (출처 패널에서 왔을 때만) "← 대화로 돌아가기"(`text-label text-muted-foreground`, 누르면 뒤로 가기, 주소는 그 대화라 Ctrl·Cmd+클릭이면 새 탭), `h1` 사업명(`text-h1 font-semibold`), 기본 정보 두 줄(`text-body text-muted-foreground`): 발주기관 · 공고번호 / 예산 · 공고일 · 마감. 값이 없는 칸은 뺀다. 이름표는 글자에 붙인다("예산 350,000,000원").
-    - 줄이 넘어가도 `·`으로 시작하는 줄이 없다. `·`은 각 항목 앞에 붙고 줄 첫 항목의 `·`은 왼쪽 밖으로 밀려 잘린다(`-ms-4` + `overflow-hidden`). 한 줄보다 긴 항목은 안에서 줄을 바꾸고 둘째 줄이 글자 첫 줄에 맞춘다.
-  - **넓은 화면(`xl` 이상)**: 머리 아래 `border-b`. 왼쪽 "공고 요약"(`w-2/5`, 최소 20rem), 오른쪽 PDF(남은 폭, `border-l`, `sticky top-0 h-svh`). 요약은 페이지와 함께 스크롤되고 PDF는 화면 위에 붙는다.
-    - PDF 위 작은 머리: "원문"(`text-label font-medium`) + `N쪽`(`text-caption text-muted-foreground`) + "새 탭에서 원문 열기" ↗.
-  - **요약**: `h2` "공고 요약"(`text-h3 font-medium`), 항목은 `dl`(항목 사이 `space-y-5`).
-    - 이름(`dt`, `text-label font-medium`)과 오른쪽 끝 쪽 링크 "12쪽". 값(`dd`, `text-body`)은 하나면 문장, 여럿이면 `list-disc ps-5` 목록, 없으면 흐린 "문서에 없음".
-    - 쪽 링크는 원문 링크라 `text-brand`(1.2)다. `rounded-full px-2 min-h-6 text-caption`, hover와 지금 쪽(`aria-current`)은 `bg-brand-soft`(대비 4.90·8.73, 1.5). 낭독기 이름은 "예산, 원문 12쪽 보기".
-    - 쪽 링크는 주소의 `?page=N`을 기록을 쌓지 않고 바꾼다. 포커스는 누른 링크에 남는다. 처음 쪽은 들어온 출처의 쪽이고 없으면 첫 쪽이다.
-  - **좁은 화면(`xl` 미만)**: 본문에 PDF가 없다. 머리 끝에 `outline` `sm` "원문 보기". 쪽 링크나 "원문 보기"를 누르면 출처 패널처럼 오른쪽 `Sheet` 대화상자가 화면을 덮는다(이름 "{사업명} 원문", 머리에 `N쪽`·↗·✕). 닫으면 누른 링크·버튼으로 포커스가 돌아온다.
-  - **상태**: 기본 정보 받는 중은 뼈대 세 줄. 404는 화면 전체 `ErrorState` "공고를 찾을 수 없습니다" + "첫 화면으로", 그 밖은 "공고를 불러오지 못했습니다" + 다시 시도. 요약 받는 중은 요약 칸 뼈대, 요약 없음(`SUMMARY_NOT_FOUND`)은 흐린 BE 문구("아직 요약이 준비되지 않았습니다."), 그 밖 실패는 요약 칸 `ErrorState` "요약을 불러오지 못했습니다" + 다시 시도. PDF 상태는 출처 패널과 같다(`DocumentPdf`).
-  - 탭 제목은 사업명이다.
 
 ## 5. 모션
 
