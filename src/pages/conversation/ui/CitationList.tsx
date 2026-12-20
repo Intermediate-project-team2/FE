@@ -6,7 +6,7 @@ import { SourceLink } from './SourceLink'
 
 /**
  * 답 아래 출처 목록 (design-system 4.8). 한 줄 전체가 출처 원문 패널을 여는 링크다 (phase 08).
- * 패널에 열린 줄은 바탕이 깔린다(`aria-current`).
+ * 패널은 그 공고의 요약으로 열린다 (phase 15). 패널에 열린 줄은 바탕이 깔린다(`aria-current`).
  * "출처"는 제목 태그가 아니라 section의 이름이다. 답 안의 제목 순서와 겹치지 않게 한다.
  * 줄은 좌우 여백만큼 밖으로 내서(-mx-3) 번호가 본문 왼쪽 줄과 맞는다.
  */
@@ -25,7 +25,7 @@ export function CitationList({
         {citations.map((citation) => (
           <li key={citation.number}>
             <SourceLink
-              to={sourceSearch(messageId, citation.number)}
+              to={sourceSearch(messageId, citation.number, { kind: 'summary' })}
               className="-mx-3 flex items-start gap-3 rounded-lg px-3 py-2 no-underline transition-colors hover:bg-secondary aria-[current=true]:bg-secondary"
             >
               <span className="sr-only">출처 {citation.number}:</span>{' '}
