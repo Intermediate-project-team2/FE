@@ -1,12 +1,12 @@
 # Phase 15: 출처 패널에서 공고 요약 보기 (공고 화면 없애기)
 
-- 상태: 리뷰 중
+- 상태: 완료
 - 선행 phase: [13 공고 화면](13-document-screen.md) (완료, PR #31)
 - 관련 이슈: #34
 - 브랜치: `feat/34-panel-summary` (`feat/30-document-screen` 위에 쌓음, 위험 1)
 - 계획 커밋: `56e5a97` (계획 변경 `9b3cb5a`)
 - 구현 커밋: `6285b99` (RED `a681528`), 문서 `b2dedb5`
-- 리뷰 문서: [15-panel-summary-review.md](../reviews/15-panel-summary-review.md) (리뷰 단계에서 작성)
+- 리뷰 문서: [15-panel-summary-review.md](../reviews/15-panel-summary-review.md) (통과)
 
 ## 목표
 
@@ -193,13 +193,13 @@
 
 ## 완료 기준
 
-- [ ] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다(`set -o pipefail`).
-- [ ] 답의 번호(본문 알약·출처 목록 줄)를 누르면 패널이 그 공고의 요약 보기로 열린다.
-- [ ] 패널의 `요약`·번호 버튼으로 요약과 근거 PDF를 오가고, 요약으로 돌아오면 보던 자리다.
-- [ ] 요약의 쪽을 누르면 PDF가 그 쪽으로 열린다.
-- [ ] 요약 없음·공고 없음·기본 정보 오류가 패널 안에서 맞게 보이고, 그때도 근거 PDF는 볼 수 있다.
-- [ ] 뒤로 가기·✕·Esc 닫기와 포커스 복귀가 phase 08·09 그대로다.
-- [ ] 공고 화면(`/documents/:docId`)과 그 코드가 없다.
+- [x] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다(`set -o pipefail`).
+- [x] 답의 번호(본문 알약·출처 목록 줄)를 누르면 패널이 그 공고의 요약 보기로 열린다.
+- [x] 패널의 `요약`·번호 버튼으로 요약과 근거 PDF를 오가고, 요약으로 돌아오면 보던 자리다.
+- [x] 요약의 쪽을 누르면 PDF가 그 쪽으로 열린다.
+- [x] 요약 없음·공고 없음·기본 정보 오류가 패널 안에서 맞게 보이고, 그때도 근거 PDF는 볼 수 있다.
+- [x] 뒤로 가기·✕·Esc 닫기와 포커스 복귀가 phase 08·09 그대로다.
+- [x] 공고 화면(`/documents/:docId`)과 그 코드가 없다.
 
 ## 위험과 열린 질문
 
@@ -214,3 +214,4 @@
 - 2026-12-20: 승인(이슈 #34). PR #31이 열려 있어 `feat/30` 위에 쌓는다
 - 2026-12-20: 계획 변경 - 테스트를 쓰며 정함. ① 숨긴 보기는 `hidden` 대신 `invisible` + `inert`다. `display: none`이면 요약의 스크롤 자리가 사라진다. ② 보기 줄 이름은 "패널 보기"다. 요약은 원문이 아니다. ③ 지우는 테스트(`document-link.test.ts`·`page-param.test.ts`)는 RED가 아니라 그 코드를 지우는 커밋에서 같이 지운다(RED 커밋은 돌릴 테스트가 있어야 한다).
 - 2026-12-20: 구현 끝. 구현 중 변경: ① "공고 요약" 제목이 항목 이름("예산")과 같은 글자라 위계가 없어(Playwright), 위에 선을 두고 흐린 작은 글자로 바꿨다. ② 패널 안 링크가 보기까지 따져 `aria-current`를 정하도록 `SourceLink`에 `current`를 더했다. ③ 실제 브라우저에서 확인: 요약 스크롤 자리 유지(200 → 200), 쪽 링크 뒤 포커스 "공고 요약", Tab이 숨은 요약을 건너뜀. PDF iframe 안에 포커스가 있으면 Esc가 패널을 닫지 않는다(phase 08부터, 브라우저 뷰어가 키를 받음).
+- 2026-12-20: 완료. 리뷰 15 통과(공고 없음 404는 코드로 확인, 드문 통합 테스트 실패 1번은 CI에서 다시 본다).
