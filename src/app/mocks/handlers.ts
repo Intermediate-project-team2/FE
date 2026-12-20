@@ -16,7 +16,7 @@ import {
   startPendingRun,
   unansweredQuestion,
 } from './conversations'
-import { DOCUMENT_METADATA, DOCUMENT_SUMMARY } from './documents'
+import { DOCUMENT_METADATA } from './documents'
 import { samplePdf } from './sample-pdf'
 import { currentConsultant, endSession, MOCK_ACCOUNT, startSession } from './session'
 
@@ -190,22 +190,13 @@ export const handlers = [
     })
   }),
 
-  // 10. 공고 기본 정보 (phase 13). R023·R031·R047 밖은 404
+  // 10. 공고 기본 정보 (계약 v6, phase 13·17). R023·R031·R047 밖은 404.
+  // 11번(요약)은 BE도 아직 mock이라 화면이 부르지 않는다(phase 17). 목도 두지 않는다.
   http.get(`${API}/documents/:docId/metadata`, async ({ params }) => {
     await delay(200)
     const metadata = DOCUMENT_METADATA[String(params.docId)]
     if (!metadata) return documentNotFound()
     return HttpResponse.json(metadata)
-  }),
-
-  // 11. 공고 요약 (phase 13). 공고가 있는데 요약이 없으면 SUMMARY_NOT_FOUND (R031·R047)
-  http.get(`${API}/documents/:docId/summary`, async ({ params }) => {
-    await delay(400)
-    const docId = String(params.docId)
-    if (!DOCUMENT_METADATA[docId]) return documentNotFound()
-    const summary = DOCUMENT_SUMMARY[docId]
-    if (!summary) return error(404, 'SUMMARY_NOT_FOUND', '아직 요약이 준비되지 않았습니다.')
-    return HttpResponse.json(summary)
   }),
 
   // 8. 대화 목록

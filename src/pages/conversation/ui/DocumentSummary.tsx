@@ -3,11 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 
 import {
   documentMetadataQuery,
-  documentSummaryQuery,
-  formatBudget,
   formatDate,
-  formatDeadline,
-  isSummaryMissing,
+  noticeSummary,
   type DocumentMetadata,
   type SummaryItem,
 } from '@/entities/document'
@@ -25,13 +22,14 @@ type DocumentSummaryProps = {
 }
 
 /**
- * 출처 패널의 요약 보기 (phase 15, 계약 10·11번). 그 근거 공고의 기본 정보 아래에 "공고 요약" 항목이다.
- * 10·11번을 함께 보낸다. 기본 정보를 받지 못하면 요약 대신 오류만 보인다(근거 PDF는 보기 줄로 볼 수 있다).
+ * 출처 패널의 요약 보기 (phase 15·17, 계약 v6 10번). 그 근거 공고의 기본 정보, "공고 요약" 세 항목, "분류" 태그다.
+ * 11번(summary)은 BE가 아직 mock이라 부르지 않고, 요약 항목도 10번 값으로 만든다(phase 17).
+ * 기본 정보를 받지 못하면 오류만 보인다(근거 PDF는 보기 줄로 볼 수 있다).
  */
 export function DocumentSummary({ docId, pageHref, onOpenPage }: DocumentSummaryProps) {
   const metadata = useQuery(documentMetadataQuery(docId))
-  const summary = useQuery(documentSummaryQuery(docId))
-  const headingId = useId()
+  const summaryId = useId()
+  const tagsId = useId()
 
   if (metadata.isError) {
     return (
@@ -48,67 +46,59 @@ export function DocumentSummary({ docId, pageHref, onOpenPage }: DocumentSummary
     )
   }
 
+  const notice = metadata.data
+
   return (
     <div className="space-y-6 px-4 py-4">
-      {metadata.isPending ? (
+      {notice === undefined ? (
         <div className="space-y-2">
           <p role="status" className="sr-only">
             공고 정보를 불러오는 중입니다
           </p>
           <Skeleton className="h-4 w-2/3" />
-          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-4 w-1/3" />
         </div>
       ) : (
-        <NoticeFacts notice={metadata.data} />
+        <NoticeFacts notice={notice} />
       )}
 
       {/* 기본 정보와 요약 항목 사이를 선으로 나누고, 제목은 항목 이름("예산")과 달리 흐린 작은 글자다 */}
-      <section aria-labelledby={headingId} className="space-y-4 border-t border-border pt-5">
-        <h3 id={headingId} className="text-caption font-medium text-muted-foreground">
+      <section aria-labelledby={summaryId} className="space-y-4 border-t border-border pt-5">
+        <h3 id={summaryId} className="text-caption font-medium text-muted-foreground">
           공고 요약
         </h3>
-        {summary.isPending ? (
+        {notice === undefined ? (
           <div className="space-y-3">
-            <p role="status" className="sr-only">
-              요약을 불러오는 중입니다
-            </p>
-            <Skeleton className="h-4 w-1/3" />
-            <Skeleton className="h-4 w-3/4" />
             <Skeleton className="h-4 w-1/4" />
             <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-4 w-1/4" />
+            <Skeleton className="h-4 w-1/2" />
           </div>
-        ) : summary.isError ? (
-          isSummaryMissing(summary.error) ? (
-            // 요약이 아직 없는 것은 오류가 아니다. BE 문구를 흐리게 보이고 기본 정보·PDF는 그대로 쓴다
-            <p className="text-body text-muted-foreground">{summary.error.message}</p>
-          ) : (
-            <ErrorState
-              error={summary.error}
-              titles={{ notFound: '공고를 찾을 수 없습니다', failed: '요약을 불러오지 못했습니다' }}
-              onRetry={() => void summary.refetch()}
-            />
-          )
-        ) : summary.data.length === 0 ? (
-          <p className="text-body text-muted-foreground">요약 항목이 없습니다.</p>
         ) : (
-          <SummaryList items={summary.data} pageHref={pageHref} onOpenPage={onOpenPage} />
+          <SummaryList items={noticeSummary(notice)} pageHref={pageHref} onOpenPage={onOpenPage} />
         )}
       </section>
+
+      {notice !== undefined && hasTags(notice) && (
+        <section aria-labelledby={tagsId} className="space-y-4 border-t border-border pt-5">
+          <h3 id={tagsId} className="text-caption font-medium text-muted-foreground">
+            분류
+          </h3>
+          <NoticeTags notice={notice} />
+        </section>
+      )}
     </div>
   )
 }
 
-/** 기본 정보 두 줄: 발주기관·공고번호, 예산·공고일·마감. 값이 없는 칸은 뺀다 (phase 13) */
+/** 기본 정보 두 줄: 발주기관·사업 유형·공고번호, 공고일. 값이 없는 칸은 뺀다 (phase 13·17) */
 function NoticeFacts({ notice }: { notice: DocumentMetadata }) {
   const who = [
-    notice.organization,
-    notice.noticeNumber !== null && `공고번호 ${notice.noticeNumber}`,
+    notice.agency,
+    notice.category,
+    notice.noticeNo !== null && `공고번호 ${notice.noticeNo}`,
   ]
-  const when = [
-    notice.budget !== null && `예산 ${formatBudget(notice.budget)}`,
-    notice.publishedAt !== null && `공고일 ${formatDate(notice.publishedAt)}`,
-    notice.deadlineAt !== null && `마감 ${formatDeadline(notice.deadlineAt)}`,
-  ]
+  const when = [notice.noticeDate !== null && `공고일 ${formatDate(notice.noticeDate)}`]
   return (
     <div className="space-y-1 text-label text-muted-foreground">
       <FactLine facts={who} />
@@ -122,12 +112,12 @@ function NoticeFacts({ notice }: { notice: DocumentMetadata }) {
  * 줄 첫 항목의 `·`은 왼쪽 밖으로 밀려 잘린다(`-ms-4` + 부모 `overflow-hidden`). 그래서 `·`으로 시작하는 줄이 없다.
  */
 function FactLine({ facts }: { facts: (string | false)[] }) {
-  const shown = facts.filter((fact): fact is string => fact !== false)
+  const shown = facts.filter((fact): fact is string => fact !== false && fact !== '')
   if (shown.length === 0) return null
   return (
     <p className="flex flex-wrap gap-x-4 overflow-hidden">
-      {shown.map((fact) => (
-        <span key={fact} className="-ms-4 flex min-w-0">
+      {shown.map((fact, index) => (
+        <span key={`${index}-${fact}`} className="-ms-4 flex min-w-0">
           <span aria-hidden className="w-4 shrink-0 text-center">
             ·
           </span>
@@ -146,7 +136,7 @@ type SummaryListProps = {
 }
 
 /**
- * 요약 항목 (계약 11번). 배열 순서대로, 이름 바로 뒤에 쪽 링크, 아래에 값(하나면 문장, 여럿이면 목록, 없으면 "문서에 없음").
+ * 요약 항목. 순서대로, 이름 바로 뒤에 쪽 링크, 아래에 값(하나면 문장, 여럿이면 목록, 없으면 "문서에 없음").
  * 쪽 링크는 패널을 그 쪽의 PDF 보기로 바꾼다(기록을 쌓지 않음).
  */
 function SummaryList({ items, pageHref, onOpenPage }: SummaryListProps) {
@@ -180,6 +170,40 @@ function SummaryList({ items, pageHref, onOpenPage }: SummaryListProps) {
                 ))}
               </ul>
             )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+const tagRows = (notice: DocumentMetadata) =>
+  [
+    { label: '분야', tags: notice.domain },
+    { label: '기술', tags: notice.techTags },
+    { label: '핵심어', tags: notice.keywords },
+  ].filter((row) => row.tags.length > 0)
+
+const hasTags = (notice: DocumentMetadata) => tagRows(notice).length > 0
+
+/** 분류 태그 (phase 17): 분야·기술·핵심어. 누를 수 없는 글자라 포커스가 멈추지 않는다. 빈 줄은 뺀다 */
+function NoticeTags({ notice }: { notice: DocumentMetadata }) {
+  return (
+    <dl className="space-y-2">
+      {tagRows(notice).map((row) => (
+        <div key={row.label} className="flex gap-3">
+          <dt className="w-12 shrink-0 pt-0.5 text-caption text-muted-foreground">{row.label}</dt>
+          <dd className="min-w-0 flex-1">
+            <ul className="flex flex-wrap gap-1.5">
+              {row.tags.map((tag, index) => (
+                <li
+                  key={`${index}-${tag}`}
+                  className="rounded-full bg-secondary px-2 py-0.5 text-caption text-secondary-foreground"
+                >
+                  {tag}
+                </li>
+              ))}
+            </ul>
           </dd>
         </div>
       ))}
