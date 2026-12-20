@@ -24,6 +24,23 @@
 - **axios 대신 `fetch`를 쓴다.** 2026-03 axios npm 계정 탈취로 악성 버전이 배포된 사고가 있었다. 우리 용도엔 `fetch` 래퍼와 TanStack Query로 충분하므로 의존성 자체를 줄인다.
 - **shadcn/ui는 Radix 기반**으로 세팅했다. 컴포넌트 코드가 레포에 복사되는 방식이라 디자인에 맞춰 직접 고치기 쉽고, Radix는 예시와 레퍼런스가 가장 많다.
 
+### 빌드 덩어리 ([phase 16](phases/16-code-splitting.md))
+
+목을 끈 배포 빌드는 JS를 세 덩어리로 나눈다(압축 전, 2026-12-20).
+
+| 덩어리           | 크기(gzip)      | 담는 것                                                            | 언제 받나                     |
+| ---------------- | --------------- | ------------------------------------------------------------------ | ----------------------------- |
+| `index-*`        | 183 kB (53 kB)  | 앱 코드, `cn`, TanStack Query, Radix 등                            | 처음                          |
+| `vendor-react-*` | 317 kB (100 kB) | `react`, `react-dom`, `scheduler`, `react-router`                  | 처음 (`modulepreload`)        |
+| `conversation-*` | 188 kB (57 kB)  | 대화 화면(`pages/conversation`)과 답 마크다운(`react-markdown` 등) | 첫 화면이 정해진 뒤 미리 받음 |
+
+- **대화 화면은 라우트 `lazy`로 받는다** (`app/router/router.tsx`). 로그인·첫 화면에는 마크다운 그리기가 필요 없다. 첫 화면이 정해지면(loader 끝, 이동 중 아님) 한 번 미리 받아서, 첫 화면에서 질문을 보내고 대화로 옮길 때 기다리지 않는다. 아직 받는 중이면 다 받을 때까지 지금 화면에 머문다.
+- **덩어리를 못 받으면**(네트워크 끊김, 다시 배포해서 예전 파일이 없어짐) 라우트 에러로 `RouteErrorPage`의 `새로고침`이 뜬다. 저절로 새로고침하지 않는다(되풀이 위험). 배포 방식을 정할 때 다시 본다.
+- **React와 라우터는 `vendor-react`로 묶는다** (`vite.config.ts`의 `build.rolldownOptions.output.codeSplitting.groups`). 우리 코드가 바뀌어도 이 덩어리 이름은 그대로라 브라우저 캐시를 쓴다. 따로 두지 않으면 첫 덩어리가 500 kB 경고선을 넘는다.
+- 묶음을 나누면 rolldown이 공통 도우미를 `rolldown-runtime-*`(1 kB 아래)로 뺀다.
+- 목(`VITE_API_MOCK=true`)으로 빌드하면 MSW가 `browser-*` 덩어리(약 411 kB)로 따로 나온다. 배포 빌드에는 없다.
+- 크기는 `vite build --sourcemap`의 sourcemap을 풀어 원본 패키지별로 셌다. 새 덩어리를 떼거나 다시 경고가 나면 같은 방법으로 잰다.
+
 ## 2. 폴더 구조
 
 [Feature-Sliced Design](https://feature-sliced.design)을 따른다. 레이어, 슬라이스, Public API 규칙은 [CLAUDE.md](../CLAUDE.md) "아키텍처 (FSD)"에 있고, `pnpm lint`가 steiger(`steiger.config.ts`)로 검사한다.
@@ -38,7 +55,7 @@ src/
 │   ├── api/query-client.ts   # TanStack Query 기본 설정
 │   ├── layouts/              # RootLayout(사이드바 + 본문), AppLoading
 │   ├── mocks/                # 개발용 MSW 목 API (3장 "목 API")
-│   ├── router/               # 모든 라우트 정의, 화면 이동 때 h1로 포커스 옮기기
+│   ├── router/               # 모든 라우트 정의(대화 화면은 lazy), 화면 이동 때 h1로 포커스 옮기기
 │   └── styles/index.css      # 전역 스타일, 디자인 토큰
 ├── pages/                    # 라우트 하나 = 슬라이스 하나
 │   ├── home/                 # / 첫 화면: 제목, 질문창, 예시 질문
