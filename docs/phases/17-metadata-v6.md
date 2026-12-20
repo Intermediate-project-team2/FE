@@ -1,11 +1,11 @@
 # Phase 17: 공고 metadata 계약 v6 맞추기 (요약 보기를 metadata로)
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: [15 출처 패널에서 공고 요약 보기](15-panel-summary.md) (완료, PR #35)
 - 관련 이슈: #38
 - 브랜치: `feat/38-metadata-v6`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `873d44f`
+- 구현 커밋: `d464b82` (RED `55d3176`), 문서 `6cd76d7`
 - 리뷰 문서: [17-metadata-v6-review.md](../reviews/17-metadata-v6-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -144,13 +144,13 @@ R047(값이 많이 없음).
 
 ## 작업 단계
 
-- [ ] 1. 테스트 먼저: 위 네 파일 → 실패 확인 → RED 커밋
-- [ ] 2. `entities/document`: 타입, 변환, `formatBudget`, `noticeSummary`, 11번 쿼리 지움
-- [ ] 3. `app/mocks`: v6 목(R023·R031·R047), 11번 핸들러 지움
-- [ ] 4. `DocumentSummary`: 기본 정보 줄, 요약 세 항목, 분류 태그
-- [ ] 5. 문서: `architecture.md` 3장, `design-system.md` 4.8
-- [ ] 6. `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`
-- [ ] 7. 브라우저 확인: 목(1440 라이트·390 다크)과 PR #22 BE(8081)에 붙인 개발 서버. R047은 실제 BE 응답을 Playwright에서 다른 공고 요청으로 돌려 본다(견본 답이 R047을 인용하지 않음)
+- [x] 1. 테스트 먼저: 위 네 파일 → 실패 확인 → RED 커밋
+- [x] 2. `entities/document`: 타입, 변환, `formatBudget`, `noticeSummary`, 11번 쿼리 지움
+- [x] 3. `app/mocks`: v6 목(R023·R031·R047), 11번 핸들러 지움
+- [x] 4. `DocumentSummary`: 기본 정보 줄, 요약 세 항목, 분류 태그
+- [x] 5. 문서: `architecture.md` 3장, `design-system.md` 4.8
+- [x] 6. `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`
+- [x] 7. 브라우저 확인: 목(1440 라이트·390 다크)과 PR #22 BE(8081)에 붙인 개발 서버. R047은 실제 BE 응답을 Playwright에서 다른 공고 요청으로 돌려 본다(견본 답이 R047을 인용하지 않음)
 
 ## 완료 기준
 
@@ -172,3 +172,4 @@ R047(값이 많이 없음).
 ## 변경 기록
 
 - 2026-12-20: 작성, 사용자 승인
+- 2026-12-21: 구현 끝. 브라우저 확인(7단계)에서 R047 바꿔 보기는 목 개발 서버에서는 되지 않는다(MSW service worker가 Playwright `route`보다 먼저 받는다). R047은 통합 테스트와 PR #22 BE(실제 응답)로 봤다
