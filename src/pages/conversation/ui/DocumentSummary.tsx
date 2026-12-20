@@ -112,7 +112,8 @@ function NoticeFacts({ notice }: { notice: DocumentMetadata }) {
  * 줄 첫 항목의 `·`은 왼쪽 밖으로 밀려 잘린다(`-ms-4` + 부모 `overflow-hidden`). 그래서 `·`으로 시작하는 줄이 없다.
  */
 function FactLine({ facts }: { facts: (string | false)[] }) {
-  const shown = facts.filter((fact): fact is string => fact !== false && fact !== '')
+  // 계약은 발주기관·사업 유형을 늘 주지만, 빠지거나 null이어도 빈 `·`이 남지 않게 글자가 있는 칸만 둔다 (리뷰 17)
+  const shown = facts.filter((fact): fact is string => typeof fact === 'string' && fact !== '')
   if (shown.length === 0) return null
   return (
     <p className="flex flex-wrap gap-x-4 overflow-hidden">
