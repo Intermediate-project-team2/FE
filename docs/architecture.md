@@ -134,6 +134,8 @@ export const postDetailQuery = (postId: string) =>
   - 스트림 도중 `AGENT_FAILED`면 BE 문구와 "다시 묻기"를 보인다.
   - 둘 다 같은 질문을 `retry`로 보낸다. BE는 새로 저장하지 않고 그 질문으로 다시 실행한다.
 - **오류 문구**: 보내기 거절 `409`·`422`는 `describeError`가 BE `message`를 설명으로 준다. 질문창이 "질문을 보내지 못했습니다. {설명}"을 보이고 질문을 되살린다.
+  - `409`면 다른 곳(다른 탭)에서 보낸 질문에 답하는 중이다. `sendMessage`가 그 대화의 메시지를 무효로 해서 다시 받는다. 그러면 그 질문과 `is_answering: true`가 와서 위의 답변 중 화면이 이어지고, 답이 끝나면 새로고침 없이 보인다. 문구는 다음에 보낼 때까지 남는다 ([phase 14](phases/14-busy-refetch.md)).
+  - 창으로 돌아올 때는 다시 받지 않는다(`refetchOnWindowFocus: false`). 그래서 다른 탭에서 보낸 질문은 이 탭에서 보내다 409를 받거나 새로고침해야 보인다.
 - 질문 길이는 FE가 제한하지 않는다. BE 상한(지금 4,000자, 환경변수로 바뀜)을 넘으면 `422`의 `message`를 그대로 보인다 ([phase 05](phases/05-question-length.md)).
 - **답 렌더링** ([phase 07](phases/07-answer-rendering.md), `pages/conversation`)
   - `content`는 Markdown이다. `react-markdown` + `remark-gfm`(표)으로 그린다. raw HTML은 그리지 않고(`rehype-raw` 안 씀), 링크 주소는 기본 `urlTransform`이 걸러 `javascript:` 등이 빠진다. 이미지는 그리지 않는다(외부 요청 차단). `dangerouslySetInnerHTML`을 쓰지 않는다.

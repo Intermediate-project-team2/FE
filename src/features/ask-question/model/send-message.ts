@@ -14,7 +14,7 @@ import {
   type StatusEventDto,
 } from '@/entities/conversation'
 import { routes } from '@/shared/config'
-import { postEventStream, type SseEvent } from '@/shared/api'
+import { ApiError, postEventStream, type SseEvent } from '@/shared/api'
 
 /** AGENT_FAILED의 BE 문구가 비었을 때 보이는 문구 */
 export const AGENT_FAILED_MESSAGE = '답변을 만들지 못했습니다. 다시 시도해 주세요.'
@@ -125,6 +125,10 @@ export async function sendMessage(
       if (!retry)
         updateMessages((messages) => messages.filter((m) => m.messageId !== temp.messageId))
       setStream({ state: 'idle' })
+      // 409: 다른 곳(다른 탭)에서 보낸 질문에 답하는 중이다. 다시 받으면 그 질문과 is_answering이 와서
+      // 답변 중 화면(진행 문구, 질문창 막기, 2초마다 다시 받기)이 이어진다 (phase 14).
+      if (error instanceof ApiError && error.status === 409)
+        void queryClient.invalidateQueries({ queryKey: messagesKey })
       throw error
     }
     // 스트림 도중 끊김: 아래에서 실패로 둔다.
