@@ -1,11 +1,11 @@
 # Phase 19: GCP VM에 컨테이너로 띄울 준비 (nginx 이미지, /api 넘기기)
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: 없음 (화면 기능과 독립. [16 코드 나누기](16-code-splitting.md)의 배포 빌드를 그대로 쓴다)
 - 관련 이슈: #42
 - 브랜치: `setup/42-container-deploy`
 - 계획 커밋: `5ba30c0`
-- 구현 커밋: `8479949`(이미지·compose), CI `f0a968f`, 문서 `e8938b0`
+- 구현 커밋: `8479949`(이미지·compose), CI `f0a968f`, 문서 `e8938b0` / tar 흐름 되돌림 `6426041`, `d2fee32`
 - 리뷰 문서: [19-container-deploy-review.md](../reviews/19-container-deploy-review.md)
 
 ## 목표
@@ -110,7 +110,7 @@ npm 패키지는 없다. 베이스 이미지 둘(태그와 digest를 Dockerfile�
 - [x] 4. CI에 `docker build`
 - [x] 5. 문서: `architecture.md` 5장, `README.md`
 - [x] 6. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`
-- [ ] 7. (되돌림) tar + `scp` 변경(`41dda87`, `2823544`)을 되돌리고 로컬 흐름·검사 다시 확인
+- [x] 7. (되돌림) tar + `scp` 변경(`41dda87`, `2823544`)을 되돌리고 로컬 흐름·검사 다시 확인
 
 ## 완료 기준
 
