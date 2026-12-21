@@ -1,0 +1,40 @@
+# FE 컨테이너 (phase 19, docs/architecture.md 5장).
+# BE(team2-rfp-insight)의 docker compose가 먼저 떠 있어야 한다. web은 BE Compose 네트워크에 붙어
+# api 서비스로 /api를 넘긴다. BE의 api 포트(127.0.0.1:8080)는 VM 밖에 열지 않는다.
+#
+#   docker compose up -d --build     # 처음 띄우기·업데이트
+#   docker compose ps                # 상태 (web이 healthy인지)
+#   docker compose logs -f web       # 로그
+#   docker compose down              # 내리기 (BE는 그대로)
+#
+# 값은 이 폴더의 .env(커밋하지 않음)나 셸 환경변수로 바꾼다.
+#   FE_PORT     브라우저가 들어오는 VM 포트 (기본 8090). GCP 방화벽에서 이 포트를 열어야 한다
+#   BE_NETWORK  BE Compose 네트워크 이름 (기본 rfp-insight_default). `docker network ls`로 확인
+#   API_UPSTREAM  /api를 넘길 곳 (기본 api:8080)
+name: rfp-insight-web
+
+services:
+  web:
+    build: .
+    image: rfp-insight-web:local
+    ports:
+      - '${FE_PORT:-8090}:8080'
+    environment:
+      API_UPSTREAM: ${API_UPSTREAM:-api:8080}
+    networks:
+      - be
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      # nginx가 쓰는 곳: 임시 파일·pid(/tmp), 템플릿으로 만드는 설정(/etc/nginx/conf.d)
+      - /tmp
+      - /etc/nginx/conf.d:uid=101,gid=101
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  be:
+    name: ${BE_NETWORK:-rfp-insight_default}
+    external: true
