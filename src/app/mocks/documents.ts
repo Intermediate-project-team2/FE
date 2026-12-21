@@ -1,5 +1,6 @@
-// 공고 기본 정보 목 (계약 Draft v6 10번, phase 13·17). 값은 BE PR #22의 `src/db/sample_documents.csv`(R023·R031·R047)를
-// BE가 적재해 돌려주는 모양 그대로 옮겼다. R023은 계약 Case 1, R047은 Case 2(값 없음)다.
+// 공고 기본 정보 목 (계약 Draft v6 10번, phase 13·17·18). 값은 BE의 `src/db/sample_documents.csv`(PR #22의 R023·R031·R047,
+// PR #23의 R052)를 BE가 적재해 돌려주는 모양 그대로 옮겼다. R023은 계약 Case 1, R047은 Case 2(값 없음)다.
+// R052는 마감을 나라장터에서 가져와 쪽이 없다(`deadline_source: 나라장터`). 견본 답은 R052를 인용하지 않는다(계약 Case 3-1).
 // R031은 견본 답(비교)의 출처라 대화에서 들어가 볼 수 있다. 견본 답 글자(계약 Case 4, 유지보수 1.2억)와 이 값(4.8억)은 다르다.
 
 /** 10번 응답. 여기에 없는 공고는 404 NOT_FOUND */
@@ -87,5 +88,33 @@ export const DOCUMENT_METADATA: Record<string, Record<string, unknown>> = {
     deadline_source: null,
     notice_no: null,
     notice_date: null,
+  },
+  R052: {
+    doc_id: 'R052',
+    duplicate_of: null,
+    file_name: '다온군청_공공도서관 통합예약시스템 구축.hwp',
+    agency: '다온군청',
+    project_name: '공공도서관 통합예약시스템 구축',
+    category: '신규구축',
+    domain: ['문화·관광'],
+    tech_tags: ['예약·접수', '모바일'],
+    keywords: ['공공도서관', '통합예약', '좌석 예약', '모바일 회원증', '알림'],
+    budget_krw: 220000000,
+    budget_type: '사업예산',
+    vat_included: true,
+    budget_page: 5,
+    budget_quote: '사업예산: 220,000,000원 (VAT 포함)',
+    duration_days: 180,
+    duration_basis: '계약일 기준',
+    duration_text: '계약일로부터 6개월',
+    duration_page: 2,
+    bid_deadline_date: '2027-01-20',
+    bid_deadline_time: '10:00:00',
+    bid_deadline_raw: '2027-01-20T10:00',
+    deadline_page: null,
+    deadline_quote: '나라장터 20261210111-000 입찰마감일시',
+    deadline_source: '나라장터',
+    notice_no: '20261210111',
+    notice_date: '2026-12-10',
   },
 }

@@ -137,7 +137,7 @@ type SummaryListProps = {
 }
 
 /**
- * 요약 항목. 순서대로, 이름 바로 뒤에 쪽 링크, 아래에 값(하나면 문장, 여럿이면 목록, 없으면 "문서에 없음").
+ * 요약 항목. 순서대로, 이름 바로 뒤에 쪽 링크와 덧붙인 글자(`note`), 아래에 값(하나면 문장, 여럿이면 목록, 없으면 "문서에 없음").
  * 쪽 링크는 패널을 그 쪽의 PDF 보기로 바꾼다(기록을 쌓지 않음).
  */
 function SummaryList({ items, pageHref, onOpenPage }: SummaryListProps) {
@@ -157,6 +157,10 @@ function SummaryList({ items, pageHref, onOpenPage }: SummaryListProps) {
               >
                 {item.page}쪽
               </SourceLink>
+            )}
+            {/* 값이 어디서 왔는지(나라장터 마감, phase 18). 누를 수 없는 글자라 Tab이 멈추지 않는다 */}
+            {item.note !== null && (
+              <span className="text-caption text-muted-foreground">{item.note}</span>
             )}
           </dt>
           <dd className="text-body text-foreground">

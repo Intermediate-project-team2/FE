@@ -516,7 +516,10 @@ describe('답 렌더링 (phase 07)', () => {
 
     const rows = within(sources()!).getAllByRole('link')
     expect(rows).toHaveLength(1)
-    expect(rows[0]).toHaveAccessibleName('출처 1: 스마트 가로등 통합관제 · 12쪽')
+    // BE PR #23부터 metadata 근거에도 quote가 온다 (phase 18)
+    expect(rows[0]).toHaveAccessibleName(
+      '출처 1: 스마트 가로등 통합관제 · 12쪽“사업예산: 350,000,000원 (VAT 포함)”',
+    )
     expect(rows[0]).toHaveAttribute('href', pill.getAttribute('href'))
   })
 

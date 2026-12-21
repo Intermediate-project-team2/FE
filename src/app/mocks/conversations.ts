@@ -46,7 +46,7 @@ function longSeedMessages(): MessageDto[] {
   }).flat()
 }
 
-/** 처음 켰을 때 사이드바가 비어 보이지 않게 넣는 견본 대화 (계약 9번 Case 1·2의 예시, 긴 대화) */
+/** 처음 켰을 때 사이드바가 비어 보이지 않게 넣는 견본 대화 (계약 9번 Case 1·2의 예시, 긴 대화). 예산 답의 quote는 BE PR #23 예시 그대로 */
 const SEED: StoredConversation[] = [
   {
     id: 'c_seed_budget',
@@ -67,7 +67,13 @@ const SEED: StoredConversation[] = [
         type: 'answer',
         content: '예산은 3억 5천만 원입니다. [1]',
         citations: [
-          { number: 1, doc_id: 'R023', title: '스마트 가로등 통합관제', page: 12, quote: null },
+          {
+            number: 1,
+            doc_id: 'R023',
+            title: '스마트 가로등 통합관제',
+            page: 12,
+            quote: '사업예산: 350,000,000원 (VAT 포함)',
+          },
         ],
         options: [],
         created_at: '2026-12-15T10:00:05+09:00',
