@@ -24,6 +24,3 @@ coverage
 Dockerfile
 .dockerignore
 compose.yaml
-
-# 배포 이미지 tar가 다음 빌드 문맥에 들어가지 않게
-*.tar
