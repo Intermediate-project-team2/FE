@@ -1,11 +1,11 @@
 # Phase 19: GCP VM에 컨테이너로 띄울 준비 (nginx 이미지, /api 넘기기)
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: 없음 (화면 기능과 독립. [16 코드 나누기](16-code-splitting.md)의 배포 빌드를 그대로 쓴다)
 - 관련 이슈: #42
 - 브랜치: `setup/42-container-deploy`
 - 계획 커밋: `5ba30c0`
-- 구현 커밋: `8479949`(이미지·compose), CI `f0a968f`, 문서 `e8938b0`
+- 구현 커밋: `8479949`(이미지·compose), CI `f0a968f`, 문서 `e8938b0` / 계획 변경 뒤 `41dda87`(태그·tar 무시), 문서 `2823544`
 - 리뷰 문서: [19-container-deploy-review.md](../reviews/19-container-deploy-review.md)
 
 ## 목표
@@ -128,9 +128,9 @@ npm 패키지는 없다. 베이스 이미지 둘(태그와 digest를 Dockerfile�
 - [x] 4. CI에 `docker build`
 - [x] 5. 문서: `architecture.md` 5장, `README.md`
 - [x] 6. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`
-- [ ] 7. (계획 변경) `compose.yaml` 이미지 태그 `WEB_TAG`
-- [ ] 8. (계획 변경) 로컬에서 VM처럼 tar → `load` → `--no-build`, 태그로 되돌리기
-- [ ] 9. (계획 변경) `architecture.md` 5장·`README.md`를 tar + scp 흐름으로
+- [x] 7. (계획 변경) `compose.yaml` 이미지 태그 `WEB_TAG`
+- [x] 8. (계획 변경) 로컬에서 VM처럼 tar → `load` → `--no-build`, 태그로 되돌리기
+- [x] 9. (계획 변경) `architecture.md` 5장·`README.md`를 tar + scp 흐름으로
 
 ## 완료 기준
 
@@ -159,3 +159,7 @@ npm 패키지는 없다. 베이스 이미지 둘(태그와 digest를 Dockerfile�
   - `compose.yaml`에 읽기 전용 파일 시스템·`cap_drop: ALL`·`no-new-privileges`를 더했다.
   - 로컬 확인은 BE develop(`db85df9`)을 scratchpad에 받아 다른 프로젝트 이름(`rfp-fecheck`)·포트로 띄웠다. Colima가 홈 폴더만 공유해서 `RFP_DATA_DIR`은 로컬 BE 저장소의 `data`(읽기 전용)를 가리켰다.
 - 2026-12-21: 계획 변경 - 이미지를 VM에서 빌드하지 않고 내 PC에서 `docker buildx build --platform linux/amd64`로 만든 tar를 `scp`로 옮겨 `docker load`한다(사용자 결정). Artifact Registry가 없고, JupyterHub와 같이 쓰는 VM에서 node 빌드를 돌리지 않으며, VM에 git 저장소가 필요 없다. 이미지 태그는 커밋 해시, 되돌리기는 이전 태그로. 상태를 `승인됨`으로 되돌리고 작업 단계 7~9를 더한다. 이미 끝낸 확인(1~6)은 그대로 쓴다.
+- 2026-12-21: 계획 변경분 구현 끝. 계획에 없던 것
+  - `compose.yaml`에 `pull_policy: never`: 불러오지 않은 태그를 주면 Docker Hub에서 받으려 하지 않고 `No such image`로 멈춘다.
+  - `*.tar`를 `.gitignore`·`.dockerignore`에: 저장소 폴더에 만든 tar가 커밋되거나 다음 빌드 문맥(26 MB)에 들어가지 않게.
+  - 5장에 SSH 터널(`ssh -L`)로 들어가는 길을 더했다. 방화벽을 열지 않고 확인할 수 있고, http 평문 위험이 없다.
