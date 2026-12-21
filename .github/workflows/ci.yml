@@ -62,3 +62,10 @@ jobs:
       - run: pnpm test
       # 작업 절차 검사와 Claude Code 훅의 테스트
       - run: pnpm test:scripts
+      # 배포 이미지(Dockerfile, nginx 설정)가 깨지지 않았는지 본다. runner가 x86_64라 VM과 같은 아키텍처다.
+      # 이미지를 어디에도 올리지 않는다 (phase 19, docs/architecture.md 5장).
+      - name: 배포 이미지 빌드
+        run: docker build -t rfp-insight-web:ci .
+      # 시작할 때처럼 템플릿을 채운 뒤 nginx 설정 문법을 검사한다
+      - name: 배포 이미지 nginx 설정 검사
+        run: docker run --rm rfp-insight-web:ci nginx -t
