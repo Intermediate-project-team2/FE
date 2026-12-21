@@ -29,6 +29,18 @@ pnpm dev               # http://localhost:5173
 | `pnpm test:scripts`                 | 작업 절차 검사와 Claude Code 훅의 테스트             |
 | `pnpm check:process`                | 현재 브랜치의 작업 절차 검사                         |
 
+## 컨테이너로 띄우기
+
+BE(`team2-rfp-insight`)의 `docker compose`가 먼저 떠 있어야 한다. nginx 컨테이너가 화면 파일을 주고 `/api`를 BE로 넘긴다.
+
+```bash
+docker compose up -d --build   # http://localhost:8090 (FE_PORT로 바꿈)
+docker compose ps              # web이 healthy인지
+docker compose down
+```
+
+VM에 처음 띄우기, 업데이트, 되돌리기는 [docs/architecture.md](docs/architecture.md) 5장에 있다.
+
 ## 작업 흐름 요약
 
 ```
