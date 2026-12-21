@@ -131,14 +131,16 @@
 ## 6. 계획 변경: VM에서 git pull 뒤 build로 되돌림
 
 - 리뷰 대상: 기준 커밋 `ed86e85` (계획 변경 `fa30d79`, 되돌림 `6426041`·`d2fee32`)
-- 리뷰 계획 커밋:
-- 결과:
+- 리뷰 계획 커밋: `fe6c65b`
+- 결과: 통과
 
 5절의 tar + `scp` 흐름을 쓰지 않기로 했다(사용자 결정). 5절 기록은 그 흐름을 확인한 근거로 남긴다. 5절 발견 3(`.env`의 `WEB_TAG`)은 `WEB_TAG`가 없어져 해당 없다.
 
-| #   | 확인할 것                                                        | 방법                                                                                                        | 결과 |
-| --- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---- |
-| 1   | phase·리뷰 문서 밖의 파일이 1~4절에서 리뷰한 상태와 똑같다       | `git diff 425b341 -- . ':!docs/phases' ':!docs/reviews'`                                                    |      |
-| 2   | 검사 명령 전부와 CI                                              | `format:check`·`lint`·`typecheck`·`build`·`test`·`test:scripts`·`check:process`(PR 설명 파일), PR CI        |      |
-| 3   | 로컬 흐름(`up -d --build`, `rfp-insight-web:local`)과 `nginx -t` | `docker compose config`, `docker build`, `docker run … nginx -t`                                            |      |
-| 4   | phase 문서의 범위·설계·작업 단계가 처음 계획과 같다              | `git diff 425b341 -- docs/phases/19-container-deploy.md`가 상태·리뷰 링크·빌드 결정 괄호·단계 7·변경 기록만 |      |
+| #   | 확인할 것                                                        | 방법                                                                                                        | 결과                                                                                                                                     |
+| --- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | phase·리뷰 문서 밖의 파일이 1~4절에서 리뷰한 상태와 똑같다       | `git diff 425b341 -- . ':!docs/phases' ':!docs/reviews'`                                                    | 통과. 차이 없음(빈 출력)                                                                                                                 |
+| 2   | 검사 명령 전부와 CI                                              | `format:check`·`lint`·`typecheck`·`build`·`test`·`test:scripts`·`check:process`(PR 설명 파일), PR CI        | 통과(로컬). format·lint(가드레일 57개)·typecheck·build·test 309개·test:scripts 212개·`check:process` 8개. PR CI는 이 결과 커밋 뒤에 본다 |
+| 3   | 로컬 흐름(`up -d --build`, `rfp-insight-web:local`)과 `nginx -t` | `docker compose config`, `docker build`, `docker run … nginx -t`                                            | 통과. `image: rfp-insight-web:local`(`pull_policy` 없음), `docker build` 성공, `nginx -t` 성공                                           |
+| 4   | phase 문서의 범위·설계·작업 단계가 처음 계획과 같다              | `git diff 425b341 -- docs/phases/19-container-deploy.md`가 상태·리뷰 링크·빌드 결정 괄호·단계 7·변경 기록만 | 통과. 상태, 리뷰 문서 링크, 빌드 결정 끝의 괄호, 단계 7, 변경 기록만 다르다                                                              |
+
+결론: 통과. 배포 흐름은 1~4절에서 리뷰한 그대로다(VM에서 `git pull` 뒤 `docker compose up -d --build`).
