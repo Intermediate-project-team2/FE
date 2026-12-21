@@ -255,7 +255,7 @@ BE 계약 Draft v2(PR #9 `00933cb`, FE 승인)의 합의 체크리스트 기준�
 - [x] PDF 뷰어: 브라우저 내장 뷰어 `#page=N` (phase 07 새 탭, phase 08 원문 패널)
 - [x] `content`의 Markdown 렌더링(표 포함): phase 07
 - [ ] M2에는 8번(대화 목록)이 없다(M3). 계약 v4에서 9번(지난 메시지)은 M2로 앞당겨졌다. 실제 BE에 붙일 때 사이드바를 어떻게 처리할지 정한다
-- [ ] 배포: FE와 BE를 같은 출처(`/api`)로, HTTPS면 cookie `Secure`. SSE는 BE가 `EventSourceResponse`(버퍼링 끔, 15초 `: ping`)
+- [x] 배포: FE와 BE를 같은 출처(`/api`)로 — FE nginx 컨테이너가 `/api`를 BE `api`로 넘긴다(SSE 버퍼링 끔, 5장, phase 19). HTTPS면 cookie `Secure`(다음 phase). SSE는 BE가 `EventSourceResponse`(버퍼링 끔, 15초 `: ping`)
 - [x] 로그인 실패(`INVALID_CREDENTIALS`)는 `describeError`가 BE 문구로 따로 처리 ([phase 11](phases/11-login.md))
 
 ## 4. 의존성 보안 (공급망 공격 대비)
@@ -269,7 +269,63 @@ BE 계약 Draft v2(PR #9 `00933cb`, FE 승인)의 합의 체크리스트 기준�
 
 ## 5. 배포
 
-아직 정하지 않았다. 정해지면 phase를 열어 이 장을 채운다 (호스팅, 배포 흐름, 되돌리는 법, BE 연결 방식).
+[phase 19](phases/19-container-deploy.md). BE와 같은 GCP VM(g2-standard-4, x86_64, JupyterHub와 같이 씀)에서 Docker 컨테이너로 띄운다. 우선 http + VM IP:포트이고, 도메인·HTTPS는 정해지면 다음 phase에서 붙인다.
+
+```
+브라우저 ──http://VM_IP:8090──▶ [web: nginx(8080)] ──/api/*──▶ [api: uvicorn(8080)] ──▶ [db]
+                                 │ /assets/* (1년 캐시)           (BE Compose 네트워크)
+                                 └ 그 밖 → index.html (no-cache)
+```
+
+- **같은 출처**: 브라우저에는 `http://VM_IP:8090` 하나다. nginx가 `/api`를 BE `api` 컨테이너로 넘겨 `session` 쿠키(`SameSite=Lax`, `Secure` 없음)가 붙는다. BE `api`의 `127.0.0.1:8080`은 VM 밖에 열지 않는다.
+- **파일**
+  - `Dockerfile`: `node:24.21.0-bookworm-slim`에서 `pnpm install --frozen-lockfile`(`minimumReleaseAge`·`allowBuilds` 그대로) → `VITE_API_MOCK=false`로 `pnpm build` → `nginxinc/nginx-unprivileged:1.30.6-alpine`(uid 101, 8080)에 `dist`만. 베이스 이미지는 태그와 digest를 같이 적는다. 바꿀 때는 배포된 지 3일 지난 digest를 고른다. MSW worker(`mockServiceWorker.js`)는 이미지에서 뺀다.
+  - `.dockerignore`: `.env*`(예시 제외), `node_modules`, `dist`, `.git`, `.claude` 등. 내 PC의 `.env.local`이 이미지에 들어가지 않는다.
+  - `deploy/nginx/default.conf.template`: 시작할 때 환경변수(`API_UPSTREAM`, `NGINX_LOCAL_RESOLVERS`)를 채워 설정이 된다.
+    - `/api/`: `proxy_buffering off`(SSE가 하나씩 온다), 읽기 제한 300초, `X-Forwarded-*`. 주소를 요청마다 Docker DNS로 찾아서 BE `api` 컨테이너를 다시 만들어 IP가 바뀌어도 따라가고, `api`가 없어도 nginx는 시작한다(그동안 `/api`는 502).
+    - `/assets/`: `Cache-Control: public, max-age=31536000, immutable`(성공 응답만). 없는 파일은 404다(HTML을 주지 않음). 다시 배포한 뒤 열려 있던 탭이 예전 덩어리를 찾으면 `RouteErrorPage`의 "새로고침"이 뜬다(1장 "빌드 덩어리").
+    - 그 밖: 파일이 있으면 그 파일, 없으면 `index.html`(`Cache-Control: no-cache`). 새로고침·주소로 바로 들어오기가 된다.
+    - gzip은 JS·CSS·JSON·SVG만(SSE는 압축하지 않음). `server_tokens off`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `X-Frame-Options: DENY`. `/healthz`는 nginx만 본다(Docker `HEALTHCHECK`).
+  - `compose.yaml`: 서비스 `web` 하나(프로젝트 이름 `rfp-insight-web`). 읽기 전용 파일 시스템, `cap_drop: ALL`, `no-new-privileges`, `restart: unless-stopped`.
+
+| 값             | 기본                  | 뜻                                                                    |
+| -------------- | --------------------- | --------------------------------------------------------------------- |
+| `FE_PORT`      | `8090`                | 브라우저가 들어오는 VM 포트                                           |
+| `BE_NETWORK`   | `rfp-insight_default` | BE Compose 네트워크 이름(BE 프로젝트 이름 `rfp-insight` + `_default`) |
+| `API_UPSTREAM` | `api:8080`            | `/api`를 넘길 곳(BE Compose 서비스 이름과 포트)                       |
+
+값은 FE 폴더의 `.env`(커밋하지 않음)나 셸 환경변수로 바꾼다.
+
+### VM에서 처음 띄우기
+
+VM에 접속할 수 있는 사람이 한다. 명령은 FE 저장소를 받은 폴더에서 실행한다.
+
+1. BE가 떠 있는지 본다: BE 폴더에서 `docker compose ps`(`api`·`db`가 healthy). BE `.env`의 `RFP_SESSION_SECRET`·`POSTGRES_PASSWORD`가 개발 PC와 다른 값인지 BE 담당에게 확인한다(BE 계약 "배포" 체크리스트).
+2. BE 네트워크 이름을 본다: `docker network ls | grep rfp-insight`. `rfp-insight_default`가 아니면 FE 폴더 `.env`에 `BE_NETWORK=<이름>`.
+3. 포트가 비어 있는지 본다: `ss -ltnp | grep 8090`(JupyterHub 등이 쓰면 `.env`에 `FE_PORT=<다른 포트>`).
+4. GCP 방화벽에서 그 포트를 연다(VM 관리자). 들어올 사람의 IP만 허용하는 것이 좋다. http라 비밀번호가 암호화되지 않은 채 오가기 때문이다.
+5. `git clone`(또는 `git pull`) 뒤 `docker compose up -d --build`. 빌드는 VM 안에서 하므로 레지스트리가 필요 없다.
+6. 확인
+   - `docker compose ps`: `web`이 healthy.
+   - `curl -s http://127.0.0.1:8090/api/health` → `{"status":"ok"}`(nginx를 거쳐 BE까지).
+   - 브라우저로 `http://VM_IP:8090` → 로그인 → 질문을 보내 진행 문구가 하나씩 바뀌는지(한꺼번에 뜨면 SSE가 모여서 온다는 뜻).
+
+### 업데이트와 되돌리기
+
+- 업데이트: `git pull` 뒤 `docker compose up -d --build`. 빌드가 끝난 뒤 컨테이너를 바꾸므로 빌드하는 동안에는 예전 컨테이너가 돈다.
+- 되돌리기: `git checkout <이전 커밋>` 뒤 `docker compose up -d --build`. 이미지는 커밋에서 다시 만들어진다. 끝나면 `git switch main`으로 돌아온다.
+- 내리기: `docker compose down`(BE는 그대로). BE를 다시 만들어도 네트워크 이름이 같으면 `web`은 그대로 붙어 있다.
+- 로그: `docker compose logs -f web`(nginx 접근 로그·오류 로그).
+
+### HTTPS로 갈 때 (다음 phase)
+
+- 도메인과 인증서(Let's Encrypt 등)를 정하고, 443을 받는 곳(이 nginx 또는 앞단 프록시)을 정한다.
+- BE에 쿠키 `Secure` 추가를 요청한다(BE 계약 "배포" 체크리스트).
+- CSP(Content-Security-Policy)는 PDF를 `blob:` iframe으로 보이므로(3장 "출처 원문 패널") `frame-src`·`object-src`를 따져 함께 정한다.
+
+### 로컬에서 확인하기
+
+BE 저장소를 받아 `docker compose up -d --wait`(8080)한 뒤 FE 폴더에서 `docker compose up -d --build` → `http://localhost:8090`. 다른 BE 컨테이너와 겹치지 않게 하려면 BE를 `-p <이름>`과 다른 `RFP_API_PORT`·`RFP_DB_PORT`로 띄우고 FE는 `BE_NETWORK=<이름>_default FE_PORT=<포트> docker compose -p <다른 이름> up -d --build`. Colima는 홈 폴더만 VM에 공유하므로 BE의 `RFP_DATA_DIR`은 홈 아래 경로여야 한다.
 
 ## 6. CI와 브랜치 규칙
 
