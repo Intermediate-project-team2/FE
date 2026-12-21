@@ -269,7 +269,7 @@ BE 계약 Draft v2(PR #9 `00933cb`, FE 승인)의 합의 체크리스트 기준�
 
 ## 5. 배포
 
-[phase 19](phases/19-container-deploy.md). BE와 같은 GCP VM(g2-standard-4, x86_64, JupyterHub와 같이 씀)에서 Docker 컨테이너로 띄운다. 우선 http + VM IP:포트이고, 도메인·HTTPS는 정해지면 다음 phase에서 붙인다. 레지스트리(Artifact Registry 등)가 없어서 이미지는 내 PC에서 x86_64(amd64)용 tar로 만들어 `scp`로 옮긴다. VM에서는 빌드하지 않는다.
+[phase 19](phases/19-container-deploy.md). BE와 같은 GCP VM(g2-standard-4, x86_64, JupyterHub와 같이 씀)에서 Docker 컨테이너로 띄운다. 우선 http + VM IP:포트이고, 도메인·HTTPS는 정해지면 다음 phase에서 붙인다.
 
 ```
 브라우저 ──http://VM_IP:8090──▶ [web: nginx(8080)] ──/api/*──▶ [api: uvicorn(8080)] ──▶ [db]
@@ -286,65 +286,34 @@ BE 계약 Draft v2(PR #9 `00933cb`, FE 승인)의 합의 체크리스트 기준�
     - `/assets/`: `Cache-Control: public, max-age=31536000, immutable`(성공 응답만). 없는 파일은 404다(HTML을 주지 않음). 다시 배포한 뒤 열려 있던 탭이 예전 덩어리를 찾으면 `RouteErrorPage`의 "새로고침"이 뜬다(1장 "빌드 덩어리").
     - 그 밖: 파일이 있으면 그 파일, 없으면 `index.html`(`Cache-Control: no-cache`). 새로고침·주소로 바로 들어오기가 된다.
     - gzip은 JS·CSS·JSON·SVG만(SSE는 압축하지 않음). `server_tokens off`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `X-Frame-Options: DENY`. `/healthz`는 nginx만 본다(Docker `HEALTHCHECK`).
-  - `compose.yaml`: 서비스 `web` 하나(프로젝트 이름 `rfp-insight-web`). 이미지 `rfp-insight-web:${WEB_TAG:-local}`, `pull_policy: never`(불러온 이미지만 쓴다). 읽기 전용 파일 시스템, `cap_drop: ALL`, `no-new-privileges`, `restart: unless-stopped`.
+  - `compose.yaml`: 서비스 `web` 하나(프로젝트 이름 `rfp-insight-web`). 읽기 전용 파일 시스템, `cap_drop: ALL`, `no-new-privileges`, `restart: unless-stopped`.
 
 | 값             | 기본                  | 뜻                                                                    |
 | -------------- | --------------------- | --------------------------------------------------------------------- |
-| `WEB_TAG`      | `local`               | 띄울 이미지 태그. VM에서는 FE 커밋 해시                               |
 | `FE_PORT`      | `8090`                | 브라우저가 들어오는 VM 포트                                           |
 | `BE_NETWORK`   | `rfp-insight_default` | BE Compose 네트워크 이름(BE 프로젝트 이름 `rfp-insight` + `_default`) |
 | `API_UPSTREAM` | `api:8080`            | `/api`를 넘길 곳(BE Compose 서비스 이름과 포트)                       |
 
 값은 FE 폴더의 `.env`(커밋하지 않음)나 셸 환경변수로 바꾼다.
 
-### 이미지 만들기 (내 PC)
+### VM에서 처음 띄우기
 
-VM은 x86_64, Mac(Apple Silicon)은 arm64라서 `buildx`로 amd64를 골라 빌드한다(에뮬레이션이라 캐시 없이 1분 안팎). `--platform`을 빼면 VM에서 `exec format error`로 뜨지 않는다.
-
-```bash
-git status --short          # 비어 있어야 한다 (태그 = 커밋)
-TAG=$(git rev-parse --short HEAD)
-docker buildx build --platform linux/amd64 -t rfp-insight-web:$TAG \
-  --output type=docker,dest=web-$TAG.tar .
-```
-
-- 결과는 `web-<태그>.tar` 하나(약 26 MB, 레이어가 이미 압축돼 있어 gzip은 하지 않는다). `*.tar`는 `.gitignore`·`.dockerignore`에 있다.
-- 아키텍처 확인이 필요하면 `docker load -i web-$TAG.tar` 뒤 `docker image inspect rfp-insight-web:$TAG --format '{{.Architecture}}'` → `amd64`.
-- CI도 PR마다 x86_64에서 같은 Dockerfile을 빌드하고 `nginx -t`를 돌린다(6장).
-
-### VM에 처음 올리기
-
-VM에 SSH로 접속할 수 있는 사람이 한다. VM에는 FE 저장소·node가 필요 없다. 폴더 하나(`~/rfp-insight-web`)에 `compose.yaml`, 이미지 tar, 필요하면 `.env`만 둔다.
+VM에 접속할 수 있는 사람이 한다. 명령은 FE 저장소를 받은 폴더에서 실행한다.
 
 1. BE가 떠 있는지 본다: BE 폴더에서 `docker compose ps`(`api`·`db`가 healthy). BE `.env`의 `RFP_SESSION_SECRET`·`POSTGRES_PASSWORD`가 개발 PC와 다른 값인지 BE 담당에게 확인한다(BE 계약 "배포" 체크리스트).
-2. `docker ps`가 sudo 없이 되는지, `docker compose version`이 나오는지 본다.
-3. BE 네트워크 이름을 본다: `docker network ls | grep rfp-insight`. `rfp-insight_default`가 아니면 `~/rfp-insight-web/.env`에 `BE_NETWORK=<이름>`.
-4. 포트가 비어 있는지 본다: `ss -ltnp | grep 8090`(JupyterHub 등이 쓰면 `.env`에 `FE_PORT=<다른 포트>`).
-5. 내 PC에서 옮긴다:
-   ```bash
-   ssh <VM> mkdir -p rfp-insight-web
-   scp compose.yaml web-$TAG.tar <VM>:rfp-insight-web/
-   ```
-6. VM에서 띄운다:
-   ```bash
-   cd ~/rfp-insight-web
-   docker load -i web-<태그>.tar
-   WEB_TAG=<태그> docker compose up -d --no-build --wait
-   ```
-   - 태그를 매번 쓰기 싫으면 `.env`에 `WEB_TAG=<태그>`를 적고 `docker compose up -d --no-build --wait`.
-   - 불러오지 않은 태그를 주면 `No such image`로 멈춘다(레지스트리에서 받으려 하지 않는다).
-7. 확인
+2. BE 네트워크 이름을 본다: `docker network ls | grep rfp-insight`. `rfp-insight_default`가 아니면 FE 폴더 `.env`에 `BE_NETWORK=<이름>`.
+3. 포트가 비어 있는지 본다: `ss -ltnp | grep 8090`(JupyterHub 등이 쓰면 `.env`에 `FE_PORT=<다른 포트>`).
+4. GCP 방화벽에서 그 포트를 연다(VM 관리자). 들어올 사람의 IP만 허용하는 것이 좋다. http라 비밀번호가 암호화되지 않은 채 오가기 때문이다.
+5. `git clone`(또는 `git pull`) 뒤 `docker compose up -d --build`. 빌드는 VM 안에서 하므로 레지스트리가 필요 없다.
+6. 확인
    - `docker compose ps`: `web`이 healthy.
    - `curl -s http://127.0.0.1:8090/api/health` → `{"status":"ok"}`(nginx를 거쳐 BE까지).
-   - 브라우저로 들어가 로그인 → 질문을 보내 진행 문구가 하나씩 바뀌는지(한꺼번에 뜨면 SSE가 모여서 온다는 뜻). 들어가는 길은 둘 중 하나다.
-     - **SSH 터널(방화벽을 열지 않음)**: 내 PC에서 `ssh -L 8090:localhost:8090 <VM>` 뒤 `http://localhost:8090`. 접속이 SSH로 암호화되므로 우리끼리 확인할 때는 이쪽이 낫다.
-     - **방화벽 열기**: GCP 방화벽에서 그 포트를 연다(GCP 프로젝트 권한이 있는 사람). 들어올 사람의 IP만 허용한다. http라 비밀번호가 암호화되지 않은 채 오가기 때문이다. 그 뒤 `http://VM_IP:8090`.
+   - 브라우저로 `http://VM_IP:8090` → 로그인 → 질문을 보내 진행 문구가 하나씩 바뀌는지(한꺼번에 뜨면 SSE가 모여서 온다는 뜻).
 
 ### 업데이트와 되돌리기
 
-- 업데이트: 내 PC에서 새 커밋으로 "이미지 만들기" → tar만 `scp` → VM에서 `docker load -i web-<새 태그>.tar` 뒤 `WEB_TAG=<새 태그> docker compose up -d --no-build --wait`. `compose.yaml`이 바뀐 커밋이면 그것도 같이 옮긴다. 컨테이너를 바꾸는 몇 초 동안만 끊긴다.
-- 되돌리기: 이전 이미지는 VM에 남아 있다. `docker images rfp-insight-web`으로 태그를 보고 `WEB_TAG=<이전 태그> docker compose up -d --no-build --wait`. `.env`에 `WEB_TAG`를 적어 두었다면 그 줄도 고친다(재부팅 뒤 `restart`로 다시 뜰 때는 컨테이너가 만들어질 때의 태그를 쓴다).
-- 정리: 오래된 이미지는 `docker image rm rfp-insight-web:<태그>`, 불러온 tar는 `rm web-<태그>.tar`. 되돌릴 때를 위해 직전 한두 개는 남긴다.
+- 업데이트: `git pull` 뒤 `docker compose up -d --build`. 빌드가 끝난 뒤 컨테이너를 바꾸므로 빌드하는 동안에는 예전 컨테이너가 돈다.
+- 되돌리기: `git checkout <이전 커밋>` 뒤 `docker compose up -d --build`. 이미지는 커밋에서 다시 만들어진다. 끝나면 `git switch main`으로 돌아온다.
 - 내리기: `docker compose down`(BE는 그대로). BE를 다시 만들어도 네트워크 이름이 같으면 `web`은 그대로 붙어 있다.
 - 로그: `docker compose logs -f web`(nginx 접근 로그·오류 로그).
 
@@ -356,7 +325,7 @@ VM에 SSH로 접속할 수 있는 사람이 한다. VM에는 FE 저장소·node�
 
 ### 로컬에서 확인하기
 
-BE 저장소를 받아 `docker compose up -d --wait`(8080)한 뒤 FE 폴더에서 `docker compose up -d --build` → `http://localhost:8090`(이 PC 아키텍처로 빌드한 `rfp-insight-web:local`). VM 순서를 그대로 해 보려면 빈 폴더에 `compose.yaml`과 amd64 tar만 두고 "VM에 처음 올리기" 6번을 따라 한다(Colima가 amd64를 에뮬레이션해서 돈다). 다른 BE 컨테이너와 겹치지 않게 하려면 BE를 `-p <이름>`과 다른 `RFP_API_PORT`·`RFP_DB_PORT`로 띄우고 FE는 `BE_NETWORK=<이름>_default FE_PORT=<포트> docker compose -p <다른 이름> up -d --build`. Colima는 홈 폴더만 VM에 공유하므로 BE의 `RFP_DATA_DIR`은 홈 아래 경로여야 한다.
+BE 저장소를 받아 `docker compose up -d --wait`(8080)한 뒤 FE 폴더에서 `docker compose up -d --build` → `http://localhost:8090`. 다른 BE 컨테이너와 겹치지 않게 하려면 BE를 `-p <이름>`과 다른 `RFP_API_PORT`·`RFP_DB_PORT`로 띄우고 FE는 `BE_NETWORK=<이름>_default FE_PORT=<포트> docker compose -p <다른 이름> up -d --build`. Colima는 홈 폴더만 VM에 공유하므로 BE의 `RFP_DATA_DIR`은 홈 아래 경로여야 한다.
 
 ## 6. CI와 브랜치 규칙
 
