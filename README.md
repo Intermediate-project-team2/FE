@@ -39,7 +39,14 @@ docker compose ps              # web이 healthy인지
 docker compose down
 ```
 
-VM에 처음 띄우기, 업데이트, 되돌리기는 [docs/architecture.md](docs/architecture.md) 5장에 있다.
+VM(x86_64)에는 레지스트리 없이 내 PC에서 만든 이미지 tar를 `scp`로 옮겨 띄운다.
+
+```bash
+TAG=$(git rev-parse --short HEAD)
+docker buildx build --platform linux/amd64 -t rfp-insight-web:$TAG --output type=docker,dest=web-$TAG.tar .
+```
+
+VM에 처음 올리기, 업데이트, 되돌리기는 [docs/architecture.md](docs/architecture.md) 5장에 있다.
 
 ## 작업 흐름 요약
 
