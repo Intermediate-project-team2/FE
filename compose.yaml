@@ -2,12 +2,19 @@
 # BE(team2-rfp-insight)의 docker compose가 먼저 떠 있어야 한다. web은 BE Compose 네트워크에 붙어
 # api 서비스로 /api를 넘긴다. BE의 api 포트(127.0.0.1:8080)는 VM 밖에 열지 않는다.
 #
-#   docker compose up -d --build     # 처음 띄우기·업데이트
+# 로컬(이 저장소에서 빌드)
+#   docker compose up -d --build     # 띄우기 (이미지 rfp-insight-web:local)
+#
+# VM(이미지는 내 PC에서 amd64 tar로 만들어 옮긴다. 5장 "VM에 올리기")
+#   docker load -i web-<태그>.tar
+#   WEB_TAG=<태그> docker compose up -d --no-build   # 띄우기·업데이트·되돌리기(이전 태그)
+#
 #   docker compose ps                # 상태 (web이 healthy인지)
 #   docker compose logs -f web       # 로그
 #   docker compose down              # 내리기 (BE는 그대로)
 #
 # 값은 이 폴더의 .env(커밋하지 않음)나 셸 환경변수로 바꾼다.
+#   WEB_TAG     띄울 이미지 태그 (기본 local). VM에서는 FE 커밋 해시
 #   FE_PORT     브라우저가 들어오는 VM 포트 (기본 8090). GCP 방화벽에서 이 포트를 열어야 한다
 #   BE_NETWORK  BE Compose 네트워크 이름 (기본 rfp-insight_default). `docker network ls`로 확인
 #   API_UPSTREAM  /api를 넘길 곳 (기본 api:8080)
@@ -16,7 +23,9 @@ name: rfp-insight-web
 services:
   web:
     build: .
-    image: rfp-insight-web:local
+    image: rfp-insight-web:${WEB_TAG:-local}
+    # 레지스트리가 없다. 이미지는 여기서 빌드하거나 docker load로 불러온 것만 쓴다
+    pull_policy: never
     ports:
       - '${FE_PORT:-8090}:8080'
     environment:
