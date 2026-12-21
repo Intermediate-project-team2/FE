@@ -1,6 +1,6 @@
 # Phase 19: GCP VM에 컨테이너로 띄울 준비 (nginx 이미지, /api 넘기기)
 
-- 상태: 리뷰 중
+- 상태: 완료
 - 선행 phase: 없음 (화면 기능과 독립. [16 코드 나누기](16-code-splitting.md)의 배포 빌드를 그대로 쓴다)
 - 관련 이슈: #42
 - 브랜치: `setup/42-container-deploy`
