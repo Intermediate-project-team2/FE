@@ -190,7 +190,7 @@ export const handlers = [
     })
   }),
 
-  // 10. 공고 기본 정보 (계약 v6, phase 13·17). R023·R031·R047 밖은 404.
+  // 10. 공고 기본 정보 (계약 v6, phase 13·17·18). R023·R031·R047·R052 밖은 404.
   // 11번(요약)은 BE도 아직 mock이라 화면이 부르지 않는다(phase 17). 목도 두지 않는다.
   http.get(`${API}/documents/:docId/metadata`, async ({ params }) => {
     await delay(200)

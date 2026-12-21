@@ -50,9 +50,12 @@ export type MessagePageDto = {
   is_answering: boolean
 }
 
-/** 6번 event: status. step은 7종이고 순서가 없으며 반복될 수 있다 */
+/**
+ * 6번 event: status. step은 6종이고(BE PR #23이 `summary`를 없앰, phase 18) 순서가 없으며,
+ * 같은 step이 여러 번 온다(`analyze`는 도구를 부를 때마다). 화면은 step으로 나누지 않고 `message`만 보인다.
+ */
 export type StatusEventDto = {
-  step: 'analyze' | 'find' | 'summary' | 'search' | 'calculate' | 'answer' | 'verify'
+  step: 'analyze' | 'find' | 'search' | 'calculate' | 'answer' | 'verify'
   message: string
 }
 

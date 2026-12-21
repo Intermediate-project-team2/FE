@@ -41,6 +41,7 @@ export function documentMetadataQuery(docId: string) {
         durationPage: dto.duration_page ?? null,
         deadline: deadlineOf(dto),
         deadlinePage: dto.deadline_page ?? null,
+        deadlineSource: dto.deadline_source ?? null,
       }
     },
     staleTime: Infinity,

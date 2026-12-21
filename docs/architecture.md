@@ -129,7 +129,7 @@ export const postDetailQuery = (postId: string) =>
 - **SSE**: `EventSource`는 GET만 돼서 `shared/api/postEventStream`이 `fetch` 본문을 읽는다. 조각 나누기는 `parseSseChunk`다. `data`는 한 줄 JSON이고, `:`로 시작하는 줄(`: ping`)은 무시한다. 스트림 전 실패는 `ApiError`, 열리면 `onOpen`.
 - **이벤트**
   - `accepted`: 저장된 사용자 메시지. 임시 질문을 이것으로 바꾼다. 같은 id가 이미 있으면 하나만 남긴다.
-  - `status`: `{ step, message }`. `step`은 7종(`analyze` `find` `summary` `search` `calculate` `answer` `verify`)이고 순서가 없으며 반복될 수 있다. 화면은 `message`만 보인다.
+  - `status`: `{ step, message }`. `step`은 6종(`analyze` `find` `search` `calculate` `answer` `verify`, BE PR #23이 `summary`를 없앰, phase 18)이고 순서가 없으며 같은 step이 다시 온다(`analyze`는 도구를 부를 때마다). 화면은 `message`만 보인다.
   - `result`: 답(메시지). `error`: `AGENT_FAILED`.
   - 모르는 이벤트는 무시한다.
 - **질문 보내기** (`features/ask-question/model/send-message.ts`)
@@ -163,16 +163,16 @@ export const postDetailQuery = (postId: string) =>
   - 마지막 메시지가 clarification이면 BE는 다음 입력을 무엇이든 그 답으로 처리한다. 질문창 안내 문구(`lib/composer-hint.ts`)로 알린다.
 - 대화 화면 제목은 첫 사용자 메시지다(대화 하나를 받는 API가 없다). 탭 제목은 앞 30자로 줄인다.
 
-### 공고 기본 정보 (계약 v6 10번, [phase 13](phases/13-document-screen.md), [phase 15](phases/15-panel-summary.md), [phase 17](phases/17-metadata-v6.md))
+### 공고 기본 정보 (계약 v6 10번, [phase 13](phases/13-document-screen.md), [phase 15](phases/15-panel-summary.md), [phase 17](phases/17-metadata-v6.md), [phase 18](phases/18-agent-reply.md))
 
-| #   | 메서드·경로                           | 응답                                                                                                                                                                                                                                                                                                                                                                         |
-| --- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 10  | `GET /api/documents/:doc_id/metadata` | key 26개(데이터 파트 CSV 열 이름). 화면에 쓰는 것: `agency`, `project_name`, `category`, `domain[]`, `tech_tags[]`, `keywords[]`, `budget_krw`, `vat_included`, `budget_page`, `duration_text`, `duration_days`, `duration_page`, `bid_deadline_date`, `bid_deadline_time`, `deadline_page`, `notice_no`, `notice_date`. 없는 값은 null, 목록은 `[]`. 없으면 404 `NOT_FOUND` |
-| 11  | `GET /api/documents/:doc_id/summary`  | 부르지 않는다(phase 17). BE가 아직 mock이라 어느 공고든 R023 요약을 준다. BE BACKLOG 11단계가 실제로 생기면 다시 붙인다                                                                                                                                                                                                                                                      |
+| #   | 메서드·경로                           | 응답                                                                                                                                                                                                                                                                                                                                                                                            |
+| --- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 10  | `GET /api/documents/:doc_id/metadata` | key 26개(데이터 파트 CSV 열 이름). 화면에 쓰는 것: `agency`, `project_name`, `category`, `domain[]`, `tech_tags[]`, `keywords[]`, `budget_krw`, `vat_included`, `budget_page`, `duration_text`, `duration_days`, `duration_page`, `bid_deadline_date`, `bid_deadline_time`, `deadline_page`, `deadline_source`, `notice_no`, `notice_date`. 없는 값은 null, 목록은 `[]`. 없으면 404 `NOT_FOUND` |
+| 11  | `GET /api/documents/:doc_id/summary`  | 부르지 않는다(phase 17). BE가 아직 mock이라 어느 공고든 R023 요약을 준다. BE BACKLOG 11단계가 실제로 생기면 다시 붙인다                                                                                                                                                                                                                                                                         |
 
 - 쿼리는 `entities/document/api/document-queries.ts`의 `documentMetadataQuery`. camelCase로 바꾸고, null이거나 빠진 값은 `null`, 빠진 목록은 `[]`다. 마감은 `bid_deadline_date`와 `bid_deadline_time`을 합친다(`2027-01-05T17:00:00`, 날짜만이면 `2027-01-05`, 날짜가 없으면 null). 공고는 바뀌지 않는다고 보고 다시 받지 않는다(`staleTime: Infinity`).
 - 출처 원문 패널의 요약 보기(`pages/conversation`의 `DocumentSummary`)는 10번 하나만 보낸다. 실패하면 요약 보기 전체가 오류이고 근거 PDF는 볼 수 있다.
-- "공고 요약" 항목은 `lib/notice-summary.ts`(`noticeSummary`)가 10번 값으로 만든다: 예산(VAT)·사업기간·제출마감과 각 PDF 쪽. 사업기간은 `duration_text`를 먼저 쓴다(데이터 파트 `duration_days`에 개월 × 30이 섞여 있다, BE PR #22).
+- "공고 요약" 항목은 `lib/notice-summary.ts`(`noticeSummary`)가 10번 값으로 만든다: 예산(VAT)·사업기간·제출마감과 각 PDF 쪽. 사업기간은 `duration_text`를 먼저 쓴다(데이터 파트 `duration_days`에 개월 × 30이 섞여 있다, BE PR #22). 마감을 나라장터에서 가져왔으면(`deadline_source: 나라장터`, 쪽 없음) 제출마감에 "나라장터 기준"(`note`)을 붙인다(phase 18). 다른 값이면 붙이지 않는다.
 - phase 13의 공고 화면(`/documents/:docId`)은 phase 15에서 없앴다. 대화를 벗어나지 않고 출처 패널 안에서 요약과 근거를 오간다.
 - 보이는 글자는 `lib/format-notice.ts`: 예산 `350,000,000원 (VAT 포함)`(`vat_included`가 false면 `(VAT 별도)`, null이면 꼬리 없음), 날짜 `2026년 12월 1일`, 마감 `2027년 1월 5일 17:00`(날짜만 오면 시각 없이). 마감 시각은 KST로 보인다(오프셋이 없으면 KST로 보고, `+09:00`가 아니면 바꾼다). 형식이 다르면 받은 글자 그대로다.
 - 주소: 패널의 보기는 대화 주소의 `?source={message_id}:{n}`에 붙는다(`pages/conversation/lib/source-param.ts`). `&view=summary`면 요약, `&page=N`이면 요약에서 연 PDF 쪽, 둘 다 없으면 근거(phase 08 주소 그대로)다. 답의 출처 링크는 요약으로 연다.
@@ -213,13 +213,14 @@ BE(team2-rfp-insight) README·`docs/development.md`가 기준이다. [phase 12](
 BE가 구현되기 전에는 [MSW](https://mswjs.io)로 위 계약을 흉내 내는 목을 쓴다. 네트워크 단에서 가로채므로 화면 코드는 실제 BE와 똑같이 `apiClient`를 쓴다.
 
 - 켜기: `.env.local`에 `VITE_API_MOCK=true`를 넣고 `pnpm dev`. 값이 없으면 목 코드가 번들에 들어가지 않는다.
-- 위치: `src/app/mocks/` (`handlers.ts`, `conversations.ts` 저장소, `answers.ts` 견본 답, `documents.ts` 공고 기본 정보, `sample-pdf.ts` 견본 PDF, `browser.ts`, `enable-mocking.ts`). 목은 엔티티 타입을 쓰므로 모든 레이어를 import 할 수 있는 `app`에 둔다.
+- 위치: `src/app/mocks/` (`handlers.ts`, `conversations.ts` 저장소, `answers.ts` 견본 답, `agent-replies.ts` BE PR #23 실제 답변, `documents.ts` 공고 기본 정보, `sample-pdf.ts` 견본 PDF, `browser.ts`, `enable-mocking.ts`). 목은 엔티티 타입을 쓰므로 모든 레이어를 import 할 수 있는 `app`에 둔다.
 - 대화와 메시지는 `localStorage`의 `team2-mock-conversations`에 계약 Dto 그대로 남는다. 처음에는 견본 대화 2개가 있다: 예산 질문 하나(`c_seed_budget`)와 질문·답 25쌍(`c_seed_long`, 세 페이지라 "이전 메시지 더 보기"를 볼 수 있다). 지우려면 `localStorage.removeItem('team2-mock-conversations')`. 저장된 형식이 지금 계약(v2 snake_case)과 다르면(phase 04의 `message-id` 등) 버리고 견본으로 다시 시작한다(리뷰 08). `answering` 시나리오의 뒤에서 도는 run은 `team2-mock-pending`에 답이 저장될 시각으로 남는다. 브라우저 목은 페이지 안에서 돌아서, 메모리에 두면 새로고침할 때 사라지기 때문이다.
-- 조회는 300ms 늦게 온다(불러오는 중 화면을 보려고). SSE는 `accepted` 뒤 진행 문구 5개를 400ms 간격으로 보내고 결과를 보낸다. 간격은 `localStorage.setItem('team2-mock-delay', '<ms>')`로 바꾼다(통합 테스트는 0).
+- 조회는 300ms 늦게 온다(불러오는 중 화면을 보려고). SSE는 `accepted` 뒤 진행 문구 6개(분석 → 찾기 → 분석 → 검색 → 분석 → 답변 작성, 실제처럼 `analyze`가 반복됨)를 400ms 간격으로 보내고 결과를 보낸다. 간격은 `localStorage.setItem('team2-mock-delay', '<ms>')`로 바꾼다(통합 테스트는 0).
 - 4,000자를 넘는 질문은 422 "질문은 4,000자까지 보낼 수 있습니다."(계약 v2 Case 19). 답 없이 끝난 마지막 질문과 같은 내용을 다시 보내면 새로 저장하지 않는다.
-- 답은 질문 낱말로 계약 문서의 예시를 고른다(괄호는 계약 Case 번호): `보여줘`(5, 번호 목록·쪽 없는 출처), `비교`(4, 표), `예산`(3), `보안`·`요구사항`(2, 목록·원문 인용), `R023: …`(7, 선택지에 답함), `마감`(9, clarification 선택지), `요약`(10, 선택지 없는 clarification), `낙찰`(11, abstain). 그 밖에는 견본 답 한 줄이다(8).
+- 질문이 BE PR #23 본문의 실제 답변 질문과 글자까지 같으면 그 답을 준다(`agent-replies.ts`, phase 18, 9건): "스마트 가로등 통합관제 보안 요구사항 정리해줘", "스마트 가로등 통합관제 예산 얼마야?", "스마트 가로등 통합관제와 유지보수 예산 비교해줘", "1월 10일까지 마감하는 가로등 공고 보여줘", "예산 100억 넘는 가로등 공고 있어?", "스마트 가로등 통합관제 마감까지 며칠 남았어?", "안녕", "그 사업 보안 요구사항은?", "공공도서관 통합예약시스템 마감 언제야?". 실제 답은 질문마다 달라지므로 화면 모양 확인용이다.
+- 그 밖에는 질문 낱말로 계약 문서의 예시를 고른다(괄호는 계약 Case 번호). citation의 page·quote는 PR #23 계약대로다: `보여줘`(5, 번호 목록), `비교`(4, 표), `예산`(3), `보안`·`요구사항`(2, 목록·원문 인용), `R023: …`(7, 선택지에 답함), `마감`(9, clarification 선택지), `요약`(10, 선택지 없는 clarification), `낙찰`(11, abstain). 그 밖에는 견본 답 한 줄이다(8).
 - 공고 원문 PDF(7번)는 `R`+숫자 3자리 문서만 있고(그 밖은 404), 40쪽짜리 견본을 만들어 준다. 쪽마다 문서 id와 `Page N / 40`이 크게 적혀 있어 패널이 그 쪽을 열었는지 눈으로 본다(내장 글꼴에 한글이 없어 영문).
-- 공고 기본 정보(10번, `documents.ts`)는 BE PR #22의 샘플 CSV를 BE가 돌려주는 모양 그대로다: `R023`(계약 v6 Case 1), `R031`(4.8억, 마감 2027-01-07 15:00), `R047`(Case 2, 값 없음·`tech_tags: []`). 그 밖은 404 `NOT_FOUND`. `R031`은 견본 답 `비교`의 출처 2라 대화에서 들어가 볼 수 있다(견본 답 글자는 계약 Case 4 그대로라 유지보수 예산이 1.2억으로 다르다). 11번 목은 없다(phase 17).
+- 공고 기본 정보(10번, `documents.ts`)는 BE PR #22·#23의 샘플 CSV를 BE가 돌려주는 모양 그대로다: `R023`(계약 v6 Case 1), `R031`(4.8억, 마감 2027-01-07 15:00), `R047`(Case 2, 값 없음·`tech_tags: []`), `R052`(마감을 나라장터에서 가져와 쪽 없음). 그 밖은 404 `NOT_FOUND`. 견본 답은 R052를 인용하지 않는다(계약 Case 3-1처럼 citation 없이 답함). `R031`은 견본 답 `비교`의 출처 2라 대화에서 들어가 볼 수 있다(견본 답 글자는 계약 Case 4 그대로라 유지보수 예산이 1.2억으로 다르다). 11번 목은 없다(phase 17).
 - 시나리오: 브라우저 콘솔에서 `localStorage.setItem('team2-mock', '<값>')` 후 새로고침. 되돌리기는 `localStorage.removeItem('team2-mock')`.
 
   | 값           | 동작                                                                                                           |
@@ -247,7 +248,7 @@ BE 계약 Draft v2(PR #9 `00933cb`, FE 승인)의 합의 체크리스트 기준�
 - [x] API 스펙 공유: 합의 전에는 계약 문서, 구현 뒤에는 `/openapi.json`
 - [x] 헬스체크: `GET /api/health`
 - [x] JSON 키 형식: snake_case
-- [x] SSE: `data`는 한 줄 JSON, 첫 이벤트 `accepted`, `status.step` 7종
+- [x] SSE: `data`는 한 줄 JSON, 첫 이벤트 `accepted`, `status.step` 6종(PR #23)
 - [x] 끊김: run은 끝까지 돌고 저장, 잠금은 run이 끝나야 풀림. 9번 `is_answering`
 - [x] 재시도: 같은 `content`면 새로 저장하지 않고 다시 실행
 - [x] 질문 상한: 4,000자, 422 `message`로 알림. FE는 숫자를 고정하지 않는다
