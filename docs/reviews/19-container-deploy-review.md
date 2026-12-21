@@ -83,3 +83,32 @@
 ## 4. 결론
 
 통과. 완료 기준 5개를 로컬에서 확인했고(VM 전용 단계는 3절), 리뷰 중 찾은 404 캐시 헤더(발견 2)를 고쳤다. 목 계정 안내 글자(발견 1)는 후속으로 남긴다. 남은 일: VM 접근 권한이 있는 사람이 5장대로 띄우고, 도메인이 정해지면 HTTPS phase.
+
+## 5. 계획 변경: amd64 이미지 tar + scp
+
+- 리뷰 대상: 기준 커밋 `f49f5f3` (계획 변경 `c011fb3`, `compose.yaml` 태그·tar 무시 `41dda87`, 문서 `2823544`)
+- 리뷰 계획 커밋:
+- 결과:
+
+### 5.1 변경 요약
+
+`git diff 2aa0a43..f49f5f3` (앞 리뷰 결과 뒤 전부)
+
+- 결정이 바뀌었다: VM에서 `git pull` 뒤 빌드 → 내 PC에서 `docker buildx build --platform linux/amd64 --output type=docker,dest=web-<커밋>.tar`로 만들어 `scp`, VM에서 `docker load` 뒤 `WEB_TAG=<커밋> docker compose up -d --no-build`(Artifact Registry 없음).
+- `compose.yaml`: `image: rfp-insight-web:${WEB_TAG:-local}`, `pull_policy: never`, 머리 주석에 로컬·VM 명령.
+- `.gitignore`·`.dockerignore`: `*.tar`.
+- `architecture.md` 5장: "이미지 만들기(내 PC)", "VM에 처음 올리기"(SSH 터널 또는 방화벽), "업데이트와 되돌리기"(태그로), 값 표에 `WEB_TAG`. `README.md` 명령.
+- `Dockerfile`·nginx 설정·CI·`src/`는 바뀌지 않았다.
+
+### 5.2 확인 방법
+
+| #   | 확인할 것                                                                                    | 방법                                                                                                                                          | 결과 |
+| --- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 1   | 검사 명령 전부와 CI                                                                          | `format:check`·`lint`·`typecheck`·`build`·`test`·`test:scripts`·`check:process`(PR 설명 파일), PR CI                                          |      |
+| 2   | Mac(arm64)에서 만든 tar가 amd64이고, 로컬 이미지 저장소를 거치지 않고 파일로 나온다          | `buildx --output type=docker,dest=`, `docker image inspect`(load 전 없음, load 뒤 `amd64`), tar 크기, gzip 효과                               |      |
+| 3   | VM처럼 `compose.yaml`과 tar만 있는 폴더(Dockerfile 없음)에서 `--no-build`로 뜨고 BE와 붙는다 | scratchpad 빈 폴더, BE develop(`db85df9`, `rfp-fecheck`), `/api/health`·로그인, Playwright(1440 라이트·390 다크)로 질문·SSE·PDF·요약·새로고침 |      |
+| 4   | 불러오지 않은 태그를 주면 어디서 받으려 하지 않고 멈춘다                                     | `load` 전에 `WEB_TAG=<태그> up --no-build`                                                                                                    |      |
+| 5   | 이전 태그로 되돌리기                                                                         | 두 커밋(`8479949`, `c011fb3`) tar를 불러와 `WEB_TAG`만 바꿔 다시 띄우기                                                                       |      |
+| 6   | tar가 git·빌드 문맥에 들어가지 않는다                                                        | 저장소 폴더에 `*.tar`를 만들고 `git status`, 그 상태로 빌드                                                                                   |      |
+| 7   | 로컬 흐름(`up -d --build`, 태그 `local`)이 그대로다                                          | `docker compose config`, `WEB_TAG` 없이 띄우기                                                                                                |      |
+| 8   | 5장만 보고 따라 할 수 있다, 남은 "VM에서 빌드" 문구가 없다                                   | 5장을 순서대로 읽으며 3~5번 명령과 대조, `grep`                                                                                               |      |
