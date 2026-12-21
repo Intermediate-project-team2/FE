@@ -104,6 +104,7 @@ describe('documentMetadataQuery', () => {
       durationPage: 2,
       deadline: '2027-01-05T17:00:00',
       deadlinePage: 3,
+      deadlineSource: '문서',
     })
   })
 
@@ -130,7 +131,21 @@ describe('documentMetadataQuery', () => {
       durationPage: null,
       deadline: null,
       deadlinePage: null,
+      deadlineSource: null,
     })
+  })
+
+  // phase 18: BE PR #23 샘플 R052처럼 마감을 나라장터에서 가져오면 쪽이 없고 출처가 `나라장터`다
+  it('마감을 가져온 곳(deadline_source)을 그대로 두고, 빠지면 null이다', async () => {
+    respondJson({ ...R023, deadline_page: null, deadline_source: '나라장터' })
+    const fromNara = await client().fetchQuery(documentMetadataQuery('R052'))
+    expect(fromNara.deadlineSource).toBe('나라장터')
+    expect(fromNara.deadlinePage).toBeNull()
+
+    const withoutSource: Record<string, unknown> = { ...R023 }
+    delete withoutSource.deadline_source
+    respondJson(withoutSource)
+    expect((await client().fetchQuery(documentMetadataQuery('R023'))).deadlineSource).toBeNull()
   })
 
   it('날짜만 아는 마감은 날짜만, 날짜가 없으면 시각이 있어도 null이다', async () => {

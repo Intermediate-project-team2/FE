@@ -6,7 +6,7 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { appendMessage, startPendingRun } from './mocks/conversations'
+import { appendMessage, createConversation, startPendingRun } from './mocks/conversations'
 import { handlers } from './mocks/handlers'
 
 const server = setupServer(...handlers)
@@ -544,15 +544,44 @@ describe('답 렌더링 (phase 07)', () => {
     ).toBeInTheDocument()
   })
 
-  it('page가 null인 출처는 쪽수 없이 보인다 (Case 5)', async () => {
+  // phase 18: BE PR #23 본문의 실제 답변. 질문 글자가 같으면 목이 그 답을 준다(계약 Case 5와 같은 질문).
+  // page null 출처(공고 자체)는 "공고 요약 보기"의 R052 테스트로 옮겼다.
+  it('실제 답변의 표 칸마다 출처 알약이 있고, 출처 목록에 quote가 보인다 (BE #23 TC-AGT-04)', async () => {
     const { sources } = await askAndWait(
       '1월 10일까지 마감하는 가로등 공고 보여줘',
-      /조건에 맞는 공고는 2건입니다/,
+      /마감하는 가로등 공고는 2건입니다/,
     )
 
+    const table = screen.getByRole('table')
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent),
+    ).toEqual(['사업명', '발주기관', '제출 마감', '사업예산'])
+    expect(
+      within(table)
+        .getAllByRole('link')
+        .map((pill) => pill.getAttribute('aria-label')),
+    ).toEqual([
+      '출처 1: 스마트 가로등 통합관제 3쪽',
+      '출처 2: 스마트 가로등 통합관제 12쪽',
+      '출처 3: 스마트 가로등 유지보수 4쪽',
+      '출처 4: 스마트 가로등 유지보수 8쪽',
+    ])
     const rows = within(sources()!).getAllByRole('link')
-    expect(rows[0]).toHaveAccessibleName('출처 1: 스마트 가로등 통합관제')
-    expect(rows[0]).not.toHaveTextContent('쪽')
+    expect(rows).toHaveLength(4)
+    expect(rows[0]).toHaveTextContent('“제출마감: 2027년 1월 5일 17시”')
+    expect(rows[1]).toHaveTextContent('“사업예산: 350,000,000원 (VAT 포함)”')
+  })
+
+  it('citation 없는 실제 답변은 출처 알약도 출처 목록도 없다 (BE #23 TC-AGT-11, 계약 Case 3-1)', async () => {
+    const { sources } = await askAndWait(
+      '공공도서관 통합예약시스템 마감 언제야?',
+      /나라장터 기준이며 공고 문서에서는 위치를 찾지 못했습니다/,
+    )
+
+    expect(sources()).toBeNull()
+    expect(screen.queryByRole('link', { name: /^출처 \d/ })).not.toBeInTheDocument()
   })
 
   it('마지막 clarification의 선택지를 누르면 그 값으로 답을 받고, 선택지와 안내 문구가 돌아간다 (Case 9)', async () => {
@@ -1053,7 +1082,7 @@ describe('출처 원문 패널 (phase 08)', () => {
     }
     const labelsOf = async (summary: HTMLElement) =>
       (await within(summary).findAllByRole('term')).map((term) =>
-        term.textContent?.replace(/\d+쪽$/, ''),
+        term.textContent?.replace(/(\d+쪽|나라장터 기준)$/, ''),
       )
     const search = () => Object.fromEntries(new URLSearchParams(window.location.search))
     const serverError = (path: string) =>
@@ -1260,6 +1289,74 @@ describe('출처 원문 패널 (phase 08)', () => {
         ['분야', ['교육']],
         ['핵심어', ['학사정보', '수강신청', '성적', '장학', '통합 화면']],
       ])
+    })
+
+    // phase 18: BE PR #23 샘플 R052는 마감을 나라장터에서 가져와 쪽이 없다(deadline_source 나라장터).
+    // 실제 답변은 R052를 인용하지 않으므로(Case 3-1) 공고 자체를 가리키는 출처(page·quote null)가 있는 지난 대화를 넣는다.
+    it('나라장터에서 가져온 마감은 제출마감 옆에 "나라장터 기준"이 보이고 쪽 링크가 없다. 공고 자체를 가리키는 출처는 쪽 없이 보인다', async () => {
+      screenWidth(true)
+      const conversationId = createConversation()
+      appendMessage(conversationId, {
+        role: 'user',
+        type: null,
+        content: '공공도서관 통합예약시스템 공고 알려줘',
+        citations: [],
+        options: [],
+      })
+      appendMessage(conversationId, {
+        role: 'assistant',
+        type: 'answer',
+        content: '다온군청의 공공도서관 통합예약시스템 구축 공고입니다. [1]',
+        citations: [
+          {
+            number: 1,
+            doc_id: 'R052',
+            title: '공공도서관 통합예약시스템 구축',
+            page: null,
+            quote: null,
+          },
+        ],
+        options: [],
+      })
+      window.history.replaceState(null, '', `/conversations/${conversationId}`)
+      const user = userEvent.setup()
+      await renderApp()
+      await screen.findByText(/통합예약시스템 구축 공고입니다/)
+
+      const [row] = within(screen.getByRole('region', { name: '출처' })).getAllByRole('link')
+      expect(row).toHaveAccessibleName('출처 1: 공공도서관 통합예약시스템 구축')
+      expect(row).not.toHaveTextContent('쪽')
+
+      await user.click(row!)
+      const aside = await screen.findByRole('complementary', { name: '출처 원문' })
+      const summary = await summaryOf(aside)
+      await vi.waitFor(() => expect(aside).toHaveTextContent('다온군청'))
+      expect(await labelsOf(summary)).toEqual(SUMMARY_LABELS)
+      const deadline = within(summary).getAllByRole('term')[2]!
+      expect(deadline).toHaveTextContent(/^제출마감\s*나라장터 기준$/)
+      expect(within(deadline).queryByRole('link')).not.toBeInTheDocument()
+      expect(within(summary).getByText('2027년 1월 20일 10:00')).toBeInTheDocument()
+      // 예산·사업기간은 문서에 있어 쪽 링크 그대로, 나라장터 글자는 제출마감에만
+      expect(
+        within(summary)
+          .getAllByRole('link')
+          .map((link) => link.getAttribute('aria-label')),
+      ).toEqual(['예산, 원문 5쪽 보기', '사업기간, 원문 2쪽 보기'])
+      expect(within(summary).getAllByText('나라장터 기준')).toHaveLength(1)
+    })
+
+    it('마감이 공고 문서에 있으면 "나라장터 기준"이 없다', async () => {
+      screenWidth(true)
+      const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
+      await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }))
+      const summary = await summaryOf(
+        await screen.findByRole('complementary', { name: '출처 원문' }),
+      )
+
+      expect(
+        await within(summary).findByRole('link', { name: '제출마감, 원문 3쪽 보기' }),
+      ).toBeInTheDocument()
+      expect(within(summary).queryByText('나라장터 기준')).not.toBeInTheDocument()
     })
 
     it('좁은 화면: 대화상자도 요약으로 열리고, 쪽을 누르면 그 쪽 PDF다. Esc로 닫으면 알약으로 포커스가 돌아온다', async () => {
