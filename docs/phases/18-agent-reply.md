@@ -1,11 +1,11 @@
 # Phase 18: 에이전트 실제 답변 맞추기 (BE #23, 나라장터 기준 마감)
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: [17 공고 metadata 계약 v6 맞추기](17-metadata-v6.md) (완료, PR #39)
 - 관련 이슈: #40
 - 브랜치: `feat/40-agent-reply`
-- 계획 커밋:
-- 구현 커밋:
+- 계획 커밋: `84327fc`
+- 구현 커밋: `6663554` (RED `a6c7bb8`), 문서 `a7acbb7`
 - 리뷰 문서:
 
 ## 목표
@@ -18,7 +18,7 @@ BE PR #23(에이전트 기본 답변)이 보내는 실제 답변을 FE가 그대
   - `status`의 `step`: 7종 → 6종(`summary` 없앰). 같은 step이 여러 번 오고(`analyze`가 도구를 부를 때마다), 개수와 순서가 질문마다 다르다. `verify`는 6단계부터 온다.
   - `citations[].quote`: metadata에서 온 값(예산·사업기간·마감)도 DB의 원문을 채운다(`사업예산: 350,000,000원 (VAT 포함)`). `page`가 null인 citation은 공고 자체를 가리키고 `quote`도 null이다.
   - Case 3-1(새): 공고 문서에서 위치를 못 찾은 값(나라장터 마감)은 citation 없이 답하고 `content`에 "나라장터 기준이며 공고 문서에서는 위치를 찾지 못했습니다"라고 적는다.
-  - Case 3·4·5·7, 12번(지난 message)의 예시 citation에 page·quote가 채워졌다.
+  - Case 3·4·5·7, 9번(지난 message)의 예시 citation에 page·quote가 채워졌다.
   - 샘플 공고에 `R052`(다온군청 공공도서관 통합예약시스템 구축, 마감 `deadline_source: 나라장터`, `deadline_page: null`)가 늘었다.
 - PR #23 본문이 FE(`@def-uk`)에 확인을 요청했다: 질문에 맞는 답, Markdown(표·굵게·목록), `[1][2]`와 citation 연결, citation 없는 답(인사·조건에 맞는 공고 없음·나라장터 마감), 같은 step 반복 시 진행 문구, `AGENT_FAILED` 재시도.
 - 지금 FE가 이미 하는 것(코드·테스트로 확인): 표 칸·목록 안의 `[n]`, 붙은 `[1][2]`(`remark-citations.test.ts`), page null 출처, citation 없는 답, quote가 있으면 출처 목록·패널에 인용, 모르는 step도 문구만 보임(`send-message.test.ts`), `AGENT_FAILED` 재시도(phase 06).
@@ -43,7 +43,7 @@ BE PR #23(에이전트 기본 답변)이 보내는 실제 답변을 FE가 그대
 4. **목** (`app/mocks`)
    - 새 `agent-replies.ts`: PR #23 본문의 실제 답변 9건(`TC-AGT-01~06, 08, 09-2, 11`)을 질문 글자 그대로(완전히 같을 때만) 답한다. 계약 예시보다 먼저 본다.
    - `answers.ts`: 계약 예시 답의 citation을 PR #23 계약대로(Case 3·4·5·7 quote, Case 5 page 3·4). 진행 문구를 6종 안에서 실제 흐름처럼 반복되게(`analyze → find → analyze → search → analyze → answer`).
-   - `conversations.ts`: 지난 message 견본의 quote(12번 예시대로).
+   - `conversations.ts`: 지난 message 견본의 quote(9번 예시대로).
    - `documents.ts`: R052를 BE `src/db/sample_documents.csv`(PR #23) 값 그대로 더한다.
 5. **문서**: `architecture.md`(6번 step 6종·quote, 10번 `deadline_source`, 목 설명), `design-system.md` 4.8(나라장터 기준).
 
@@ -142,13 +142,13 @@ R023처럼 마감이 문서에 있으면 지금(phase 17)과 같다: `제출마�
 
 ## 작업 단계
 
-- [ ] 1. 테스트 먼저: 위 세 파일 → 실패 확인 → RED 커밋
-- [ ] 2. `entities/document`: `deadlineSource`, `note`. `entities/conversation`: `StatusStep` 6종
-- [ ] 3. `app/mocks`: `agent-replies.ts`, 계약 예시 citation, 진행 문구, 지난 message quote, R052
-- [ ] 4. `DocumentSummary`: `note` 글자
-- [ ] 5. 문서: `architecture.md`, `design-system.md` 4.8
-- [ ] 6. `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`
-- [ ] 7. 브라우저 확인(목): 실제 답변 9건(1440 라이트·390 다크), R052 요약 보기, 진행 문구 반복
+- [x] 1. 테스트 먼저: 위 세 파일 → 실패 확인 → RED 커밋
+- [x] 2. `entities/document`: `deadlineSource`, `note`. `entities/conversation`: `StatusStep` 6종
+- [x] 3. `app/mocks`: `agent-replies.ts`, 계약 예시 citation, 진행 문구, 지난 message quote, R052
+- [x] 4. `DocumentSummary`: `note` 글자
+- [x] 5. 문서: `architecture.md`, `design-system.md` 4.8
+- [x] 6. `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`
+- [x] 7. 브라우저 확인(목): 실제 답변 9건(1440 라이트·390 다크), R052 요약 보기, 진행 문구 반복
 
 ## 완료 기준
 
@@ -169,3 +169,4 @@ R023처럼 마감이 문서에 있으면 지금(phase 17)과 같다: `제출마�
 ## 변경 기록
 
 - 2026-12-21: 작성, 사용자 승인
+- 2026-12-21: 구현 끝. 계약의 지난 message 조회는 9번인데 계획에 12번으로 잘못 적어 고쳤다(내용은 같음). 기존 통합 테스트 하나(Case 3 출처 줄의 낭독기 이름)가 quote가 없던 목을 전제해서, 구현 커밋에서 quote가 붙은 이름으로 고쳤다. 브라우저 확인(7단계)은 목 5174에서 실제 답변 9건(1440 라이트·390 다크), R052 요약 보기, 진행 문구 반복을 봤다
