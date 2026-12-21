@@ -1,11 +1,11 @@
 # Phase 19: GCP VM에 컨테이너로 띄울 준비 (nginx 이미지, /api 넘기기)
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: 없음 (화면 기능과 독립. [16 코드 나누기](16-code-splitting.md)의 배포 빌드를 그대로 쓴다)
 - 관련 이슈: #42
 - 브랜치: `setup/42-container-deploy`
-- 계획 커밋:
-- 구현 커밋:
+- 계획 커밋: `5ba30c0`
+- 구현 커밋: `8479949`(이미지·compose), CI `f0a968f`, 문서 `e8938b0`
 - 리뷰 문서:
 
 ## 목표
@@ -104,12 +104,12 @@ npm 패키지는 없다. 베이스 이미지 둘(태그와 digest를 Dockerfile�
 
 ## 작업 단계
 
-- [ ] 1. 베이스 이미지 digest·배포일 확인(3일 규칙), `Dockerfile`·`.dockerignore`
-- [ ] 2. nginx 템플릿, `compose.yaml`
-- [ ] 3. 로컬 확인: BE develop을 scratchpad에 clone해 다른 프로젝트 이름·포트로 띄우고(지금 8081 컨테이너는 건드리지 않음) `web`을 붙여 위 표를 확인
-- [ ] 4. CI에 `docker build`
-- [ ] 5. 문서: `architecture.md` 5장, `README.md`
-- [ ] 6. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`
+- [x] 1. 베이스 이미지 digest·배포일 확인(3일 규칙), `Dockerfile`·`.dockerignore`
+- [x] 2. nginx 템플릿, `compose.yaml`
+- [x] 3. 로컬 확인: BE develop을 scratchpad에 clone해 다른 프로젝트 이름·포트로 띄우고(지금 8081 컨테이너는 건드리지 않음) `web`을 붙여 위 표를 확인
+- [x] 4. CI에 `docker build`
+- [x] 5. 문서: `architecture.md` 5장, `README.md`
+- [x] 6. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`
 
 ## 완료 기준
 
@@ -130,3 +130,9 @@ npm 패키지는 없다. 베이스 이미지 둘(태그와 digest를 Dockerfile�
 ## 변경 기록
 
 - 2026-12-21: 작성, 사용자 승인
+- 2026-12-21: 구현 끝. 계획에 없던 것
+  - `public/mockServiceWorker.js`가 목을 끈 빌드에도 `dist`로 복사되어(쓰이지는 않음) 이미지 빌드에서 지운다.
+  - `/assets/`의 없는 파일 404에도 1년 캐시 헤더가 붙어, `Cache-Control`은 성공 응답에만 붙이게 고쳤다(로컬 확인 중 발견).
+  - CI에 `nginx -t`(템플릿을 채운 뒤 설정 문법 검사)도 더했다.
+  - `compose.yaml`에 읽기 전용 파일 시스템·`cap_drop: ALL`·`no-new-privileges`를 더했다.
+  - 로컬 확인은 BE develop(`db85df9`)을 scratchpad에 받아 다른 프로젝트 이름(`rfp-fecheck`)·포트로 띄웠다. Colima가 홈 폴더만 공유해서 `RFP_DATA_DIR`은 로컬 BE 저장소의 `data`(읽기 전용)를 가리켰다.
