@@ -87,12 +87,12 @@
 ## 5. 계획 변경: amd64 이미지 tar + scp
 
 - 리뷰 대상: 기준 커밋 `f49f5f3` (계획 변경 `c011fb3`, `compose.yaml` 태그·tar 무시 `41dda87`, 문서 `2823544`)
-- 리뷰 계획 커밋:
-- 결과:
+- 리뷰 계획 커밋: `680a5a8`
+- 결과: 통과
 
 ### 5.1 변경 요약
 
-`git diff 2aa0a43..f49f5f3` (앞 리뷰 결과 뒤 전부)
+`git diff 425b341..f49f5f3` (앞 리뷰 결과 뒤 전부)
 
 - 결정이 바뀌었다: VM에서 `git pull` 뒤 빌드 → 내 PC에서 `docker buildx build --platform linux/amd64 --output type=docker,dest=web-<커밋>.tar`로 만들어 `scp`, VM에서 `docker load` 뒤 `WEB_TAG=<커밋> docker compose up -d --no-build`(Artifact Registry 없음).
 - `compose.yaml`: `image: rfp-insight-web:${WEB_TAG:-local}`, `pull_policy: never`, 머리 주석에 로컬·VM 명령.
@@ -102,13 +102,28 @@
 
 ### 5.2 확인 방법
 
-| #   | 확인할 것                                                                                    | 방법                                                                                                                                          | 결과 |
-| --- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| 1   | 검사 명령 전부와 CI                                                                          | `format:check`·`lint`·`typecheck`·`build`·`test`·`test:scripts`·`check:process`(PR 설명 파일), PR CI                                          |      |
-| 2   | Mac(arm64)에서 만든 tar가 amd64이고, 로컬 이미지 저장소를 거치지 않고 파일로 나온다          | `buildx --output type=docker,dest=`, `docker image inspect`(load 전 없음, load 뒤 `amd64`), tar 크기, gzip 효과                               |      |
-| 3   | VM처럼 `compose.yaml`과 tar만 있는 폴더(Dockerfile 없음)에서 `--no-build`로 뜨고 BE와 붙는다 | scratchpad 빈 폴더, BE develop(`db85df9`, `rfp-fecheck`), `/api/health`·로그인, Playwright(1440 라이트·390 다크)로 질문·SSE·PDF·요약·새로고침 |      |
-| 4   | 불러오지 않은 태그를 주면 어디서 받으려 하지 않고 멈춘다                                     | `load` 전에 `WEB_TAG=<태그> up --no-build`                                                                                                    |      |
-| 5   | 이전 태그로 되돌리기                                                                         | 두 커밋(`8479949`, `c011fb3`) tar를 불러와 `WEB_TAG`만 바꿔 다시 띄우기                                                                       |      |
-| 6   | tar가 git·빌드 문맥에 들어가지 않는다                                                        | 저장소 폴더에 `*.tar`를 만들고 `git status`, 그 상태로 빌드                                                                                   |      |
-| 7   | 로컬 흐름(`up -d --build`, 태그 `local`)이 그대로다                                          | `docker compose config`, `WEB_TAG` 없이 띄우기                                                                                                |      |
-| 8   | 5장만 보고 따라 할 수 있다, 남은 "VM에서 빌드" 문구가 없다                                   | 5장을 순서대로 읽으며 3~5번 명령과 대조, `grep`                                                                                               |      |
+| #   | 확인할 것                                                                                    | 방법                                                                                                                                          | 결과                                                                                                                                                                                                                                                                                                                     |
+| --- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | 검사 명령 전부와 CI                                                                          | `format:check`·`lint`·`typecheck`·`build`·`test`·`test:scripts`·`check:process`(PR 설명 파일), PR CI                                          | 통과. format·lint(가드레일 57개)·typecheck·build·test:scripts 212개 통과. test는 처음에 1개 실패(load 4.7, amd64 에뮬레이션 컨테이너가 도는 중), 다시 돌려 309개 통과(`src/` 변경 없음, 부하 때 통합 테스트 시간 초과로 알려진 것). `check:process`·PR CI는 리뷰 결과 커밋 뒤에 본다                                     |
+| 2   | Mac(arm64)에서 만든 tar가 amd64이고, 로컬 이미지 저장소를 거치지 않고 파일로 나온다          | `buildx --output type=docker,dest=`, `docker image inspect`(load 전 없음, load 뒤 `amd64`), tar 크기, gzip 효과                               | 통과. `buildx --output type=docker,dest=`로 tar만 생기고 로컬 이미지 목록에는 없다. `docker load` 뒤 `amd64`. 캐시 없이 37초. tar 25.8 MB, gzip 25.7 MB라 gzip 안 함                                                                                                                                                     |
+| 3   | VM처럼 `compose.yaml`과 tar만 있는 폴더(Dockerfile 없음)에서 `--no-build`로 뜨고 BE와 붙는다 | scratchpad 빈 폴더, BE develop(`db85df9`, `rfp-fecheck`), `/api/health`·로그인, Playwright(1440 라이트·390 다크)로 질문·SSE·PDF·요약·새로고침 | 통과. scratchpad `vmsim`에 `compose.yaml`·tar 둘만. `docker load` 뒤 `WEB_TAG=c011fb3 … up -d --no-build --wait` → healthy, `/api/health` 200, 로그인 200. Playwright 1440 라이트·390 다크: 진행 문구 8개 약 300ms 간격, 답, 요약 3칸, 12쪽 PDF, 새로고침 뒤 같은 패널. 콘솔은 로그인 전 401뿐(에뮬레이션된 amd64 nginx) |
+| 4   | 불러오지 않은 태그를 주면 어디서 받으려 하지 않고 멈춘다                                     | `load` 전에 `WEB_TAG=<태그> up --no-build`                                                                                                    | 통과. `No such image: rfp-insight-web:c011fb3`로 멈춤(받으려 하지 않음)                                                                                                                                                                                                                                                  |
+| 5   | 이전 태그로 되돌리기                                                                         | 두 커밋(`8479949`, `c011fb3`) tar를 불러와 `WEB_TAG`만 바꿔 다시 띄우기                                                                       | 통과. `WEB_TAG=8479949`로 바꿔 다시 띄우니 `rfp-insight-web:8479949` healthy, `/api/health` 200, `/` 200                                                                                                                                                                                                                 |
+| 6   | tar가 git·빌드 문맥에 들어가지 않는다                                                        | 저장소 폴더에 `*.tar`를 만들고 `git status`, 그 상태로 빌드                                                                                   | 통과. 저장소에 `web-test.tar`를 만들어도 `git status`에 안 나오고, 그 상태로 빌드 성공                                                                                                                                                                                                                                   |
+| 7   | 로컬 흐름(`up -d --build`, 태그 `local`)이 그대로다                                          | `docker compose config`, `WEB_TAG` 없이 띄우기                                                                                                | 통과. `WEB_TAG` 없이 `docker compose config` → `image: rfp-insight-web:local`, `pull_policy: never`. `up --build`는 빌드하므로 로컬 흐름은 그대로                                                                                                                                                                        |
+| 8   | 5장만 보고 따라 할 수 있다, 남은 "VM에서 빌드" 문구가 없다                                   | 5장을 순서대로 읽으며 3~5번 명령과 대조, `grep`                                                                                               | 통과. 5장 "이미지 만들기"·"VM에 처음 올리기" 5~6번·"되돌리기"가 3~5번에서 실제로 친 명령과 같다. `git pull`·"VM에서 빌드" 문구 없음(phase 문서의 지운 결정 제외)                                                                                                                                                         |
+
+### 5.3 발견 사항
+
+| #   | 심각도 | 위치                      | 내용                                                                                                          | 조치                                                                            |
+| --- | ------ | ------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| 3   | 낮음   | 5장 "업데이트와 되돌리기" | `.env`에 `WEB_TAG`를 적어 두고 명령줄로만 다른 태그를 주면, 다음에 `.env`를 읽어 띄울 때 예전 태그로 돌아간다 | 문서에 "`.env`에 적었다면 그 줄도 고친다"를 적었다. 둘 중 하나만 쓰는 것이 낫다 |
+
+### 5.4 확인 못 한 것
+
+- 실제 VM에서 `scp`·`docker load`·띄우기: VM에 SSH할 수 없다. VM 쪽 Docker 버전·`docker compose` 플러그인 유무·sudo 필요 여부는 5장 2번으로 사람이 확인한다.
+- 실제 x86_64에서 이 tar 실행: Mac에서는 에뮬레이션으로 돌렸다. 같은 Dockerfile을 CI가 x86_64에서 빌드·`nginx -t` 한다.
+
+### 5.5 결론
+
+통과. 레지스트리 없이 amd64 tar를 옮겨 띄우는 흐름을 VM처럼 꾸민 폴더에서 처음 올리기·되돌리기까지 확인했다. 남은 일은 앞 4절과 같다(VM 접근 권한이 있는 사람이 5장대로).
