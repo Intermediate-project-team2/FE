@@ -2,9 +2,11 @@
 
 const won = new Intl.NumberFormat('ko-KR')
 
-/** 원 단위 정수 → `350,000,000원` */
-export function formatBudget(budget: number) {
-  return `${won.format(budget)}원`
+/** 원 단위 정수 → `350,000,000원`. VAT 포함 여부를 알면 `(VAT 포함)`·`(VAT 별도)`를 붙인다 (계약 v6 `vat_included`) */
+export function formatBudget(budget: number, vatIncluded: boolean | null = null) {
+  const amount = `${won.format(budget)}원`
+  if (vatIncluded === null) return amount
+  return `${amount} (VAT ${vatIncluded ? '포함' : '별도'})`
 }
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/

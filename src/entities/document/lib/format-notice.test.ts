@@ -8,6 +8,13 @@ describe('formatBudget', () => {
     expect(formatBudget(350000000)).toBe('350,000,000원')
     expect(formatBudget(1200)).toBe('1,200원')
   })
+
+  // phase 17: 계약 v6 `vat_included`
+  it('VAT 포함 여부를 알면 꼬리를 붙이고, 모르면 붙이지 않는다', () => {
+    expect(formatBudget(350000000, true)).toBe('350,000,000원 (VAT 포함)')
+    expect(formatBudget(350000000, false)).toBe('350,000,000원 (VAT 별도)')
+    expect(formatBudget(350000000, null)).toBe('350,000,000원')
+  })
 })
 
 describe('formatDate', () => {

@@ -1,31 +1,55 @@
-/** 계약 10번 `GET /documents/{doc_id}/metadata` 응답. ⭕ 칸은 null이거나 빠질 수 있다 */
+/**
+ * 계약 10번 `GET /documents/{doc_id}/metadata` 응답 (Draft v6, BE PR #22). key는 데이터 파트의 CSV 열 이름이다.
+ * 모든 key가 오고 없는 값은 null, 목록은 `[]`다. 화면에 쓰는 key만 적는다(`budget_quote` 등 나머지는 받지만 쓰지 않는다).
+ */
 export type DocumentMetadataDto = {
   doc_id: string
-  notice_number?: string | null
-  title: string
-  organization: string
-  /** 원 단위 정수. 0·1 같은 무효값은 null */
-  budget?: number | null
+  agency: string
+  project_name: string
+  /** 사업 유형. 값 하나(`컨설팅·PMC`도 한 값) */
+  category: string
+  domain?: string[] | null
+  tech_tags?: string[] | null
+  keywords?: string[] | null
+  /** 원 단위 정수 */
+  budget_krw?: number | null
+  vat_included?: boolean | null
+  /** PDF 쪽(1부터) */
+  budget_page?: number | null
+  /** 사업기간(일). 데이터 파트 값에 개월 × 30이 섞여 있어 `duration_text`를 먼저 쓴다 */
+  duration_days?: number | null
+  duration_text?: string | null
+  duration_page?: number | null
+  /** `YYYY-MM-DD`, KST */
+  bid_deadline_date?: string | null
+  /** `HH:MM:SS`, KST. 날짜만 아는 마감은 null */
+  bid_deadline_time?: string | null
+  deadline_page?: number | null
+  notice_no?: string | null
   /** `YYYY-MM-DD` */
-  published_at?: string | null
-  /** KST 시각(`…T17:00:00+09:00`). 원문에 날짜만 있으면 `YYYY-MM-DD` */
-  deadline_at?: string | null
+  notice_date?: string | null
 }
 
-/** 공고 기본 정보 (화면용) */
+/** 공고 기본 정보 (화면용). 쪽은 PDF 쪽(1부터)이다 */
 export type DocumentMetadata = {
   docId: string
-  noticeNumber: string | null
-  title: string
-  organization: string
+  projectName: string
+  agency: string
+  category: string
+  domain: string[]
+  techTags: string[]
+  keywords: string[]
+  noticeNo: string | null
+  noticeDate: string | null
   budget: number | null
-  publishedAt: string | null
-  deadlineAt: string | null
-}
-
-/** 계약 11번 `GET /documents/{doc_id}/summary` 응답 */
-export type DocumentSummaryDto = {
-  items: { label: string; values: string[]; page?: number | null }[]
+  vatIncluded: boolean | null
+  budgetPage: number | null
+  durationText: string | null
+  durationDays: number | null
+  durationPage: number | null
+  /** 마감(KST). 시각까지 알면 `2027-01-05T17:00:00`(오프셋 없음), 날짜만이면 `2027-01-05` */
+  deadline: string | null
+  deadlinePage: number | null
 }
 
 /** 요약 항목 하나. `values`가 비면 "문서에 없음", `page`는 PDF 쪽(1부터)이다 */
