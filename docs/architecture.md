@@ -113,6 +113,85 @@ export const postDetailQuery = (postId: string) =>
 // 쓰는 곳: const post = useQuery(postDetailQuery(postId))
 ```
 
+### 흐름 한눈에
+
+아래 절들의 내용을 그림 두 장으로 모았다. 자세한 규칙과 이유는 각 절에 있다. 배포에서 요청이 지나는 길(nginx → BE)은 5장에 있다.
+
+**들어오기와 로그인** (아래 "로그인", `app/router`)
+
+```mermaid
+flowchart TD
+    open(["🌐 주소로 들어옴 (새로고침·링크 포함)"]) --> nginx["nginx: 파일이 없으면 index.html"]
+    nginx --> path{"어느 주소?"}
+
+    path -->|"/login"| guest{"로그인했나?<br/>GET /api/auth/me"}
+    guest -->|"예"| next["next 주소로 (앱 안 경로만, 아니면 /)"]
+    guest -->|"아니오"| login["🔐 로그인 화면"]
+    login -->|"POST /api/auth/login 성공"| clear["쿼리 캐시 비우기"] --> next
+    login -->|"401·422"| loginErr["문구 보이기"] --> login
+
+    path -->|"그 밖"| need{"로그인했나?<br/>GET /api/auth/me<br/>(처음 한 번, 그 뒤 캐시)"}
+    need -->|"아니오 (401)"| toLogin["/login?next=가려던 주소"] --> login
+    need -->|"500·서버 꺼짐"| routeErr["❌ 라우트 오류 화면 (새로고침)"]
+    need -->|"예"| layout["사이드바 + 본문<br/>GET /api/conversations (대화 기록)"]
+    next --> layout
+
+    layout --> home["첫 화면 /"]
+    layout --> conv["대화 화면 /conversations/:id<br/>(lazy, 첫 화면 뒤 미리 받음)"]
+    layout --> notFound["없는 주소"]
+    layout -. "쓰는 중 401 (로그인 풀림)" .-> expired["/login?next=지금 주소<br/>'풀렸습니다' 안내"] --> login
+
+    classDef screen fill:#90EE90,stroke:#333,stroke-width:2px,color:#063
+    classDef decision fill:#FFD700,stroke:#333,stroke-width:2px,color:#000
+    classDef step fill:#87CEEB,stroke:#333,stroke-width:2px,color:#003
+    classDef error fill:#FFB6C1,stroke:#DC143C,stroke-width:2px,color:#000
+    class login,home,conv,notFound,layout screen
+    class path,guest,need decision
+    class open,nginx,next,clear,toLogin,expired step
+    class loginErr,routeErr error
+```
+
+**질문과 답, 출처** (아래 "대화 API"·"공고 기본 정보", `features/ask-question`, `pages/conversation`)
+
+```mermaid
+flowchart TD
+    ask(["💬 질문 보내기 (질문창·예시 질문·선택지·다시 묻기)"]) --> has{"대화가 있나?"}
+    has -->|"첫 화면"| create["POST /api/conversations"] --> temp
+    has -->|"대화 화면"| temp["질문을 화면에 먼저 붙임<br/>(다시 묻기면 붙이지 않음)"]
+    temp --> post["POST /api/conversations/:id/messages<br/>(SSE)"]
+
+    post -->|"열리기 전 거절<br/>409·422·404·500"| reject["질문 되돌리고<br/>질문창에 이유"]
+    post -->|"열림"| move["첫 질문이면 대화 화면으로 이동"]
+    move --> events["accepted 한 번 → status 여러 번<br/>임시 질문을 저장된 질문으로, 진행 문구 바꾸기"]
+    events -->|"result"| answer["✅ 답 붙이기<br/>대화 기록 다시 받기"]
+    events -->|"error (AGENT_FAILED)"| failed["BE 문구 + 다시 묻기"]
+    events -->|"답 없이 끊김"| load
+    failed -. "다시 묻기" .-> ask
+    reject -->|"409 (다른 탭에서 답하는 중)"| load
+
+    open(["대화 화면 열기 (새로고침·대화 기록 링크)"]) --> load["GET /api/conversations/:id/messages?limit=20"]
+    load --> answering{"is_answering?"}
+    answering -->|"true"| wait["답변을 만드는 중<br/>질문창 막고 2초마다 다시 받기"] --> load
+    answering -->|"false"| shown["메시지 보이기<br/>(답 없는 마지막 질문엔 재시도 버튼)"]
+
+    answer --> cite["답의 출처 링크 [n] 누르기"]
+    shown --> cite
+    cite --> panel["📄 출처 패널 (주소 ?source=…)"]
+    panel -->|"처음"| summary["공고 요약<br/>GET /api/documents/:doc_id/metadata"]
+    summary <-->|"근거·쪽 누르기"| pdf["근거 PDF 쪽<br/>GET /api/documents/:doc_id/raw → blob iframe"]
+
+    classDef screen fill:#90EE90,stroke:#333,stroke-width:2px,color:#063
+    classDef decision fill:#FFD700,stroke:#333,stroke-width:2px,color:#000
+    classDef step fill:#87CEEB,stroke:#333,stroke-width:2px,color:#003
+    classDef error fill:#FFB6C1,stroke:#DC143C,stroke-width:2px,color:#000
+    class answer,shown,wait,panel,summary,pdf screen
+    class has,answering decision
+    class ask,open,create,temp,post,move,events,load,cite step
+    class reject,failed error
+```
+
+색: 초록 화면, 노랑 갈림길, 파랑 처리·요청, 분홍 실패.
+
 ### 대화 API (계약 Draft v2)
 
 [phase 04](phases/04-conversation-api.md)에서 계약에 맞췄고 [phase 06](phases/06-contract-v2.md)에서 v2(`00933cb`)로 바꿨다. FE가 쓰는 것은 아래 다섯이다. 계약이 바뀌면 `entities/conversation`과 `app/mocks`만 고친다.
