@@ -125,7 +125,10 @@ function save(conversations: StoredConversation[]) {
 
 const lastAt = (c: StoredConversation) => c.messages.at(-1)?.created_at ?? c.createdAt
 
-/** 계약 8번 (v2 snake_case): message가 있는 대화만, 최근 활동 순 50개. 제목은 첫 질문의 앞 30자 */
+/**
+ * 계약 8번 (v2 snake_case): message가 있는 대화만, 최근 활동 순 50개.
+ * 제목은 첫 질문 전체다(줄바꿈 그대로, BE #38). 화면에 맞게 줄이는 것은 FE가 한다.
+ */
 export function listConversations() {
   return load()
     .filter((c) => c.messages.length > 0)
@@ -133,7 +136,7 @@ export function listConversations() {
     .slice(0, 50)
     .map((c) => ({
       conversation_id: c.id,
-      title: (c.messages.find((m) => m.role === 'user')?.content ?? '').slice(0, 30),
+      title: c.messages.find((m) => m.role === 'user')?.content ?? '',
       updated_at: lastAt(c),
     }))
 }
