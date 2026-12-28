@@ -13,6 +13,11 @@ describe('shortTitle', () => {
     expect(shortTitle('가'.repeat(31))).toBe(`${'가'.repeat(30)}…`)
   })
 
+  it('자른 끝이 공백이면 공백 없이 … 를 붙인다 (리뷰 20)', () => {
+    // 30번째 글자가 공백인 질문
+    expect(shortTitle(`${'가'.repeat(29)} 나다`)).toBe(`${'가'.repeat(29)}…`)
+  })
+
   it('줄바꿈과 연속 공백은 공백 하나로, 앞뒤 공백은 지운다', () => {
     expect(shortTitle('  첫 줄\n\n둘째   줄  ')).toBe('첫 줄 둘째 줄')
   })
