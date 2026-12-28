@@ -1090,6 +1090,34 @@ describe('출처 원문 패널 (phase 08)', () => {
       expect(within(views(aside)).getByRole('link', { name: '공고 요약' })).toBeInTheDocument()
     })
 
+    // 리뷰 21: 공고 출처의 요약에서 보기 줄로 고객사 번호로 바꾸면 "공고 요약"이 사라지고 PDF를 더 받지 않는다
+    it('공고 출처를 연 채 보기 줄로 고객사 번호로 바꾸면 고객사 근거로 바뀐다', async () => {
+      screenWidth(true)
+      const paths = trackRequests()
+      const user = await openConversation()
+
+      await user.click(within(sources()).getAllByRole('link')[1]!)
+      const aside = await screen.findByRole('complementary', { name: '출처 원문' })
+      expect(within(views(aside)).getByRole('link', { name: '공고 요약' })).toBeInTheDocument()
+      await within(aside).findByTitle('스마트 가로등 통합관제 원문')
+      const before = paths.filter((path) => path.startsWith('/api/documents/')).length
+
+      await user.click(within(views(aside)).getByRole('link', { name: CLIENT_LABEL }))
+
+      expect(within(aside).getByRole('heading', { level: 2 })).toHaveTextContent('가람웨어')
+      expect(within(aside).getByText(CLIENT_QUOTE)).toBeInTheDocument()
+      expect(
+        within(views(aside)).queryByRole('link', { name: '공고 요약' }),
+      ).not.toBeInTheDocument()
+      expect(within(views(aside)).getByRole('link', { name: CLIENT_LABEL })).toHaveAttribute(
+        'aria-current',
+        'true',
+      )
+      expect(within(aside).queryByTitle(/원문$/)).not.toBeInTheDocument()
+      expect(paths.filter((path) => path.startsWith('/api/documents/'))).toHaveLength(before)
+      expect(paths.filter((path) => path.includes('/documents/null'))).toEqual([])
+    })
+
     it('본문 알약으로 열어도 같고, 닫으면 포커스가 그 알약으로 돌아온다', async () => {
       screenWidth(true)
       const paths = trackRequests()
