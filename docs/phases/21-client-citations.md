@@ -1,11 +1,11 @@
 # Phase 21: 고객사 출처 (BE #48)
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: [phase 20](20-be-develop-sync.md) (목·테스트의 공고 번호 R9xx와 `shortTitle`을 이어 쓴다)
 - 관련 이슈: #47
 - 브랜치: `feat/47-client-citations`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `2653939`
+- 구현 커밋: `fd5c8e0` (RED `dc638e1`, 구현 `38f0b42`, 문서 `fd5c8e0`)
 - 리뷰 문서: [21-client-citations-review.md](../reviews/21-client-citations-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -164,14 +164,14 @@ export type Citation = NoticeCitation | ClientCitation
 ## 작업 단계
 
 - [x] 1. 이슈를 만들고 이 문서를 승인받아 커밋·푸시한다.
-- [ ] 2. 목에 고객사 답(고객사 출처 둘 + 공고 출처 하나, `client` step)을 넣는다. 지금 화면 그대로 테스트가 통과하는지 확인하고 커밋한다.
-- [ ] 3. 위 테스트를 먼저 쓰고 실패를 확인해 RED 커밋한다.
-- [ ] 4. `types.ts`·`map-dto.ts`를 바꾸고, typecheck가 가리키는 `docId` 쓰는 곳을 공고 출처로 좁힌다.
-- [ ] 5. `citation-source.ts`, `citationLabel`, `CitationList`, `SourcePanel`(고객사 보기, 보기 줄)을 고친다.
-- [ ] 6. `architecture.md`, `design-system.md` 4.8을 고친다.
-- [ ] 7. lint·typecheck·build·test·test:scripts·check:process를 통과시키고 커밋·푸시한다.
-- [ ] 8. 목 화면을 1440 라이트·1280·390 다크에서 보고, 키보드로 고객사 출처 → 패널 → 닫기 → 포커스 복귀를 확인한다.
-- [ ] 9. 가능하면 실제 BE develop에 SQL로 고객사 citation이 든 메시지를 넣어 같은 화면을 확인한다(OpenAI key가 없어 답을 새로 받지는 못한다).
+- [x] 2. 목에 고객사 답(고객사 출처 둘 + 공고 출처 하나, `client` step)을 넣는다. (바뀜: 구현 커밋에 넣었다. 아래 변경 기록)
+- [x] 3. 위 테스트를 먼저 쓰고 실패를 확인해 RED 커밋한다.
+- [x] 4. `types.ts`·`map-dto.ts`를 바꾸고, typecheck가 가리키는 `docId` 쓰는 곳을 공고 출처로 좁힌다.
+- [x] 5. `citation-source.ts`, `citationLabel`, `CitationList`, `SourcePanel`(고객사 보기, 보기 줄)을 고친다.
+- [x] 6. `architecture.md`, `design-system.md` 4.8을 고친다.
+- [x] 7. lint·typecheck·build·test·test:scripts·check:process를 통과시키고 커밋·푸시한다.
+- [x] 8. 목 화면을 1440 라이트·1280·390 다크에서 보고, 키보드로 고객사 출처 → 패널 → 닫기 → 포커스 복귀를 확인한다.
+- [x] 9. 가능하면 실제 BE develop에 SQL로 고객사 citation이 든 메시지를 넣어 같은 화면을 확인한다(OpenAI key가 없어 답을 새로 받지는 못한다).
 
 ## 완료 기준
 
@@ -194,3 +194,8 @@ export type Citation = NoticeCitation | ClientCitation
 
 - 2026-12-28: 작성 (BE #48 머지 확인, BE develop `7013ee4`)
 - 2026-12-28: 승인. 패널을 여는 안(위험 1)으로 간다. phase 20 PR이 열리기 전이라 `fix/46-be-develop-sync` 위에서 딴다(위험 4)
+- 2026-12-28: 구현 완료. 계획과 달라진 것
+  - 목을 RED 앞에 따로 넣지 않고 구현 커밋(`38f0b42`)에 넣었다. 목 답의 citation은 계약 Dto 타입을 따라야 하는데, Dto를 바꾸면 TDD 대상인 `map-dto.ts`가 함께 바뀌어야 해서 RED 앞에 둘 수 없었다. 대신 `app-flow`의 고객사 출처 테스트는 목 저장소가 아니라 9번 응답을 `server.use`로 바로 준다(목 저장소는 `doc_id`가 문자열이 아니면 예전 형식으로 보고 버렸다).
+  - `client` step 진행 문구는 테스트를 더하지 않았다. 화면은 BE `message`를 그대로 보여서 타입 한 줄만 바뀌었고, 목 진행 문구에 `client`를 넣어 기존 "진행 문구가 바뀌고" 테스트와 목 화면에서 지나간다.
+  - `citationDetail`(제목 뒤 "12쪽"·"고객사 실적")을 `citation-source.ts`에 더해 출처 목록과 낭독 이름이 같이 쓴다.
+  - 실제 BE develop(`3d713b5`, #48 뒤로 API 변경 없음)에 SQL로 고객사 citation이 든 답을 넣어 9번 응답과 화면을 확인했다.
