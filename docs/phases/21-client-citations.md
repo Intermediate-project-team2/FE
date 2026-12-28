@@ -1,12 +1,12 @@
 # Phase 21: 고객사 출처 (BE #48)
 
-- 상태: 리뷰 중
+- 상태: 완료
 - 선행 phase: [phase 20](20-be-develop-sync.md) (목·테스트의 공고 번호 R9xx와 `shortTitle`을 이어 쓴다)
 - 관련 이슈: #47
 - 브랜치: `feat/47-client-citations`
 - 계획 커밋: `2653939`
 - 구현 커밋: `fd5c8e0` (RED `dc638e1`, 구현 `38f0b42`, 문서 `fd5c8e0`)
-- 리뷰 문서: [21-client-citations-review.md](../reviews/21-client-citations-review.md) (리뷰 단계에서 작성)
+- 리뷰 문서: [21-client-citations-review.md](../reviews/21-client-citations-review.md) (수정 후 통과, 리뷰 반영 `8ef844d`)
 
 ## 목표
 
@@ -175,13 +175,13 @@ export type Citation = NoticeCitation | ClientCitation
 
 ## 완료 기준
 
-- [ ] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
-- [ ] `doc_id`가 null인 citation은 화면 타입에서 `kind: 'client'`이고 `docId`가 없다. PDF·요약 컴포넌트에 고객사 출처를 넘기면 typecheck가 실패한다.
-- [ ] 고객사 출처를 출처 목록·본문 알약·보기 줄 어디서 열어도 `/documents/` 요청이 나가지 않는다(테스트로 확인).
-- [ ] 출처 목록과 낭독 이름이 근거 종류(고객사 정보·자격·실적·인력)를 말한다.
-- [ ] 고객사 패널에 quote 전체, 근거 종류, PDF가 없다는 안내가 있고 ↗·"공고 요약"이 없다. 닫으면 포커스가 연 링크로 돌아온다.
-- [ ] 공고 출처의 화면·주소·동작이 그대로다(기존 테스트 통과).
-- [ ] `architecture.md` 계약 표와 `design-system.md` 4.8이 새 계약과 화면을 적는다.
+- [x] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
+- [x] `doc_id`가 null인 citation은 화면 타입에서 `kind: 'client'`이고 `docId`가 없다. PDF·요약 컴포넌트에 고객사 출처를 넘기면 typecheck가 실패한다.
+- [x] 고객사 출처를 출처 목록·본문 알약·보기 줄 어디서 열어도 `/documents/` 요청이 나가지 않는다(테스트로 확인).
+- [x] 출처 목록과 낭독 이름이 근거 종류(고객사 정보·자격·실적·인력)를 말한다.
+- [x] 고객사 패널에 quote 전체, 근거 종류, PDF가 없다는 안내가 있고 ↗·"공고 요약"이 없다. 닫으면 포커스가 연 링크로 돌아온다.
+- [x] 공고 출처의 화면·주소·동작이 그대로다(기존 테스트 통과).
+- [x] `architecture.md` 계약 표와 `design-system.md` 4.8이 새 계약과 화면을 적는다.
 
 ## 위험과 열린 질문
 
@@ -199,3 +199,4 @@ export type Citation = NoticeCitation | ClientCitation
   - `client` step 진행 문구는 테스트를 더하지 않았다. 화면은 BE `message`를 그대로 보여서 타입 한 줄만 바뀌었고, 목 진행 문구에 `client`를 넣어 기존 "진행 문구가 바뀌고" 테스트와 목 화면에서 지나간다.
   - `citationDetail`(제목 뒤 "12쪽"·"고객사 실적")을 `citation-source.ts`에 더해 출처 목록과 낭독 이름이 같이 쓴다.
   - 실제 BE develop(`3d713b5`, #48 뒤로 API 변경 없음)에 SQL로 고객사 citation이 든 답을 넣어 9번 응답과 화면을 확인했다.
+- 2026-12-28: 리뷰 완료(수정 후 통과). 보기 줄로 공고 → 고객사 번호로 바꾸는 테스트를 더했다(`8ef844d`)
