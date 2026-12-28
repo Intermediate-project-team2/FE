@@ -122,6 +122,24 @@ describe('첫 화면에서 질문하기', () => {
       'true',
     )
     expect(document.title).toBe(`${'가'.repeat(30)}… · team2`)
+
+    // 계약 8번 title은 첫 질문 전체다(BE #38). 사이드바는 탭 제목처럼 앞 30자 + "…"로 줄인다 (phase 20)
+    const link = await within(history()).findByRole('link', { name: `${'가'.repeat(30)}…` })
+    expect(link).toHaveAttribute('title', `${'가'.repeat(30)}…`)
+  })
+
+  it('여러 줄 질문의 사이드바 제목은 줄바꿈 없이 한 줄이다 (phase 20)', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.click(await screen.findByLabelText('질문'))
+    await user.paste('가로등 예산\n\n  마감일도')
+    await user.keyboard('{Enter}')
+
+    const link = await within(history()).findByRole('link', { name: '가로등 예산 마감일도' })
+    // 접근성 이름은 공백을 접어서 계산하므로 보이는 글자와 툴팁을 그대로 본다
+    expect(link.textContent).toBe('가로등 예산 마감일도')
+    expect(link).toHaveAttribute('title', '가로등 예산 마감일도')
   })
 
   it('Enter를 연타해도 대화는 하나만 만들어진다 (리뷰 03)', async () => {
