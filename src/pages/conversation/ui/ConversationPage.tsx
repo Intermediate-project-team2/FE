@@ -94,7 +94,7 @@ function ConversationView({ conversationId }: { conversationId: string }) {
     [focusSourceLink],
   )
 
-  // 대화 제목(사이드바 목록). 계약 8번 title은 첫 질문의 앞 30자다
+  // 대화 제목(사이드바 목록). 계약 8번 title은 첫 질문 전체다(BE #38). 아래에서 shortTitle로 줄인다
   const { data: conversations } = useQuery(conversationListQuery())
 
   const list = messages.data === undefined ? [] : pagesToMessages(messages.data)

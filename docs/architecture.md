@@ -75,7 +75,7 @@ src/
     ├── config/               # 화면 주소(routes)
     ├── lib/
     │   ├── dom/              # 브라우저 구독 훅: 문서 제목, 미디어 쿼리
-    │   ├── text/             # shortTitle (탭 제목 30자)
+    │   ├── text/             # shortTitle (탭·사이드바 제목 30자)
     │   ├── theme/            # ThemeProvider, useTheme
     │   └── utils.ts          # cn() (우리 토큰을 아는 tailwind-merge)
     └── ui/                   # shadcn/ui 컴포넌트 (pnpm exec shadcn add <name>)
@@ -196,13 +196,13 @@ flowchart TD
 
 [phase 04](phases/04-conversation-api.md)에서 계약에 맞췄고 [phase 06](phases/06-contract-v2.md)에서 v2(`00933cb`)로 바꿨다. FE가 쓰는 것은 아래 다섯이다. 계약이 바뀌면 `entities/conversation`과 `app/mocks`만 고친다.
 
-| #   | 메서드·경로                                    | 요청          | 응답                                                                                             |
-| --- | ---------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------ |
-| 5   | `POST /api/conversations`                      | –             | `201 { conversation_id }`                                                                        |
-| 6   | `POST /api/conversations/:id/messages`         | `{ content }` | SSE: `accepted` 한 번 → `status` 0번 이상 → `result` 또는 `error` 한 번. 시작 전 404·409·422·500 |
-| 8   | `GET /api/conversations`                       | –             | `{ conversations: [{ conversation_id, title, updated_at }] }` 최근 순, 빈 대화 제외 (M3)         |
-| 9   | `GET /api/conversations/:id/messages?limit=20` | –             | `{ messages, has_more, is_answering }` (페이지 안은 오래된 순). 없으면 404 (v4부터 M2)           |
-| 7   | `GET /api/documents/:doc_id/raw`               | –             | 공고 원문 PDF. 출처 원문 패널이 Blob으로 받는다. "새 탭에서 열기" 링크 주소로도 쓴다 (M2)        |
+| #   | 메서드·경로                                    | 요청          | 응답                                                                                                                                                                                                             |
+| --- | ---------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 5   | `POST /api/conversations`                      | –             | `201 { conversation_id }`                                                                                                                                                                                        |
+| 6   | `POST /api/conversations/:id/messages`         | `{ content }` | SSE: `accepted` 한 번 → `status` 0번 이상 → `result` 또는 `error` 한 번. 시작 전 404·409·422·500                                                                                                                 |
+| 8   | `GET /api/conversations`                       | –             | `{ conversations: [{ conversation_id, title, updated_at }] }` 최근 순, 빈 대화 제외 (M3). `title`은 첫 질문 전체(줄바꿈 포함, BE #38)이고 사이드바가 `shortTitle`로 30자 + "…"로 줄인다                          |
+| 9   | `GET /api/conversations/:id/messages?limit=20` | –             | `{ messages, has_more, is_answering }` (페이지 안은 오래된 순). 없으면 404 (v4부터 M2)                                                                                                                           |
+| 7   | `GET /api/documents/:doc_id/raw`               | –             | 공고 원문 PDF. 출처 원문 패널이 Blob으로 받는다. "새 탭에서 열기" 링크 주소로도 쓴다 (M2). 404 `NOT_FOUND`는 공고 없음·PDF 파일 없음 두 가지이고 FE는 나누지 않는다. 중복 공고는 대표 공고의 PDF가 온다 (BE #37) |
 
 - **경계 변환**: 계약 키는 snake_case다(`message_id`). `entities/conversation/model/map-dto.ts`가 화면용 camelCase 타입으로 바꾼다. 화면 코드는 Dto를 쓰지 않는다.
 - **SSE**: `EventSource`는 GET만 돼서 `shared/api/postEventStream`이 `fetch` 본문을 읽는다. 조각 나누기는 `parseSseChunk`다. `data`는 한 줄 JSON이고, `:`로 시작하는 줄(`: ping`)은 무시한다. 스트림 전 실패는 `ApiError`, 열리면 `onOpen`.
@@ -247,7 +247,7 @@ flowchart TD
 | #   | 메서드·경로                           | 응답                                                                                                                                                                                                                                                                                                                                                                                            |
 | --- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 10  | `GET /api/documents/:doc_id/metadata` | key 26개(데이터 파트 CSV 열 이름). 화면에 쓰는 것: `agency`, `project_name`, `category`, `domain[]`, `tech_tags[]`, `keywords[]`, `budget_krw`, `vat_included`, `budget_page`, `duration_text`, `duration_days`, `duration_page`, `bid_deadline_date`, `bid_deadline_time`, `deadline_page`, `deadline_source`, `notice_no`, `notice_date`. 없는 값은 null, 목록은 `[]`. 없으면 404 `NOT_FOUND` |
-| 11  | `GET /api/documents/:doc_id/summary`  | 부르지 않는다(phase 17). BE가 아직 mock이라 어느 공고든 R023 요약을 준다. BE BACKLOG 11단계가 실제로 생기면 다시 붙인다                                                                                                                                                                                                                                                                         |
+| 11  | `GET /api/documents/:doc_id/summary`  | 부르지 않는다(phase 17). BE가 아직 mock이라 어느 공고든 같은 요약을 준다. BE BACKLOG 11단계가 실제로 생기면 다시 붙인다                                                                                                                                                                                                                                                                         |
 
 - 쿼리는 `entities/document/api/document-queries.ts`의 `documentMetadataQuery`. camelCase로 바꾸고, null이거나 빠진 값은 `null`, 빠진 목록은 `[]`다. 마감은 `bid_deadline_date`와 `bid_deadline_time`을 합친다(`2027-01-05T17:00:00`, 날짜만이면 `2027-01-05`, 날짜가 없으면 null). 공고는 바뀌지 않는다고 보고 다시 받지 않는다(`staleTime: Infinity`).
 - 출처 원문 패널의 요약 보기(`pages/conversation`의 `DocumentSummary`)는 10번 하나만 보낸다. 실패하면 요약 보기 전체가 오류이고 근거 PDF는 볼 수 있다.
@@ -256,7 +256,7 @@ flowchart TD
 - 보이는 글자는 `lib/format-notice.ts`: 예산 `350,000,000원 (VAT 포함)`(`vat_included`가 false면 `(VAT 별도)`, null이면 꼬리 없음), 날짜 `2026년 12월 1일`, 마감 `2027년 1월 5일 17:00`(날짜만 오면 시각 없이). 마감 시각은 KST로 보인다(오프셋이 없으면 KST로 보고, `+09:00`가 아니면 바꾼다). 형식이 다르면 받은 글자 그대로다.
 - 주소: 패널의 보기는 대화 주소의 `?source={message_id}:{n}`에 붙는다(`pages/conversation/lib/source-param.ts`). `&view=summary`면 요약, `&page=N`이면 요약에서 연 PDF 쪽, 둘 다 없으면 근거(phase 08 주소 그대로)다. 답의 출처 링크는 요약으로 연다.
 - 패널이 열리면 요약을 보는 동안에도 PDF(`documentRawQuery`)를 숨긴 채 받아 둔다. 근거로 바꾸면 바로 보인다.
-- BE PR #22(BACKLOG 4단계, `9e82d9b`)부터 10번이 실제 DB 조회다. 적재한 공고만 조회되고, 그 밖은 404다. 7번(PDF)·11번은 아직 BE mock이다.
+- BE PR #22(BACKLOG 4단계, `9e82d9b`)부터 10번이 실제 DB 조회다. 적재한 공고만 조회되고, 그 밖은 404다. BE #37부터 7번(PDF)이 BE 데이터 폴더의 실제 파일이고, #38부터 8번(대화 목록)이 실제 조회다. 11번은 아직 BE mock이다.
 
 ### 로그인 (계약 v5 2·3·4번, [phase 11](phases/11-login.md)·[12](phases/12-be-auth-check.md))
 
@@ -297,9 +297,9 @@ BE가 구현되기 전에는 [MSW](https://mswjs.io)로 위 계약을 흉내 내
 - 조회는 300ms 늦게 온다(불러오는 중 화면을 보려고). SSE는 `accepted` 뒤 진행 문구 6개(분석 → 찾기 → 분석 → 검색 → 분석 → 답변 작성, 실제처럼 `analyze`가 반복됨)를 400ms 간격으로 보내고 결과를 보낸다. 간격은 `localStorage.setItem('team2-mock-delay', '<ms>')`로 바꾼다(통합 테스트는 0).
 - 4,000자를 넘는 질문은 422 "질문은 4,000자까지 보낼 수 있습니다."(계약 v2 Case 19). 답 없이 끝난 마지막 질문과 같은 내용을 다시 보내면 새로 저장하지 않는다.
 - 질문이 BE PR #23 본문의 실제 답변 질문과 글자까지 같으면 그 답을 준다(`agent-replies.ts`, phase 18, 9건): "스마트 가로등 통합관제 보안 요구사항 정리해줘", "스마트 가로등 통합관제 예산 얼마야?", "스마트 가로등 통합관제와 유지보수 예산 비교해줘", "1월 10일까지 마감하는 가로등 공고 보여줘", "예산 100억 넘는 가로등 공고 있어?", "스마트 가로등 통합관제 마감까지 며칠 남았어?", "안녕", "그 사업 보안 요구사항은?", "공공도서관 통합예약시스템 마감 언제야?". 실제 답은 질문마다 달라지므로 화면 모양 확인용이다.
-- 그 밖에는 질문 낱말로 계약 문서의 예시를 고른다(괄호는 계약 Case 번호). citation의 page·quote는 PR #23 계약대로다: `보여줘`(5, 번호 목록), `비교`(4, 표), `예산`(3), `보안`·`요구사항`(2, 목록·원문 인용), `R023: …`(7, 선택지에 답함), `마감`(9, clarification 선택지), `요약`(10, 선택지 없는 clarification), `낙찰`(11, abstain). 그 밖에는 견본 답 한 줄이다(8).
+- 그 밖에는 질문 낱말로 계약 문서의 예시를 고른다(괄호는 계약 Case 번호). citation의 page·quote는 PR #23 계약대로다: `보여줘`(5, 번호 목록), `비교`(4, 표), `예산`(3), `보안`·`요구사항`(2, 목록·원문 인용), `R923: …`(7, 선택지에 답함), `마감`(9, clarification 선택지), `요약`(10, 선택지 없는 clarification), `낙찰`(11, abstain). 그 밖에는 견본 답 한 줄이다(8).
 - 공고 원문 PDF(7번)는 `R`+숫자 3자리 문서만 있고(그 밖은 404), 40쪽짜리 견본을 만들어 준다. 쪽마다 문서 id와 `Page N / 40`이 크게 적혀 있어 패널이 그 쪽을 열었는지 눈으로 본다(내장 글꼴에 한글이 없어 영문).
-- 공고 기본 정보(10번, `documents.ts`)는 BE PR #22·#23의 샘플 CSV를 BE가 돌려주는 모양 그대로다: `R023`(계약 v6 Case 1), `R031`(4.8억, 마감 2027-01-07 15:00), `R047`(Case 2, 값 없음·`tech_tags: []`), `R052`(마감을 나라장터에서 가져와 쪽 없음). 그 밖은 404 `NOT_FOUND`. 견본 답은 R052를 인용하지 않는다(계약 Case 3-1처럼 citation 없이 답함). `R031`은 견본 답 `비교`의 출처 2라 대화에서 들어가 볼 수 있다(견본 답 글자는 계약 Case 4 그대로라 유지보수 예산이 1.2억으로 다르다). 11번 목은 없다(phase 17).
+- 공고 기본 정보(10번, `documents.ts`)는 BE PR #22·#23의 샘플 CSV를 BE가 돌려주는 모양 그대로다: `R923`(계약 v6 Case 1), `R931`(4.8억, 마감 2027-01-07 15:00), `R947`(Case 2, 값 없음·`tech_tags: []`), `R952`(마감을 나라장터에서 가져와 쪽 없음). 번호는 BE `22f42c2`가 실제 공고(R001~R100)와 겹치지 않게 바꾼 R9xx다(phase 20). 그 밖은 404 `NOT_FOUND`. 견본 답은 R952를 인용하지 않는다(계약 Case 3-1처럼 citation 없이 답함). `R931`은 견본 답 `비교`의 출처 2라 대화에서 들어가 볼 수 있다(견본 답 글자는 계약 Case 4 그대로라 유지보수 예산이 1.2억으로 다르다). 11번 목은 없다(phase 17).
 - 시나리오: 브라우저 콘솔에서 `localStorage.setItem('team2-mock', '<값>')` 후 새로고침. 되돌리기는 `localStorage.removeItem('team2-mock')`.
 
   | 값           | 동작                                                                                                           |
