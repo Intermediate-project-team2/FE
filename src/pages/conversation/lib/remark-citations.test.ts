@@ -5,8 +5,22 @@ import type { Citation } from '@/entities/conversation'
 import { citationLabel, remarkCitations } from './remark-citations'
 
 const citations: Citation[] = [
-  { number: 1, docId: 'R923', title: '스마트 가로등 통합관제', page: 12, quote: null },
-  { number: 2, docId: 'R931', title: '스마트 가로등 유지보수', page: null, quote: '원문' },
+  {
+    kind: 'notice',
+    number: 1,
+    docId: 'R923',
+    title: '스마트 가로등 통합관제',
+    page: 12,
+    quote: null,
+  },
+  {
+    kind: 'notice',
+    number: 2,
+    docId: 'R931',
+    title: '스마트 가로등 유지보수',
+    page: null,
+    quote: '원문',
+  },
 ]
 
 const NBSP = '\u00A0'
@@ -33,7 +47,7 @@ const citationLink = (number: number, docId: string, page: number | null, title:
   data: {
     hProperties: {
       dataCitation: number,
-      ariaLabel: citationLabel({ number, docId, title, page, quote: null }),
+      ariaLabel: citationLabel({ kind: 'notice', number, docId, title, page, quote: null }),
     },
   },
 })
@@ -133,5 +147,18 @@ describe('citationLabel', () => {
 
   it('page가 null이면 쪽을 말하지 않는다', () => {
     expect(citationLabel(citations[1]!)).toBe('출처 2: 스마트 가로등 유지보수')
+  })
+
+  // BE #48: 고객사 출처는 쪽 대신 근거 종류를 말한다
+  it('고객사 출처: 번호, 고객사 이름, 근거 종류', () => {
+    expect(
+      citationLabel({
+        kind: 'client',
+        number: 3,
+        title: '가람웨어',
+        field: 'projects',
+        quote: 'q',
+      }),
+    ).toBe('출처 3: 가람웨어 고객사 실적')
   })
 })

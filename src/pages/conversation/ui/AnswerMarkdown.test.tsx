@@ -8,8 +8,22 @@ import type { Citation } from '@/entities/conversation'
 import { AnswerMarkdown as Answer } from './AnswerMarkdown'
 
 const citations: Citation[] = [
-  { number: 1, docId: 'R923', title: '스마트 가로등 통합관제', page: 12, quote: null },
-  { number: 2, docId: 'R931', title: '스마트 가로등 유지보수', page: 8, quote: null },
+  {
+    kind: 'notice',
+    number: 1,
+    docId: 'R923',
+    title: '스마트 가로등 통합관제',
+    page: 12,
+    quote: null,
+  },
+  {
+    kind: 'notice',
+    number: 2,
+    docId: 'R931',
+    title: '스마트 가로등 유지보수',
+    page: 8,
+    quote: null,
+  },
 ]
 
 /** 출처 링크는 대화 주소의 ?source= 로 가는 앱 안 링크라 라우터 안에서 그린다 (phase 08) */

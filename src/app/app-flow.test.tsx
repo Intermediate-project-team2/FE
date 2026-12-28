@@ -963,6 +963,162 @@ describe('출처 원문 패널 (phase 08)', () => {
     expect(scrollTo).not.toHaveBeenCalledWith(0, 0)
   })
 
+  describe('고객사 출처 (phase 21, BE #48 계약 Case 7-1)', () => {
+    const CLIENT_QUOTE =
+      '실적: 그룹웨어 구축, 분류: 그룹웨어, 계약 금액(원): 420,000,000, 지분율(%): 100, 완료일: 2023-06-30, 하도급: 아니오'
+    const CLIENT_LABEL = '출처 1: 가람웨어 고객사 실적'
+    const NOTICE_LABEL = '출처 2: 스마트 가로등 통합관제 12쪽'
+
+    /** 고객사 출처 하나와 공고 출처 하나가 섞인 답. 목 저장소가 아니라 9번 응답으로 바로 준다 */
+    function serveClientAnswer() {
+      server.use(
+        http.get('/api/conversations/c_client/messages', () =>
+          HttpResponse.json({
+            messages: [
+              {
+                message_id: 'm_client_1',
+                role: 'user',
+                type: null,
+                content: '가람웨어 그룹웨어 실적 있어?',
+                citations: [],
+                options: [],
+                created_at: '2026-12-28T10:00:00+09:00',
+              },
+              {
+                message_id: 'm_client_2',
+                role: 'assistant',
+                type: 'answer',
+                content:
+                  '가람웨어의 그룹웨어 구축 실적은 4억 2천만 원 1건입니다. [1]\n\n비슷한 공고의 예산은 3억 5천만 원입니다. [2]',
+                citations: [
+                  {
+                    number: 1,
+                    doc_id: null,
+                    title: '가람웨어',
+                    page: null,
+                    quote: CLIENT_QUOTE,
+                    client_id: 'C001',
+                    field: 'projects',
+                  },
+                  {
+                    number: 2,
+                    doc_id: 'R923',
+                    title: '스마트 가로등 통합관제',
+                    page: 12,
+                    quote: '사업예산: 350,000,000원 (VAT 포함)',
+                    client_id: null,
+                    field: null,
+                  },
+                ],
+                options: [],
+                created_at: '2026-12-28T10:00:05+09:00',
+              },
+            ],
+            has_more: false,
+            is_answering: false,
+          }),
+        ),
+      )
+    }
+
+    /** 앱이 보낸 요청의 경로. 고객사 출처로는 7번(/documents/…)을 부르지 않아야 한다 */
+    function trackRequests() {
+      const paths: string[] = []
+      server.events.on('request:start', ({ request }) => {
+        paths.push(new URL(request.url).pathname)
+      })
+      return paths
+    }
+    afterEach(() => server.events.removeAllListeners())
+
+    async function openConversation() {
+      serveClientAnswer()
+      window.history.replaceState(null, '', '/conversations/c_client')
+      await renderApp()
+      await screen.findByText(/^가람웨어의 그룹웨어 구축 실적은/)
+      return userEvent.setup()
+    }
+
+    it('출처 목록 줄과 본문 알약이 고객사 이름과 근거 종류를 말한다', async () => {
+      await openConversation()
+
+      const rows = within(sources()).getAllByRole('link')
+      expect(rows[0]).toHaveTextContent('가람웨어 · 고객사 실적')
+      expect(rows[0]).toHaveTextContent(CLIENT_QUOTE)
+      expect(rows[1]).toHaveTextContent('스마트 가로등 통합관제 · 12쪽')
+      expect(
+        within(screen.getByRole('main')).getByRole('link', { name: CLIENT_LABEL }),
+      ).toBeInTheDocument()
+    })
+
+    it('넓은 화면: 고객사 출처를 열면 근거 종류와 quote 전체가 보이고, PDF·공고 요약·새 탭이 없다. 공고 번호로 바꾸면 PDF가 돌아온다', async () => {
+      screenWidth(true)
+      const paths = trackRequests()
+      const user = await openConversation()
+
+      await user.click(within(sources()).getAllByRole('link')[0]!)
+
+      const aside = await screen.findByRole('complementary', { name: '출처 원문' })
+      expect(within(aside).getByRole('heading', { level: 2 })).toHaveTextContent('가람웨어')
+      expect(within(aside).getByText('고객사 실적')).toBeInTheDocument()
+      expect(within(aside).getByText(CLIENT_QUOTE)).toBeInTheDocument()
+      expect(within(aside).getByText(/원문 PDF가 없습니다/)).toBeInTheDocument()
+      expect(
+        within(aside).queryByRole('link', { name: '새 탭에서 원문 열기' }),
+      ).not.toBeInTheDocument()
+      expect(within(aside).queryByTitle(/원문$/)).not.toBeInTheDocument()
+      expect(within(aside).queryByRole('region', { name: '공고 요약' })).not.toBeInTheDocument()
+
+      // 보기 줄: "공고 요약" 없이 번호만. 주소가 view=summary여도 지금 번호가 채워진다
+      expect(
+        within(views(aside))
+          .getAllByRole('link')
+          .map((link) => link.getAttribute('aria-label')),
+      ).toEqual([CLIENT_LABEL, NOTICE_LABEL])
+      expect(within(views(aside)).getByRole('link', { name: CLIENT_LABEL })).toHaveAttribute(
+        'aria-current',
+        'true',
+      )
+      expect(paths.filter((path) => path.startsWith('/api/documents/'))).toEqual([])
+
+      await user.click(within(views(aside)).getByRole('link', { name: NOTICE_LABEL }))
+      expect(within(aside).getByRole('heading', { level: 2 })).toHaveTextContent(
+        '스마트 가로등 통합관제',
+      )
+      const frame = await within(aside).findByTitle('스마트 가로등 통합관제 원문')
+      expect(shown(frame)).toBe(true)
+      expect(within(views(aside)).getByRole('link', { name: '공고 요약' })).toBeInTheDocument()
+    })
+
+    it('본문 알약으로 열어도 같고, 닫으면 포커스가 그 알약으로 돌아온다', async () => {
+      screenWidth(true)
+      const paths = trackRequests()
+      const user = await openConversation()
+      const pill = within(screen.getByRole('main')).getByRole('link', { name: CLIENT_LABEL })
+
+      await user.click(pill)
+      const aside = await screen.findByRole('complementary', { name: '출처 원문' })
+      expect(within(aside).getByText(CLIENT_QUOTE)).toBeInTheDocument()
+      expect(pill).toHaveAttribute('aria-current', 'true')
+
+      await user.click(within(aside).getByRole('button', { name: '원문 닫기' }))
+      await vi.waitFor(() => expect(panel()).not.toBeInTheDocument())
+      expect(pill).toHaveFocus()
+      expect(paths.filter((path) => path.startsWith('/api/documents/'))).toEqual([])
+    })
+
+    it('좁은 화면: 대화상자 이름이 고객사 이름이고 같은 근거가 보인다', async () => {
+      screenWidth(false)
+      const user = await openConversation()
+
+      await user.click(within(sources()).getAllByRole('link')[0]!)
+
+      const dialog = await screen.findByRole('dialog', { name: '가람웨어' })
+      expect(within(dialog).getByText(CLIENT_QUOTE)).toBeInTheDocument()
+      expect(within(dialog).queryByTitle(/원문$/)).not.toBeInTheDocument()
+    })
+  })
+
   describe('보기 줄 (phase 09 번호 줄, phase 15)', () => {
     const switcher = views
 
