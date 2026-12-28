@@ -1,11 +1,11 @@
 # Phase 20: BE develop 변경 맞추기 (대화 제목 전체, 공고 번호 R9xx)
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: 없음 (phase 18·19 완료 뒤)
 - 관련 이슈: #46
 - 브랜치: `fix/46-be-develop-sync`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `881515a`
+- 구현 커밋: `0a787bc` (번호 바꾸기 `8b5db77`, RED `028764b`, 구현 `7544610`, 문서 `0a787bc`)
 - 리뷰 문서: [20-be-develop-sync-review.md](../reviews/20-be-develop-sync-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -98,11 +98,11 @@ BE가 대화 목록 `title`로 첫 질문 전체를 보내도 사이드바에는
 
 ## 작업 단계
 
-- [ ] 1. 공고 번호 `R0xx → R9xx` (목·테스트, `refactor`). `pnpm test` 초록
-- [ ] 2. 테스트 먼저: `app-flow.test.tsx`에 사이드바 제목 두 경우 → 실패 확인 → RED 커밋
-- [ ] 3. 목 8번 title 전체, `ConversationNavLink`에 `shortTitle` → 초록 (`fix`)
-- [ ] 4. 주석과 `architecture.md`
-- [ ] 5. `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`
+- [x] 1. 공고 번호 `R0xx → R9xx` (목·테스트, `refactor`). `pnpm test` 초록
+- [x] 2. 테스트 먼저: `app-flow.test.tsx`에 사이드바 제목 두 경우 → 실패 확인 → RED 커밋
+- [x] 3. 목 8번 title 전체, `ConversationNavLink`에 `shortTitle` → 초록 (`fix`)
+- [x] 4. 주석과 `architecture.md`
+- [x] 5. `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`
 
 ## 완료 기준
 
@@ -123,3 +123,4 @@ BE가 대화 목록 `title`로 첫 질문 전체를 보내도 사이드바에는
 ## 변경 기록
 
 - 2026-12-28: 작성, 승인
+- 2026-12-28: 구현 중 두 가지를 더했다. (1) 목 `answers.ts`의 Case 7 선택지 규칙이 `/^R0\d\d:/` 정규식이라 글자 바꾸기에서 빠져 clarification 통합 테스트 3개가 실패했다. `/^R9\d\d:/`로 고쳐 번호 바꾸기 커밋에 넣었다. (2) `design-system.md` 4.8의 대화 기록 한 줄 규칙("전체 제목은 `title`")이 이번 동작과 달라져 고쳤다. 같은 줄의 예전 이름 `entities/thread`·`ThreadNavLink`도 지금 이름으로 바꿨다.
