@@ -1,12 +1,12 @@
 # Phase 20: BE develop 변경 맞추기 (대화 제목 전체, 공고 번호 R9xx)
 
-- 상태: 리뷰 중
+- 상태: 완료
 - 선행 phase: 없음 (phase 18·19 완료 뒤)
 - 관련 이슈: #46
 - 브랜치: `fix/46-be-develop-sync`
 - 계획 커밋: `881515a`
 - 구현 커밋: `0a787bc` (번호 바꾸기 `8b5db77`, RED `028764b`, 구현 `7544610`, 문서 `0a787bc`)
-- 리뷰 문서: [20-be-develop-sync-review.md](../reviews/20-be-develop-sync-review.md) (리뷰 단계에서 작성)
+- 리뷰 문서: [20-be-develop-sync-review.md](../reviews/20-be-develop-sync-review.md) (수정 후 통과, 리뷰 반영 `16749d3`)
 
 ## 목표
 
@@ -106,12 +106,12 @@ BE가 대화 목록 `title`로 첫 질문 전체를 보내도 사이드바에는
 
 ## 완료 기준
 
-- [ ] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
-- [ ] 목에서 긴 질문·여러 줄 질문을 보내면 사이드바 링크의 글자·접근성 이름·툴팁이 줄바꿈 없는 30자 + "…"다 (통합 테스트, 화면 확인).
-- [ ] 30자 이하 질문의 사이드바 제목은 지금과 같다.
-- [ ] `src/`에 `R023`·`R031`·`R047`·`R052`가 남지 않는다 (`grep`).
-- [ ] 실제 BE develop으로 사이드바 제목(전체 title)과 PDF 404("PDF 파일을 찾을 수 없습니다.")를 확인한다. BE를 띄울 수 없거나 대화를 만들 수 없으면(답변에 OpenAI key 필요) "확인 못 함"으로 적는다.
-- [ ] `architecture.md`의 8번 title, 7번 404, 목 설명이 BE develop 계약과 같다.
+- [x] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
+- [x] 목에서 긴 질문·여러 줄 질문을 보내면 사이드바 링크의 글자·접근성 이름·툴팁이 줄바꿈 없는 30자 + "…"다 (통합 테스트, 화면 확인).
+- [x] 30자 이하 질문의 사이드바 제목은 지금과 같다.
+- [x] `src/`에 `R023`·`R031`·`R047`·`R052`가 남지 않는다 (`grep`).
+- [x] 실제 BE develop으로 사이드바 제목(전체 title)과 PDF 404("PDF 파일을 찾을 수 없습니다.")를 확인한다. BE를 띄울 수 없거나 대화를 만들 수 없으면(답변에 OpenAI key 필요) "확인 못 함"으로 적는다.
+- [x] `architecture.md`의 8번 title, 7번 404, 목 설명이 BE develop 계약과 같다.
 
 ## 위험과 열린 질문
 
@@ -124,3 +124,4 @@ BE가 대화 목록 `title`로 첫 질문 전체를 보내도 사이드바에는
 
 - 2026-12-28: 작성, 승인
 - 2026-12-28: 구현 중 두 가지를 더했다. (1) 목 `answers.ts`의 Case 7 선택지 규칙이 `/^R0\d\d:/` 정규식이라 글자 바꾸기에서 빠져 clarification 통합 테스트 3개가 실패했다. `/^R9\d\d:/`로 고쳐 번호 바꾸기 커밋에 넣었다. (2) `design-system.md` 4.8의 대화 기록 한 줄 규칙("전체 제목은 `title`")이 이번 동작과 달라져 고쳤다. 같은 줄의 예전 이름 `entities/thread`·`ThreadNavLink`도 지금 이름으로 바꿨다.
+- 2026-12-28: 리뷰 완료(수정 후 통과). `shortTitle`이 자른 끝의 공백을 남기던 것을 고쳤고(리뷰 발견 1), 예전 목 저장소 안내를 `architecture.md`에 더했다(발견 2).
