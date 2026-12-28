@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import type { DocumentMetadata } from '../model/types'
 import { noticeSummary } from './notice-summary'
 
-/** 계약 Draft v6 10번 Case 1 (R023)을 화면용으로 바꾼 값 */
-const R023: DocumentMetadata = {
-  docId: 'R023',
+/** 계약 Draft v6 10번 Case 1 (R923)을 화면용으로 바꾼 값 */
+const R923: DocumentMetadata = {
+  docId: 'R923',
   projectName: '스마트 가로등 통합관제',
   agency: '가온시청',
   category: '신규구축',
@@ -25,9 +25,9 @@ const R023: DocumentMetadata = {
   deadlineSource: '문서',
 }
 
-/** BE PR #23 샘플 R052: 마감을 나라장터에서 가져와 쪽이 없다 */
+/** BE PR #23 샘플 R952: 마감을 나라장터에서 가져와 쪽이 없다 */
 const FROM_NARA: DocumentMetadata = {
-  ...R023,
+  ...R923,
   deadline: '2027-01-20T10:00:00',
   deadlinePage: null,
   deadlineSource: '나라장터',
@@ -36,7 +36,7 @@ const FROM_NARA: DocumentMetadata = {
 // phase 17: 요약 칸은 11번(아직 BE mock) 대신 metadata의 예산·사업기간·제출마감이다.
 describe('noticeSummary', () => {
   it('예산·사업기간·제출마감 세 항목을 값과 PDF 쪽으로 만든다 (Case 1)', () => {
-    expect(noticeSummary(R023)).toEqual([
+    expect(noticeSummary(R923)).toEqual([
       { label: '예산', values: ['350,000,000원 (VAT 포함)'], page: 12, note: null },
       { label: '사업기간', values: ['계약일로부터 8개월'], page: 2, note: null },
       { label: '제출마감', values: ['2027년 1월 5일 17:00'], page: 3, note: null },
@@ -45,7 +45,7 @@ describe('noticeSummary', () => {
 
   it('값이 없으면 빈 목록("문서에 없음"), 쪽이 없으면 null이다 (Case 2)', () => {
     const empty: DocumentMetadata = {
-      ...R023,
+      ...R923,
       budget: null,
       vatIncluded: null,
       budgetPage: null,
@@ -65,14 +65,14 @@ describe('noticeSummary', () => {
   })
 
   it('사업기간 원문이 없고 일수만 있으면 일수를 쓴다', () => {
-    const [, duration] = noticeSummary({ ...R023, durationText: null, durationPage: null })
+    const [, duration] = noticeSummary({ ...R923, durationText: null, durationPage: null })
 
     expect(duration).toEqual({ label: '사업기간', values: ['240일'], page: null, note: null })
   })
 
   it('날짜만 아는 마감은 날짜만, VAT를 모르는 예산은 꼬리 없이 쓴다', () => {
     const [budget, , deadline] = noticeSummary({
-      ...R023,
+      ...R923,
       vatIncluded: null,
       deadline: '2027-01-07',
     })

@@ -7,13 +7,13 @@ import { agentReplyFor } from './agent-replies'
 
 type Answer = Omit<MessageDto, 'message_id' | 'created_at' | 'role'>
 
-const R023 = { doc_id: 'R023', title: '스마트 가로등 통합관제' }
-const R031 = { doc_id: 'R031', title: '스마트 가로등 유지보수' }
+const R923 = { doc_id: 'R923', title: '스마트 가로등 통합관제' }
+const R931 = { doc_id: 'R931', title: '스마트 가로등 유지보수' }
 /** metadata에서 온 근거는 DB의 쪽과 원문을 그대로 쓴다 (BE PR #23) */
-const R023_BUDGET = { ...R023, page: 12, quote: '사업예산: 350,000,000원 (VAT 포함)' }
-const R031_BUDGET = { ...R031, page: 8, quote: '사업예산: 480,000,000원 (VAT 포함)' }
-const R023_DEADLINE = { ...R023, page: 3, quote: '제출마감: 2027년 1월 5일 17시' }
-const R031_DEADLINE = { ...R031, page: 4, quote: '제출마감: 2027년 1월 7일 15시' }
+const R923_BUDGET = { ...R923, page: 12, quote: '사업예산: 350,000,000원 (VAT 포함)' }
+const R931_BUDGET = { ...R931, page: 8, quote: '사업예산: 480,000,000원 (VAT 포함)' }
+const R923_DEADLINE = { ...R923, page: 3, quote: '제출마감: 2027년 1월 5일 17시' }
+const R931_DEADLINE = { ...R931, page: 4, quote: '제출마감: 2027년 1월 7일 15시' }
 
 const ANALYZE = { step: 'analyze', message: '질문을 분석하는 중입니다' }
 
@@ -40,8 +40,8 @@ const ANSWERS: { when: RegExp; answer: Answer }[] = [
       content:
         '조건에 맞는 공고는 2건입니다.\n\n1. 스마트 가로등 통합관제 (1월 5일 마감) [1]\n2. 스마트 가로등 유지보수 (1월 7일 마감) [2]',
       citations: [
-        { number: 1, ...R023_DEADLINE },
-        { number: 2, ...R031_DEADLINE },
+        { number: 1, ...R923_DEADLINE },
+        { number: 2, ...R931_DEADLINE },
       ],
       options: [],
     },
@@ -54,8 +54,8 @@ const ANSWERS: { when: RegExp; answer: Answer }[] = [
       content:
         '유지보수 사업의 예산이 1억 3천만 원 더 많습니다.\n\n| 공고 | 예산 |\n| --- | --- |\n| 스마트 가로등 통합관제 | 3억 5천만 원 [1] |\n| 스마트 가로등 유지보수 | 4억 8천만 원 [2] |',
       citations: [
-        { number: 1, ...R023_BUDGET },
-        { number: 2, ...R031_BUDGET },
+        { number: 1, ...R923_BUDGET },
+        { number: 2, ...R931_BUDGET },
       ],
       options: [],
     },
@@ -66,7 +66,7 @@ const ANSWERS: { when: RegExp; answer: Answer }[] = [
     answer: {
       type: 'answer',
       content: '예산은 3억 5천만 원입니다. [1]',
-      citations: [{ number: 1, ...R023_BUDGET }],
+      citations: [{ number: 1, ...R923_BUDGET }],
       options: [],
     },
   },
@@ -80,22 +80,22 @@ const ANSWERS: { when: RegExp; answer: Answer }[] = [
       citations: [
         {
           number: 1,
-          ...R023,
+          ...R923,
           page: 31,
           quote: '개인정보는 안전한 알고리즘으로 암호화하여 저장하여야 한다.',
         },
-        { number: 2, ...R023, page: 32, quote: '관리자 계정은 2단계 인증을 적용하여야 한다.' },
+        { number: 2, ...R923, page: 32, quote: '관리자 계정은 2단계 인증을 적용하여야 한다.' },
       ],
       options: [],
     },
   },
   {
-    // Case 7: 계산이 들어간 답변. clarification(Case 9)의 선택지 "R023: …"를 그대로 보냈을 때
-    when: /^R0\d\d:/,
+    // Case 7: 계산이 들어간 답변. clarification(Case 9)의 선택지 "R923: …"를 그대로 보냈을 때
+    when: /^R9\d\d:/,
     answer: {
       type: 'answer',
       content: '제출 마감은 2027년 1월 5일 17시이고, 오늘부터 17일 남았습니다. [1]',
-      citations: [{ number: 1, ...R023_DEADLINE }],
+      citations: [{ number: 1, ...R923_DEADLINE }],
       options: [],
     },
   },
@@ -106,7 +106,7 @@ const ANSWERS: { when: RegExp; answer: Answer }[] = [
       type: 'clarification',
       content: '어느 공고를 말씀하시는 건가요?',
       citations: [],
-      options: ['R023: 스마트 가로등 통합관제', 'R031: 스마트 가로등 유지보수'],
+      options: ['R923: 스마트 가로등 통합관제', 'R931: 스마트 가로등 유지보수'],
     },
   },
   {

@@ -12,7 +12,7 @@ const answerDto: MessageDto = {
   citations: [
     {
       number: 1,
-      doc_id: 'R023',
+      doc_id: 'R923',
       title: '스마트 가로등 통합관제',
       page: 31,
       quote: '개인정보는 안전한 알고리즘으로 암호화하여 저장하여야 한다.',
@@ -32,7 +32,7 @@ describe('toMessage', () => {
       citations: [
         {
           number: 1,
-          docId: 'R023',
+          docId: 'R923',
           title: '스마트 가로등 통합관제',
           page: 31,
           quote: '개인정보는 안전한 알고리즘으로 암호화하여 저장하여야 한다.',
@@ -48,7 +48,7 @@ describe('toMessage', () => {
       ...answerDto,
       role: 'user',
       type: null,
-      citations: [{ number: 1, doc_id: 'R031', title: 'x', page: null, quote: null }],
+      citations: [{ number: 1, doc_id: 'R931', title: 'x', page: null, quote: null }],
     })
     expect(message.type).toBeNull()
     expect(message.citations[0]).toMatchObject({ page: null, quote: null })
@@ -59,11 +59,11 @@ describe('toMessage', () => {
       ...answerDto,
       type: 'clarification',
       citations: [],
-      options: ['R023: 스마트 가로등 통합관제', 'R031: 스마트 가로등 유지보수'],
+      options: ['R923: 스마트 가로등 통합관제', 'R931: 스마트 가로등 유지보수'],
     })
     expect(message.options).toEqual([
-      'R023: 스마트 가로등 통합관제',
-      'R031: 스마트 가로등 유지보수',
+      'R923: 스마트 가로등 통합관제',
+      'R931: 스마트 가로등 유지보수',
     ])
   })
 })

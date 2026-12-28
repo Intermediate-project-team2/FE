@@ -180,7 +180,7 @@ export const handlers = [
   // 4. 로그인한 계정 (로그인하지 않았으면 위 핸들러가 401)
   http.get(`${API}/auth/me`, () => HttpResponse.json(currentConsultant())),
 
-  // 7. 공고 원문 PDF (phase 08). 견본 답의 공고(R023 같은 R+숫자 3자리)만 있고 나머지는 404
+  // 7. 공고 원문 PDF (phase 08). 견본 답의 공고(R923 같은 R+숫자 3자리)만 있고 나머지는 404
   http.get(`${API}/documents/:docId/raw`, async ({ params }) => {
     await delay(300)
     const docId = String(params.docId)
@@ -190,7 +190,7 @@ export const handlers = [
     })
   }),
 
-  // 10. 공고 기본 정보 (계약 v6, phase 13·17·18). R023·R031·R047·R052 밖은 404.
+  // 10. 공고 기본 정보 (계약 v6, phase 13·17·18). R923·R931·R947·R952 밖은 404.
   // 11번(요약)은 BE도 아직 mock이라 화면이 부르지 않는다(phase 17). 목도 두지 않는다.
   http.get(`${API}/documents/:docId/metadata`, async ({ params }) => {
     await delay(200)

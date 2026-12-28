@@ -241,9 +241,9 @@ describe('답 받기와 후속 질문 (phase 04)', () => {
 
     await user.type(await screen.findByLabelText('질문'), '가로등 사업 마감 언제야?{Enter}')
     expect(await screen.findByText('어느 공고를 말씀하시는 건가요?')).toBeInTheDocument()
-    expect(screen.getByText('R023: 스마트 가로등 통합관제')).toBeInTheDocument()
+    expect(screen.getByText('R923: 스마트 가로등 통합관제')).toBeInTheDocument()
 
-    await user.type(screen.getByLabelText('질문'), 'R023: 스마트 가로등 통합관제{Enter}')
+    await user.type(screen.getByLabelText('질문'), 'R923: 스마트 가로등 통합관제{Enter}')
     expect(await screen.findByText(/제출 마감은 2027년 1월 5일/)).toBeInTheDocument()
   })
 })
@@ -548,7 +548,7 @@ describe('답 렌더링 (phase 07)', () => {
   })
 
   // phase 18: BE PR #23 본문의 실제 답변. 질문 글자가 같으면 목이 그 답을 준다(계약 Case 5와 같은 질문).
-  // page null 출처(공고 자체)는 "공고 요약 보기"의 R052 테스트로 옮겼다.
+  // page null 출처(공고 자체)는 "공고 요약 보기"의 R952 테스트로 옮겼다.
   it('실제 답변의 표 칸마다 출처 알약이 있고, 출처 목록에 quote가 보인다 (BE #23 TC-AGT-04)', async () => {
     const { sources } = await askAndWait(
       '1월 10일까지 마감하는 가로등 공고 보여줘',
@@ -594,14 +594,14 @@ describe('답 렌더링 (phase 07)', () => {
     expect(input).toHaveAttribute('placeholder', '답을 입력하거나 위에서 고르세요')
     const options = within(screen.getByRole('list', { name: '선택지' })).getAllByRole('button')
     expect(options.map((option) => option.textContent)).toEqual([
-      'R023: 스마트 가로등 통합관제',
-      'R031: 스마트 가로등 유지보수',
+      'R923: 스마트 가로등 통합관제',
+      'R931: 스마트 가로등 유지보수',
     ])
 
     await user.click(options[0]!)
 
     expect(await screen.findByText(/제출 마감은 2027년 1월 5일/)).toBeInTheDocument()
-    expect(userBubbles().at(-1)).toHaveTextContent('내 질문: R023: 스마트 가로등 통합관제')
+    expect(userBubbles().at(-1)).toHaveTextContent('내 질문: R923: 스마트 가로등 통합관제')
     // 지난 clarification의 선택지는 숨긴다
     expect(screen.queryByRole('list', { name: '선택지' })).not.toBeInTheDocument()
     expect(input).toHaveAttribute('placeholder', '이어서 질문하세요')
@@ -630,11 +630,11 @@ describe('답 렌더링 (phase 07)', () => {
     const { user } = await askAndWait('가로등 사업 마감 언제야?', /어느 공고를 말씀하시는 건가요/)
 
     localStorage.setItem('team2-mock', 'busy')
-    await user.click(screen.getByRole('button', { name: 'R023: 스마트 가로등 통합관제' }))
+    await user.click(screen.getByRole('button', { name: 'R923: 스마트 가로등 통합관제' }))
     expect(await screen.findByText(/^답을 보내지 못했습니다\./)).toBeInTheDocument()
 
     localStorage.removeItem('team2-mock')
-    await user.type(screen.getByLabelText('질문'), 'R031: 스마트 가로등 유지보수{Enter}')
+    await user.type(screen.getByLabelText('질문'), 'R931: 스마트 가로등 유지보수{Enter}')
     await screen.findByText(/제출 마감은 2027년 1월 5일/)
     await user.type(screen.getByLabelText('질문'), '그 사업 마감 다시 알려줘{Enter}')
     await vi.waitFor(() =>
@@ -704,7 +704,7 @@ describe('출처 원문 패널 (phase 08)', () => {
     const newTab = within(aside).getByRole('link', { name: '새 탭에서 원문 열기' })
     expect(newTab).toHaveAttribute(
       'href',
-      `${window.location.origin}/api/documents/R023/raw#page=12`,
+      `${window.location.origin}/api/documents/R923/raw#page=12`,
     )
     expect(newTab).toHaveAttribute('target', '_blank')
 
@@ -888,7 +888,7 @@ describe('출처 원문 패널 (phase 08)', () => {
             v1('m_seed_2', 'assistant', '예산은 3억 5천만 원입니다. [1]', [
               {
                 number: 1,
-                'doc-id': 'R023',
+                'doc-id': 'R923',
                 title: '스마트 가로등 통합관제',
                 page: 12,
                 quote: null,
@@ -1182,7 +1182,7 @@ describe('출처 원문 패널 (phase 08)', () => {
       expect(source()).toBeNull()
     })
 
-    it('다른 공고(R031)는 그 공고의 값이 보이고, 근거 PDF는 볼 수 있다', async () => {
+    it('다른 공고(R931)는 그 공고의 값이 보이고, 근거 PDF는 볼 수 있다', async () => {
       screenWidth(true)
       const user = await askAndWait('두 사업 예산 비교해줘', /유지보수 사업의 예산이/)
       await user.click(screen.getByRole('link', { name: '출처 2: 스마트 가로등 유지보수 8쪽' }))
@@ -1243,11 +1243,11 @@ describe('출처 원문 패널 (phase 08)', () => {
 
     it('값이 없는 공고(계약 v6 Case 2)는 요약 세 항목이 "문서에 없음"이고, 빈 칸·빈 분류 줄은 빠진다', async () => {
       screenWidth(true)
-      // 견본 답은 R047을 인용하지 않으므로 R023 자리에 R047 응답을 준다
+      // 견본 답은 R947을 인용하지 않으므로 R923 자리에 R947 응답을 준다
       server.use(
         http.get('/api/documents/:docId/metadata', () =>
           HttpResponse.json({
-            doc_id: 'R047',
+            doc_id: 'R947',
             duplicate_of: null,
             file_name: '나래대학교_학사정보시스템 고도화.hwp',
             agency: '나래대학교',
@@ -1294,8 +1294,8 @@ describe('출처 원문 패널 (phase 08)', () => {
       ])
     })
 
-    // phase 18: BE PR #23 샘플 R052는 마감을 나라장터에서 가져와 쪽이 없다(deadline_source 나라장터).
-    // 실제 답변은 R052를 인용하지 않으므로(Case 3-1) 공고 자체를 가리키는 출처(page·quote null)가 있는 지난 대화를 넣는다.
+    // phase 18: BE PR #23 샘플 R952는 마감을 나라장터에서 가져와 쪽이 없다(deadline_source 나라장터).
+    // 실제 답변은 R952를 인용하지 않으므로(Case 3-1) 공고 자체를 가리키는 출처(page·quote null)가 있는 지난 대화를 넣는다.
     it('나라장터에서 가져온 마감은 제출마감 옆에 "나라장터 기준"이 보이고 쪽 링크가 없다. 공고 자체를 가리키는 출처는 쪽 없이 보인다', async () => {
       screenWidth(true)
       const conversationId = createConversation()
@@ -1313,7 +1313,7 @@ describe('출처 원문 패널 (phase 08)', () => {
         citations: [
           {
             number: 1,
-            doc_id: 'R052',
+            doc_id: 'R952',
             title: '공공도서관 통합예약시스템 구축',
             page: null,
             quote: null,
@@ -1386,7 +1386,7 @@ describe('출처 원문 패널 (phase 08)', () => {
     })
 
     it('공고 화면(/documents/:docId)은 없다', async () => {
-      window.history.replaceState(null, '', '/documents/R023')
+      window.history.replaceState(null, '', '/documents/R923')
       await renderApp()
 
       expect(
