@@ -1491,6 +1491,8 @@ describe('출처 원문 패널 (phase 08)', () => {
             title: '공공도서관 통합예약시스템 구축',
             page: null,
             quote: null,
+            client_id: null,
+            field: null,
           },
         ],
         options: [],

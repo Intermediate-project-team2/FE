@@ -16,13 +16,18 @@ export const toConversationSummary = (dto: ConversationSummaryDto): Conversation
   updatedAt: dto.updated_at,
 })
 
-const toCitation = (dto: CitationDto): Citation => ({
-  number: dto.number,
-  docId: dto.doc_id,
-  title: dto.title,
-  page: dto.page,
-  quote: dto.quote,
-})
+/** `doc_id`가 null이면 고객사 프로필 출처다 (BE #48). PDF를 열 수 없어서 공고 출처와 타입을 나눈다 */
+const toCitation = (dto: CitationDto): Citation =>
+  dto.doc_id === null
+    ? { kind: 'client', number: dto.number, title: dto.title, field: dto.field, quote: dto.quote }
+    : {
+        kind: 'notice',
+        number: dto.number,
+        docId: dto.doc_id,
+        title: dto.title,
+        page: dto.page,
+        quote: dto.quote,
+      }
 
 export const toMessage = (dto: MessageDto): Message => ({
   messageId: dto.message_id,
