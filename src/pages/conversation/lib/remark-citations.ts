@@ -1,5 +1,7 @@
 import type { Citation } from '@/entities/conversation'
 
+import { citationDetail } from './citation-source'
+
 /** 이 플러그인이 보는 mdast의 일부. `@types/mdast`를 따로 들이지 않으려고 필요한 만큼만 적는다 */
 type MdNode = { type: string; value?: string; children?: MdNode[]; [key: string]: unknown }
 
@@ -9,9 +11,13 @@ const TRAILING_SPACE = /\s+$/
 /** 알약이 혼자 다음 줄로 넘어가지 않게 앞 공백을 이것으로 바꾼다 (phase 07 스케치) */
 const NBSP = '\u00A0'
 
-/** 출처 번호 알약의 낭독기 이름. 보이는 글자는 번호뿐이라 사업명·쪽을 이름에 넣는다 */
-export function citationLabel({ number, title, page }: Citation) {
-  return `출처 ${number}: ${title}${page === null ? '' : ` ${page}쪽`}`
+/**
+ * 출처 번호 알약의 낭독기 이름. 보이는 글자는 번호뿐이라 사업명·쪽을 이름에 넣는다.
+ * 고객사 출처는 고객사 이름과 근거 종류다(phase 21): "출처 1: 가람웨어 고객사 실적".
+ */
+export function citationLabel(citation: Citation) {
+  const detail = citationDetail(citation)
+  return `출처 ${citation.number}: ${citation.title}${detail === null ? '' : ` ${detail}`}`
 }
 
 type RemarkCitationsOptions = {

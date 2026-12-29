@@ -62,7 +62,15 @@ const answerDto = {
   type: 'answer',
   content: '예산은 3억 5천만 원입니다. [1]',
   citations: [
-    { number: 1, doc_id: 'R923', title: '스마트 가로등 통합관제', page: 12, quote: null },
+    {
+      number: 1,
+      doc_id: 'R923',
+      title: '스마트 가로등 통합관제',
+      page: 12,
+      quote: null,
+      client_id: null,
+      field: null,
+    },
   ],
   options: [],
   created_at: '2026-12-19T10:00:05+09:00',

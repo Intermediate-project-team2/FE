@@ -208,7 +208,7 @@ flowchart TD
 - **SSE**: `EventSource`는 GET만 돼서 `shared/api/postEventStream`이 `fetch` 본문을 읽는다. 조각 나누기는 `parseSseChunk`다. `data`는 한 줄 JSON이고, `:`로 시작하는 줄(`: ping`)은 무시한다. 스트림 전 실패는 `ApiError`, 열리면 `onOpen`.
 - **이벤트**
   - `accepted`: 저장된 사용자 메시지. 임시 질문을 이것으로 바꾼다. 같은 id가 이미 있으면 하나만 남긴다.
-  - `status`: `{ step, message }`. `step`은 6종(`analyze` `find` `search` `calculate` `answer` `verify`, BE PR #23이 `summary`를 없앰, phase 18)이고 순서가 없으며 같은 step이 다시 온다(`analyze`는 도구를 부를 때마다). 화면은 `message`만 보인다.
+  - `status`: `{ step, message }`. `step`은 7종(`analyze` `find` `client` `search` `calculate` `answer` `verify`. BE PR #23이 `summary`를 없앰 phase 18, BE #48이 고객사 도구의 `client`를 더함 phase 21)이고 순서가 없으며 같은 step이 다시 온다(`analyze`는 도구를 부를 때마다). 화면은 `message`만 보인다.
   - `result`: 답(메시지). `error`: `AGENT_FAILED`.
   - 모르는 이벤트는 무시한다.
 - **질문 보내기** (`features/ask-question/model/send-message.ts`)
@@ -235,7 +235,8 @@ flowchart TD
 - **답 렌더링** ([phase 07](phases/07-answer-rendering.md), `pages/conversation`)
   - `content`는 Markdown이다. `react-markdown` + `remark-gfm`(표)으로 그린다. raw HTML은 그리지 않고(`rehype-raw` 안 씀), 링크 주소는 기본 `urlTransform`이 걸러 `javascript:` 등이 빠진다. 이미지는 그리지 않는다(외부 요청 차단). `dangerouslySetInnerHTML`을 쓰지 않는다.
   - 본문의 `[n]`은 `citations[].number`와 짝이다. `lib/remark-citations.ts`가 글자 속 `[n]` 중 `citations`에 있는 번호만 출처 링크로 바꾼다(`[01]`처럼 0으로 시작하면 아님). 인라인 코드·링크 안은 건드리지 않는다.
-  - 출처는 원문 패널에서 연다 ([phase 08](phases/08-source-panel.md)). 출처 링크는 대화 주소의 `?source={message_id}:{n}`(`lib/source-param.ts`)이고, 대화 화면이 그 답의 `citations`에서 출처를 찾는다. 없으면 패널을 열지 않는다.
+  - 출처는 두 종류다(BE #48, [phase 21](phases/21-client-citations.md)). `doc_id`와 `client_id` 중 하나만 값이 있다. **공고 출처**는 `doc_id`·`page`가 있고 PDF와 공고 요약을 연다. **고객사 출처**는 `doc_id`·`page`가 null이고 `title`이 고객사 이름, `field`가 근거 종류(`clients` `qualifications` `projects` `staff`), `quote`가 프로필의 그 행이다. PDF가 없다. `map-dto`가 `doc_id`로 나눠 화면 타입 `Citation = NoticeCitation | ClientCitation`(`kind`)으로 바꾼다. 고객사 출처에는 `docId`가 없어서 PDF·요약 코드에 넘기면 typecheck가 막는다. `client_id`는 화면에서 쓰지 않아 옮기지 않는다. 고객사 프로필 조회 API는 BE에 없다.
+  - 출처는 원문 패널에서 연다 ([phase 08](phases/08-source-panel.md)). 고객사 출처도 같은 주소로 열고, 패널은 근거 종류와 quote 전체만 보인다(주소의 `view`를 보지 않음). 출처 링크는 대화 주소의 `?source={message_id}:{n}`(`lib/source-param.ts`)이고, 대화 화면이 그 답의 `citations`에서 출처를 찾는다. 없으면 패널을 열지 않는다.
   - 패널은 `entities/document`의 `DocumentPdf`로 PDF를 보인다(phase 13에서 `pages/conversation`에서 내림). `documentRawQuery`로 7번을 Blob으로 받고(`apiClient.getBlob`, 다시 받지 않음), `useObjectUrl`(`shared/lib/dom`)의 `blob:` 주소에 `#page=N&navpanes=0`(`panelPdfUrl`)을 붙여 iframe에 넣는다. iframe에 BE 주소를 바로 넣지 않는 것은 404·401을 패널 안 문구로 보이고, 목 API로도 열기 위해서다(MSW는 iframe 같은 문서 이동 요청을 가로채지 않는다). 대신 다 받아야 보인다.
   - 패널의 "새 탭에서 열기"는 `documentPdfUrl`: `apiUrl('/documents/{인코딩된 doc_id}/raw')` + `#page=N`. 404·401이면 새 탭에 BE 응답이 그대로 보인다(로그인 phase에서 다시 본다).
   - `type`: `clarification`은 마지막 메시지일 때만 선택지 버튼을 두고, 고른 값을 새 질문으로 보낸다. `abstain`은 흐린 글자다.
@@ -297,7 +298,7 @@ BE가 구현되기 전에는 [MSW](https://mswjs.io)로 위 계약을 흉내 내
 - 조회는 300ms 늦게 온다(불러오는 중 화면을 보려고). SSE는 `accepted` 뒤 진행 문구 6개(분석 → 찾기 → 분석 → 검색 → 분석 → 답변 작성, 실제처럼 `analyze`가 반복됨)를 400ms 간격으로 보내고 결과를 보낸다. 간격은 `localStorage.setItem('team2-mock-delay', '<ms>')`로 바꾼다(통합 테스트는 0).
 - 4,000자를 넘는 질문은 422 "질문은 4,000자까지 보낼 수 있습니다."(계약 v2 Case 19). 답 없이 끝난 마지막 질문과 같은 내용을 다시 보내면 새로 저장하지 않는다.
 - 질문이 BE PR #23 본문의 실제 답변 질문과 글자까지 같으면 그 답을 준다(`agent-replies.ts`, phase 18, 9건): "스마트 가로등 통합관제 보안 요구사항 정리해줘", "스마트 가로등 통합관제 예산 얼마야?", "스마트 가로등 통합관제와 유지보수 예산 비교해줘", "1월 10일까지 마감하는 가로등 공고 보여줘", "예산 100억 넘는 가로등 공고 있어?", "스마트 가로등 통합관제 마감까지 며칠 남았어?", "안녕", "그 사업 보안 요구사항은?", "공공도서관 통합예약시스템 마감 언제야?". 실제 답은 질문마다 달라지므로 화면 모양 확인용이다.
-- 그 밖에는 질문 낱말로 계약 문서의 예시를 고른다(괄호는 계약 Case 번호). citation의 page·quote는 PR #23 계약대로다: `보여줘`(5, 번호 목록), `비교`(4, 표), `예산`(3), `보안`·`요구사항`(2, 목록·원문 인용), `R923: …`(7, 선택지에 답함), `마감`(9, clarification 선택지), `요약`(10, 선택지 없는 clarification), `낙찰`(11, abstain). 그 밖에는 견본 답 한 줄이다(8).
+- 그 밖에는 질문 낱말로 계약 문서의 예시를 고른다(괄호는 계약 Case 번호). citation의 page·quote는 PR #23 계약대로다: `보여줘`(5, 번호 목록), `비교`(4, 표), `예산`(3), `보안`·`요구사항`(2, 목록·원문 인용), `R923: …`(7, 선택지에 답함), `마감`(9, clarification 선택지), `요약`(10, 선택지 없는 clarification), `낙찰`(11, abstain), `고객사`·`가람웨어`(7-1, 고객사 출처 둘과 공고 출처 하나, BE #48). 진행 문구에 `client` step이 들어 있다. 그 밖에는 견본 답 한 줄이다(8).
 - 공고 원문 PDF(7번)는 `R`+숫자 3자리 문서만 있고(그 밖은 404), 40쪽짜리 견본을 만들어 준다. 쪽마다 문서 id와 `Page N / 40`이 크게 적혀 있어 패널이 그 쪽을 열었는지 눈으로 본다(내장 글꼴에 한글이 없어 영문).
 - 공고 기본 정보(10번, `documents.ts`)는 BE PR #22·#23의 샘플 CSV를 BE가 돌려주는 모양 그대로다: `R923`(계약 v6 Case 1), `R931`(4.8억, 마감 2027-01-07 15:00), `R947`(Case 2, 값 없음·`tech_tags: []`), `R952`(마감을 나라장터에서 가져와 쪽 없음). 번호는 BE `22f42c2`가 실제 공고(R001~R100)와 겹치지 않게 바꾼 R9xx다(phase 20). 그 밖은 404 `NOT_FOUND`. 견본 답은 R952를 인용하지 않는다(계약 Case 3-1처럼 citation 없이 답함). `R931`은 견본 답 `비교`의 출처 2라 대화에서 들어가 볼 수 있다(견본 답 글자는 계약 Case 4 그대로라 유지보수 예산이 1.2억으로 다르다). 11번 목은 없다(phase 17).
 - 시나리오: 브라우저 콘솔에서 `localStorage.setItem('team2-mock', '<값>')` 후 새로고침. 되돌리기는 `localStorage.removeItem('team2-mock')`.
@@ -327,7 +328,7 @@ BE 계약 Draft v2(PR #9 `00933cb`, FE 승인)의 합의 체크리스트 기준�
 - [x] API 스펙 공유: 합의 전에는 계약 문서, 구현 뒤에는 `/openapi.json`
 - [x] 헬스체크: `GET /api/health`
 - [x] JSON 키 형식: snake_case
-- [x] SSE: `data`는 한 줄 JSON, 첫 이벤트 `accepted`, `status.step` 6종(PR #23)
+- [x] SSE: `data`는 한 줄 JSON, 첫 이벤트 `accepted`, `status.step` 7종(PR #23, #48)
 - [x] 끊김: run은 끝까지 돌고 저장, 잠금은 run이 끝나야 풀림. 9번 `is_answering`
 - [x] 재시도: 같은 `content`면 새로 저장하지 않고 다시 실행
 - [x] 질문 상한: 4,000자, 422 `message`로 알림. FE는 숫자를 고정하지 않는다

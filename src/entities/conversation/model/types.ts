@@ -16,14 +16,24 @@ export type ConversationListDto = { conversations: ConversationSummaryDto[] }
 /** 5번 POST /conversations */
 export type CreateConversationDto = { conversation_id: string }
 
+/**
+ * 출처. `doc_id`와 `client_id` 중 하나만 값이 있다 (BE #48, 계약 Case 7-1).
+ * 공고 출처는 `doc_id`·`page`, 고객사 프로필 출처는 `client_id`·`field`가 있고 PDF가 없다.
+ */
 export type CitationDto = {
   number: number
-  doc_id: string
+  /** 공고 식별자. 고객사 출처면 null */
+  doc_id: string | null
+  /** 공고 출처는 사업명, 고객사 출처는 고객사 이름 */
   title: string
-  /** PDF page (1부터). null이면 첫 page */
+  /** PDF page (1부터). null이면 첫 page. 고객사 출처는 null */
   page: number | null
-  /** 근거 원문 500자 이내 */
+  /** 근거 원문 500자 이내. 고객사 출처는 프로필의 그 행을 한 줄로 적은 글 */
   quote: string | null
+  /** 고객사 식별자(C001). 공고 출처면 null */
+  client_id: string | null
+  /** 고객사 프로필에서 근거가 있는 곳: clients · qualifications · projects · staff. 공고 출처면 null */
+  field: string | null
 }
 
 export type MessageType = 'answer' | 'clarification' | 'abstain'
@@ -51,11 +61,11 @@ export type MessagePageDto = {
 }
 
 /**
- * 6번 event: status. step은 6종이고(BE PR #23이 `summary`를 없앰, phase 18) 순서가 없으며,
- * 같은 step이 여러 번 온다(`analyze`는 도구를 부를 때마다). 화면은 step으로 나누지 않고 `message`만 보인다.
+ * 6번 event: status. step은 7종이고(BE PR #23이 `summary`를 없앰 phase 18, BE #48이 `client`를 더함 phase 21)
+ * 순서가 없으며, 같은 step이 여러 번 온다(`analyze`는 도구를 부를 때마다). 화면은 step으로 나누지 않고 `message`만 보인다.
  */
 export type StatusEventDto = {
-  step: 'analyze' | 'find' | 'search' | 'calculate' | 'answer' | 'verify'
+  step: 'analyze' | 'find' | 'client' | 'search' | 'calculate' | 'answer' | 'verify'
   message: string
 }
 
@@ -70,13 +80,31 @@ export type ConversationSummary = {
   updatedAt: string
 }
 
-export type Citation = {
+/** 공고 출처. PDF와 공고 요약을 열 수 있다 */
+export type NoticeCitation = {
+  kind: 'notice'
   number: number
   docId: string
+  /** 사업명 */
   title: string
   page: number | null
   quote: string | null
 }
+
+/**
+ * 고객사 프로필 출처 (BE #48). PDF가 없어 `docId`·`page`가 없다. `client_id`는 화면에서 쓰지 않아 옮기지 않는다.
+ * `field`는 4종 유니언이 아니라 문자열이다. BE가 값을 늘려도 "고객사"로 보인다 (phase 21).
+ */
+export type ClientCitation = {
+  kind: 'client'
+  number: number
+  /** 고객사 이름 */
+  title: string
+  field: string | null
+  quote: string | null
+}
+
+export type Citation = NoticeCitation | ClientCitation
 
 export type Message = {
   messageId: string

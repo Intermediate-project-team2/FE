@@ -16,6 +16,7 @@ export {
 } from './model/message-pages'
 export type {
   Citation,
+  ClientCitation,
   ConversationStream,
   ConversationSummary,
   ErrorEventDto,
@@ -23,6 +24,7 @@ export type {
   MessageDto,
   MessagePage,
   MessageType,
+  NoticeCitation,
   StatusEventDto,
 } from './model/types'
 export { ConversationNavLink } from './ui/ConversationNavLink'

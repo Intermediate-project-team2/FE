@@ -5,8 +5,10 @@ import type { MessageDto } from '@/entities/conversation'
 
 type Reply = Omit<MessageDto, 'message_id' | 'created_at' | 'role'>
 
-const R923 = { doc_id: 'R923', title: '스마트 가로등 통합관제' }
-const R931 = { doc_id: 'R931', title: '스마트 가로등 유지보수' }
+/** 공고 출처는 고객사 키가 null이다 (BE #48) */
+const NOT_CLIENT = { client_id: null, field: null }
+const R923 = { doc_id: 'R923', title: '스마트 가로등 통합관제', ...NOT_CLIENT }
+const R931 = { doc_id: 'R931', title: '스마트 가로등 유지보수', ...NOT_CLIENT }
 
 const SECURITY_QUOTES = [
   {

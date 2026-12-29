@@ -300,9 +300,9 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
   - **출처 번호 알약** (`CitationPill`): `rounded-full bg-brand-soft px-1.5 py-0.5 text-caption font-medium text-brand`. 틸은 AI가 만든 것 표시라(1.2) 출처 번호에 쓴다. 대비 4.90·8.73(1.5).
     - `inline-flex`가 아니라 `inline`이고, 앞 공백은 줄바꿈 없는 공백이다. 알약만 혼자 다음 줄로 넘어가지 않게 한다.
     - 본문 알약은 출처 원문 패널을 여는 링크다(밑줄 없음, 아래 "출처 원문 패널"). 마우스를 올리거나 지금 패널에 열린 출처(`aria-current`)면 `bg-brand text-brand-foreground`(5.47·11.26)로 뒤집힌다.
-    - 낭독기 이름은 "출처 1: 스마트 가로등 통합관제 12쪽"이다. 보이는 글자가 번호뿐이라 사업명·쪽을 이름에 넣는다.
+    - 낭독기 이름은 "출처 1: 스마트 가로등 통합관제 12쪽"이다. 보이는 글자가 번호뿐이라 사업명·쪽을 이름에 넣는다. 고객사 출처는 "출처 1: 가람웨어 고객사 실적"처럼 고객사 이름과 근거 종류다([phase 21](phases/21-client-citations.md)).
   - **출처 목록** (`CitationList`): 답 아래. `section aria-label="출처"`이고, 위의 "출처"는 제목 태그가 아닌 `text-label text-muted-foreground`다.
-    - 한 줄: 알약 + 사업명(`text-body`) + ` · N쪽`(`text-muted-foreground`, `page`가 null이면 없음). `quote`가 있으면 아래에 `text-caption text-muted-foreground`로 두 줄까지(`line-clamp-2`). 새 탭이 아니라서 ↗ 아이콘은 없다(phase 08).
+    - 한 줄: 알약 + 사업명(`text-body`) + ` · N쪽`(`text-muted-foreground`, `page`가 null이면 없음). 고객사 출처(phase 21)는 고객사 이름 + ` · 고객사 실적`처럼 근거 종류(고객사 정보·자격·실적·인력, 모르는 값은 "고객사")를 같은 모양으로 둔다. `quote`가 있으면 아래에 `text-caption text-muted-foreground`로 두 줄까지(`line-clamp-2`). 새 탭이 아니라서 ↗ 아이콘은 없다(phase 08).
     - 줄 전체가 출처 원문 패널을 여는 링크다(밑줄 없음). `-mx-3 px-3 py-2 rounded-lg`로 번호가 본문 왼쪽 줄과 맞고, hover와 지금 패널에 열린 줄(`aria-current`)은 `bg-secondary`.
   - **출처 원문 패널** ([phase 08](phases/08-source-panel.md), [phase 15](phases/15-panel-summary.md), `SourcePanel`)
     - 출처 링크는 대화 주소에 `?source={message_id}:{n}&view=summary`를 붙인다. 새로고침·Ctrl+클릭에도 남고, 뒤로 가기가 패널을 닫는다. 패널이 열린 채 다른 출처를 누르거나 패널 안에서 보기를 바꾸면 기록을 쌓지 않고 내용만 바뀐다.
@@ -311,6 +311,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
     - `xl` 미만: 오른쪽 `Sheet` 대화상자가 채팅을 덮는다(모바일 전체 폭, 그 위 `max-w-2xl`). 이름은 사업명. Sheet 자체 닫기 버튼은 끄고 패널 머리의 닫기를 쓴다.
     - 머리: 사업명(`h2`, `text-body font-medium`, 지금 근거의 공고) + ghost 아이콘 버튼 둘("새 탭에서 원문 열기" ↗, "원문 닫기" ✕). 그 아래 보기 줄, PDF 보기면 줄 오른쪽 끝에 지금 쪽 `N쪽`(`text-caption text-muted-foreground`). 아래 `border-b`.
     - 보기 줄([phase 09](phases/09-source-switcher.md) 번호 줄, phase 15): `nav aria-label="패널 보기"`. "요약" 알약(이름 "공고 요약", `bg-secondary text-secondary-foreground text-caption font-medium`, 지금 보기면 `bg-foreground text-background`) + 이 답의 근거 번호 알약(`CitationPill`). 근거가 하나여도 둔다. 지금 보기가 `aria-current`로 채워진다(요약이면 "요약", 근거면 그 번호, 쪽이면 없음). 링크는 `px-0.5 py-1`로 누르는 곳이 24px 이상이다.
+    - **고객사 출처**(phase 21, BE #48): PDF가 없어서 머리에 ↗가 없고, 보기 줄에 "요약" 알약이 없다(번호 알약만, 지금 번호가 `aria-current`). 본문(`px-4 py-4 space-y-2`, 세로 스크롤)은 근거 종류(`h3`, `text-caption font-medium text-muted-foreground`), quote 전체(`text-body`, 자르지 않음, 표로 쪼개지 않음), 안내 "고객사 프로필에서 찾은 근거라 원문 PDF가 없습니다."(`pt-3 text-caption text-muted-foreground`)다. 받아 올 것이 없어 로딩·오류 상태가 없다. 주소의 `view`·`page`는 보지 않는다. 번호 줄로 공고 출처로 바꾸면 공고 보기로 돌아온다.
     - 근거 보기에서 `quote`가 있으면 PDF 위에 세 줄까지(`line-clamp-3 text-caption text-muted-foreground`). PDF 속 위치를 칠할 수 없어서 찾을 글자를 보인다.
     - 요약 보기(`DocumentSummary`, `px-4 py-4`, [phase 17](phases/17-metadata-v6.md)): 기본 정보 두 줄(`text-label text-muted-foreground`): 발주기관 · 사업 유형 · 공고번호 / 공고일. 값이 없는 칸은 빼고, 줄이 넘어가도 `·`으로 시작하는 줄이 없다(줄 첫 `·`을 `-ms-4` + `overflow-hidden`으로 잘라 냄). 그 아래 `border-t pt-5`로 나눈 "공고 요약"(`h3`, `text-caption font-medium text-muted-foreground`)과 항목 `dl`(항목 사이 `space-y-5`): 예산(VAT)·사업기간·제출마감.
       - 이름(`dt`, `text-label font-medium`) 바로 뒤에 쪽 링크 "12쪽"(`text-brand text-caption rounded-full px-2 min-h-6`, hover `bg-brand-soft`, 낭독기 이름 "예산, 원문 12쪽 보기"). 값(`dd`, `text-body`)은 하나면 문장, 여럿이면 `list-disc ps-5` 목록, 없으면 흐린 "문서에 없음".
@@ -379,3 +380,4 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - 2026-12-16: [phase 06](phases/06-contract-v2.md). 답 없는 질문은 재시도 버튼만, 답변 중 표시(4.8).
 - 2026-12-21: [phase 17](phases/17-metadata-v6.md). 출처 패널 요약 보기를 계약 v6 metadata로: 기본 정보에 사업 유형, 공고 요약은 예산(VAT)·사업기간·제출마감, 분야·기술·핵심어 태그(4.8).
 - 2026-12-21: [phase 18](phases/18-agent-reply.md). 나라장터에서 가져온 마감은 요약 보기 제출마감에 "나라장터 기준"을 흐린 작은 글자로(4.8).
+- 2026-12-28: [phase 21](phases/21-client-citations.md). 고객사 출처(BE #48): 출처 목록·낭독 이름에 근거 종류, 패널은 ↗·"요약" 없이 근거 종류와 quote 전체(4.8).

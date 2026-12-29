@@ -37,7 +37,15 @@ function longSeedMessages(): MessageDto[] {
         type: 'answer',
         content: `${answer} [1]`,
         citations: [
-          { number: 1, doc_id: 'R923', title: '스마트 가로등 통합관제', page, quote: null },
+          {
+            number: 1,
+            doc_id: 'R923',
+            title: '스마트 가로등 통합관제',
+            page,
+            quote: null,
+            client_id: null,
+            field: null,
+          },
         ],
         options: [],
         created_at: at,
@@ -73,6 +81,8 @@ const SEED: StoredConversation[] = [
             title: '스마트 가로등 통합관제',
             page: 12,
             quote: '사업예산: 350,000,000원 (VAT 포함)',
+            client_id: null,
+            field: null,
           },
         ],
         options: [],
@@ -98,7 +108,11 @@ function isCurrentFormat(data: unknown): data is StoredConversation[] {
           typeof message.message_id === 'string' &&
           typeof message.created_at === 'string' &&
           Array.isArray(message.citations) &&
-          message.citations.every((citation) => typeof citation.doc_id === 'string'),
+          // 공고 출처는 doc_id, 고객사 출처(BE #48)는 client_id가 있다
+          message.citations.every(
+            (citation) =>
+              typeof citation.doc_id === 'string' || typeof citation.client_id === 'string',
+          ),
       ),
   )
 }

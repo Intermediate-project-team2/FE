@@ -16,6 +16,8 @@ const answerDto: MessageDto = {
       title: '스마트 가로등 통합관제',
       page: 31,
       quote: '개인정보는 안전한 알고리즘으로 암호화하여 저장하여야 한다.',
+      client_id: null,
+      field: null,
     },
   ],
   options: [],
@@ -31,6 +33,7 @@ describe('toMessage', () => {
       content: answerDto.content,
       citations: [
         {
+          kind: 'notice',
           number: 1,
           docId: 'R923',
           title: '스마트 가로등 통합관제',
@@ -48,10 +51,62 @@ describe('toMessage', () => {
       ...answerDto,
       role: 'user',
       type: null,
-      citations: [{ number: 1, doc_id: 'R931', title: 'x', page: null, quote: null }],
+      citations: [
+        {
+          number: 1,
+          doc_id: 'R931',
+          title: 'x',
+          page: null,
+          quote: null,
+          client_id: null,
+          field: null,
+        },
+      ],
     })
     expect(message.type).toBeNull()
     expect(message.citations[0]).toMatchObject({ page: null, quote: null })
+  })
+
+  // BE #48 (계약 Case 7-1): doc_id가 null이면 고객사 프로필 citation이다. PDF가 없어서 docId·page를 두지 않는다
+  it('doc_id가 null인 출처는 고객사 출처로 바꾸고 title·field·quote만 둔다', () => {
+    const quote =
+      '실적: 그룹웨어 구축, 분류: 그룹웨어, 계약 금액(원): 420,000,000, 지분율(%): 100, 완료일: 2023-06-30, 하도급: 아니오'
+    const message = toMessage({
+      ...answerDto,
+      citations: [
+        {
+          number: 1,
+          doc_id: null,
+          title: '가람웨어',
+          page: null,
+          quote,
+          client_id: 'C001',
+          field: 'projects',
+        },
+      ],
+    })
+    expect(message.citations).toEqual([
+      { kind: 'client', number: 1, title: '가람웨어', field: 'projects', quote },
+    ])
+  })
+
+  it('고객사 출처와 공고 출처가 한 답에 섞여도 각각 바꾼다', () => {
+    const message = toMessage({
+      ...answerDto,
+      citations: [
+        {
+          number: 1,
+          doc_id: null,
+          title: '가람웨어',
+          page: null,
+          quote: 'q',
+          client_id: 'C001',
+          field: 'clients',
+        },
+        ...answerDto.citations.map((citation) => ({ ...citation, number: 2 })),
+      ],
+    })
+    expect(message.citations.map((citation) => citation.kind)).toEqual(['client', 'notice'])
   })
 
   it('clarification의 선택지를 그대로 둔다', () => {
