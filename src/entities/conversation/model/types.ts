@@ -6,7 +6,7 @@
 /** 8번 GET /conversations의 한 줄 */
 export type ConversationSummaryDto = {
   conversation_id: string
-  /** 첫 질문의 앞 30자 */
+  /** 첫 질문 전체(줄바꿈 그대로, BE #38). 화면에 맞게 줄이는 것은 FE가 한다(`shortTitle`) */
   title: string
   updated_at: string
 }

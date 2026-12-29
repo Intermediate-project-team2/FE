@@ -6,7 +6,7 @@ const STORAGE_KEY = 'team2-mock-conversations'
 
 type StoredConversation = { id: string; createdAt: string; messages: MessageDto[] }
 
-/** 긴 견본 대화에서 돌려 쓰는 질문과 답 (공고 R023) */
+/** 긴 견본 대화에서 돌려 쓰는 질문과 답 (공고 R923) */
 const LONG_TOPICS = [
   ['사업 기간은 얼마야?', '사업 기간은 계약일부터 12개월입니다.', 8],
   ['입찰 참가 자격 알려줘', '소프트웨어사업자로 신고된 업체만 참가할 수 있습니다.', 15],
@@ -37,7 +37,7 @@ function longSeedMessages(): MessageDto[] {
         type: 'answer',
         content: `${answer} [1]`,
         citations: [
-          { number: 1, doc_id: 'R023', title: '스마트 가로등 통합관제', page, quote: null },
+          { number: 1, doc_id: 'R923', title: '스마트 가로등 통합관제', page, quote: null },
         ],
         options: [],
         created_at: at,
@@ -69,7 +69,7 @@ const SEED: StoredConversation[] = [
         citations: [
           {
             number: 1,
-            doc_id: 'R023',
+            doc_id: 'R923',
             title: '스마트 가로등 통합관제',
             page: 12,
             quote: '사업예산: 350,000,000원 (VAT 포함)',
@@ -125,7 +125,10 @@ function save(conversations: StoredConversation[]) {
 
 const lastAt = (c: StoredConversation) => c.messages.at(-1)?.created_at ?? c.createdAt
 
-/** 계약 8번 (v2 snake_case): message가 있는 대화만, 최근 활동 순 50개. 제목은 첫 질문의 앞 30자 */
+/**
+ * 계약 8번 (v2 snake_case): message가 있는 대화만, 최근 활동 순 50개.
+ * 제목은 첫 질문 전체다(줄바꿈 그대로, BE #38). 화면에 맞게 줄이는 것은 FE가 한다.
+ */
 export function listConversations() {
   return load()
     .filter((c) => c.messages.length > 0)
@@ -133,7 +136,7 @@ export function listConversations() {
     .slice(0, 50)
     .map((c) => ({
       conversation_id: c.id,
-      title: (c.messages.find((m) => m.role === 'user')?.content ?? '').slice(0, 30),
+      title: c.messages.find((m) => m.role === 'user')?.content ?? '',
       updated_at: lastAt(c),
     }))
 }

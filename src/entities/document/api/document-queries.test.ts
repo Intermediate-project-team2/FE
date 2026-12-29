@@ -18,9 +18,9 @@ function respondJson(body: unknown, status = 200) {
 const calledPath = (fetchMock: ReturnType<typeof respondJson>) =>
   new URL((fetchMock.mock.calls[0] as unknown as [URL])[0]).pathname
 
-/** 계약 Draft v6 10번 Case 1 (R023) */
-const R023 = {
-  doc_id: 'R023',
+/** 계약 Draft v6 10번 Case 1 (R923) */
+const R923 = {
+  doc_id: 'R923',
   duplicate_of: null,
   file_name: '가온시청_스마트 가로등 통합관제.hwp',
   agency: '가온시청',
@@ -48,9 +48,9 @@ const R023 = {
   notice_date: '2026-12-01',
 }
 
-/** 계약 Draft v6 10번 Case 2 (R047): 없는 값은 null, tech_tags는 [] */
-const R047 = {
-  doc_id: 'R047',
+/** 계약 Draft v6 10번 Case 2 (R947): 없는 값은 null, tech_tags는 [] */
+const R947 = {
+  doc_id: 'R947',
   duplicate_of: null,
   file_name: '나래대학교_학사정보시스템 고도화.hwp',
   agency: '나래대학교',
@@ -81,13 +81,13 @@ const R047 = {
 // phase 13·17: 계약 10번 GET /documents/{doc_id}/metadata (Draft v6, BE PR #22)
 describe('documentMetadataQuery', () => {
   it('v6 응답을 화면용(camelCase)으로 바꾼다. 마감은 날짜와 시각을 합친다. 문서 id는 경로 한 칸으로 인코딩한다 (Case 1)', async () => {
-    const fetchMock = respondJson(R023)
+    const fetchMock = respondJson(R923)
 
     const metadata = await client().fetchQuery(documentMetadataQuery('a/b'))
 
     expect(calledPath(fetchMock)).toBe('/api/documents/a%2Fb/metadata')
     expect(metadata).toEqual({
-      docId: 'R023',
+      docId: 'R923',
       projectName: '스마트 가로등 통합관제',
       agency: '가온시청',
       category: '신규구축',
@@ -109,12 +109,12 @@ describe('documentMetadataQuery', () => {
   })
 
   it('없는 값은 null, 빈 목록은 []다 (Case 2)', async () => {
-    respondJson(R047)
+    respondJson(R947)
 
-    const metadata = await client().fetchQuery(documentMetadataQuery('R047'))
+    const metadata = await client().fetchQuery(documentMetadataQuery('R947'))
 
     expect(metadata).toEqual({
-      docId: 'R047',
+      docId: 'R947',
       projectName: '학사정보시스템 고도화',
       agency: '나래대학교',
       category: '고도화',
@@ -135,33 +135,33 @@ describe('documentMetadataQuery', () => {
     })
   })
 
-  // phase 18: BE PR #23 샘플 R052처럼 마감을 나라장터에서 가져오면 쪽이 없고 출처가 `나라장터`다
+  // phase 18: BE PR #23 샘플 R952처럼 마감을 나라장터에서 가져오면 쪽이 없고 출처가 `나라장터`다
   it('마감을 가져온 곳(deadline_source)을 그대로 두고, 빠지면 null이다', async () => {
-    respondJson({ ...R023, deadline_page: null, deadline_source: '나라장터' })
-    const fromNara = await client().fetchQuery(documentMetadataQuery('R052'))
+    respondJson({ ...R923, deadline_page: null, deadline_source: '나라장터' })
+    const fromNara = await client().fetchQuery(documentMetadataQuery('R952'))
     expect(fromNara.deadlineSource).toBe('나라장터')
     expect(fromNara.deadlinePage).toBeNull()
 
-    const withoutSource: Record<string, unknown> = { ...R023 }
+    const withoutSource: Record<string, unknown> = { ...R923 }
     delete withoutSource.deadline_source
     respondJson(withoutSource)
-    expect((await client().fetchQuery(documentMetadataQuery('R023'))).deadlineSource).toBeNull()
+    expect((await client().fetchQuery(documentMetadataQuery('R923'))).deadlineSource).toBeNull()
   })
 
   it('날짜만 아는 마감은 날짜만, 날짜가 없으면 시각이 있어도 null이다', async () => {
-    respondJson({ ...R023, bid_deadline_time: null })
-    expect((await client().fetchQuery(documentMetadataQuery('R023'))).deadline).toBe('2027-01-05')
+    respondJson({ ...R923, bid_deadline_time: null })
+    expect((await client().fetchQuery(documentMetadataQuery('R923'))).deadline).toBe('2027-01-05')
 
-    respondJson({ ...R023, bid_deadline_date: null })
-    expect((await client().fetchQuery(documentMetadataQuery('R023'))).deadline).toBeNull()
+    respondJson({ ...R923, bid_deadline_date: null })
+    expect((await client().fetchQuery(documentMetadataQuery('R923'))).deadline).toBeNull()
   })
 
   it('목록 값이 null이거나 빠져도 []로 받는다', async () => {
-    const withoutDomain: Record<string, unknown> = { ...R023, tech_tags: null }
+    const withoutDomain: Record<string, unknown> = { ...R923, tech_tags: null }
     delete withoutDomain.domain
     respondJson(withoutDomain)
 
-    const metadata = await client().fetchQuery(documentMetadataQuery('R023'))
+    const metadata = await client().fetchQuery(documentMetadataQuery('R923'))
 
     expect(metadata.domain).toEqual([])
     expect(metadata.techTags).toEqual([])
@@ -180,10 +180,10 @@ describe('documentMetadataQuery', () => {
   })
 
   it('문서마다 키가 다르고, 받은 정보는 다시 받지 않는다', () => {
-    const query = documentMetadataQuery('R023')
+    const query = documentMetadataQuery('R923')
 
-    expect(query.queryKey).toEqual(['documents', 'R023', 'metadata'])
-    expect(documentMetadataQuery('R031').queryKey).not.toEqual(query.queryKey)
+    expect(query.queryKey).toEqual(['documents', 'R923', 'metadata'])
+    expect(documentMetadataQuery('R931').queryKey).not.toEqual(query.queryKey)
     expect(query.staleTime).toBe(Infinity)
   })
 })
@@ -205,10 +205,10 @@ describe('documentRawQuery', () => {
   })
 
   it('문서마다 키가 다르고, 받은 PDF는 다시 받지 않는다', () => {
-    const query = documentRawQuery('R023')
+    const query = documentRawQuery('R923')
 
-    expect(query.queryKey).toEqual(['documents', 'R023', 'raw'])
-    expect(documentRawQuery('R031').queryKey).not.toEqual(query.queryKey)
+    expect(query.queryKey).toEqual(['documents', 'R923', 'raw'])
+    expect(documentRawQuery('R931').queryKey).not.toEqual(query.queryKey)
     expect(query.staleTime).toBe(Infinity)
   })
   // 리뷰 08: blob: 주소는 앱과 같은 출처라, HTML이 오면 iframe 안에서 앱 권한으로 스크립트가 돈다.
@@ -225,7 +225,7 @@ describe('documentRawQuery', () => {
       ),
     )
 
-    const blob = await new QueryClient().fetchQuery(documentRawQuery('R023'))
+    const blob = await new QueryClient().fetchQuery(documentRawQuery('R923'))
 
     expect(blob.type).toBe('application/pdf')
   })

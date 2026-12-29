@@ -264,8 +264,8 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
   - 데스크톱(`md` 이상): 왼쪽 사이드바 256px(`w-64`, `bg-muted`, 경계선 없음) + 본문 최대 768px(`max-w-192`) 가운데 정렬. 본문은 페이지의 `PageMain`이다.
   - 사이드바는 화면 높이에 붙어 있고(`sticky top-0 h-svh`), 대화 기록만 스크롤된다.
   - 모바일: 위쪽 막대(높이 56px, 아래 `border`)에 메뉴 버튼과 워드마크를 둔다. 메뉴는 사이드바를 왼쪽 서랍(`Sheet`)으로 연다. 기록을 고르면 닫힌다.
-- **대화 기록 한 줄** (`entities/thread`의 `ThreadNavLink`)
-  - 높이 36px 알약, `text-label`, 한 줄 말줄임(전체 제목은 `title`).
+- **대화 기록 한 줄** (`entities/conversation`의 `ConversationNavLink`)
+  - 높이 36px 알약, `text-label`, 한 줄 말줄임. 글자와 `title`(툴팁)은 첫 질문을 `shortTitle`로 줄인 값(줄바꿈은 공백, 30자 + "…")이다. BE가 첫 질문 전체를 주기 때문이다 (phase 20).
   - hover `bg-accent`. 지금 보는 대화는 `bg-brand-soft text-brand` + `aria-current="page"`.
   - 선택된 항목에는 hover 바탕을 주지 않는다. 라이트에서 `text-brand`가 `bg-accent` 위 4.42라서다 (1.5).
 - **질문창** (`features/ask-question`)

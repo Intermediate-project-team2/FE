@@ -5,8 +5,8 @@ import type { Citation } from '@/entities/conversation'
 import { citationLabel, remarkCitations } from './remark-citations'
 
 const citations: Citation[] = [
-  { number: 1, docId: 'R023', title: '스마트 가로등 통합관제', page: 12, quote: null },
-  { number: 2, docId: 'R031', title: '스마트 가로등 유지보수', page: null, quote: '원문' },
+  { number: 1, docId: 'R923', title: '스마트 가로등 통합관제', page: 12, quote: null },
+  { number: 2, docId: 'R931', title: '스마트 가로등 유지보수', page: null, quote: '원문' },
 ]
 
 const NBSP = '\u00A0'
@@ -44,7 +44,7 @@ describe('remarkCitations', () => {
 
     expect(tree.children?.[0]?.children).toEqual([
       text(`예산은 3억 5천만 원입니다.${NBSP}`),
-      citationLink(1, 'R023', 12, '스마트 가로등 통합관제'),
+      citationLink(1, 'R923', 12, '스마트 가로등 통합관제'),
     ])
   })
 
@@ -53,7 +53,7 @@ describe('remarkCitations', () => {
 
     expect(tree.children?.[0]?.children).toEqual([
       text(`유지보수${NBSP}`),
-      citationLink(2, 'R031', null, '스마트 가로등 유지보수'),
+      citationLink(2, 'R931', null, '스마트 가로등 유지보수'),
       text(' 끝'),
     ])
   })
@@ -63,7 +63,7 @@ describe('remarkCitations', () => {
 
     expect(tree.children?.[0]?.children).toEqual([
       text(`법 제3조 [3]과${NBSP}`),
-      citationLink(1, 'R023', 12, '스마트 가로등 통합관제'),
+      citationLink(1, 'R923', 12, '스마트 가로등 통합관제'),
     ])
   })
 
@@ -72,9 +72,9 @@ describe('remarkCitations', () => {
 
     expect(tree.children?.[0]?.children).toEqual([
       text('두 공고'),
-      citationLink(1, 'R023', 12, '스마트 가로등 통합관제'),
+      citationLink(1, 'R923', 12, '스마트 가로등 통합관제'),
       text(NBSP),
-      citationLink(2, 'R031', null, '스마트 가로등 유지보수'),
+      citationLink(2, 'R931', null, '스마트 가로등 유지보수'),
     ])
   })
 
@@ -102,9 +102,9 @@ describe('remarkCitations', () => {
     const list: Node = { type: 'list', children: [item] }
     run(root(table, list))
 
-    expect(cell.children?.[1]).toEqual(citationLink(1, 'R023', 12, '스마트 가로등 통합관제'))
+    expect(cell.children?.[1]).toEqual(citationLink(1, 'R923', 12, '스마트 가로등 통합관제'))
     expect(item.children?.[0]?.children?.[1]).toEqual(
-      citationLink(2, 'R031', null, '스마트 가로등 유지보수'),
+      citationLink(2, 'R931', null, '스마트 가로등 유지보수'),
     )
   })
 
@@ -113,7 +113,7 @@ describe('remarkCitations', () => {
 
     expect(tree.children?.[0]?.children).toEqual([
       text(`항목 [01]${NBSP}`),
-      citationLink(1, 'R023', 12, '스마트 가로등 통합관제'),
+      citationLink(1, 'R923', 12, '스마트 가로등 통합관제'),
     ])
   })
 

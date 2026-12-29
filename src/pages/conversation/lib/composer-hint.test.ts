@@ -20,7 +20,7 @@ function assistant(overrides: Partial<Message>): Message {
 // 계약 v2: 마지막 메시지가 clarification이면 무엇을 입력하든 그 답으로 처리된다(resume). 안내 문구로 알린다.
 describe('composerHint', () => {
   it('마지막이 선택지 있는 clarification이면 고르거나 입력하라고 한다', () => {
-    const last = assistant({ type: 'clarification', options: ['R023: 가', 'R031: 나'] })
+    const last = assistant({ type: 'clarification', options: ['R923: 가', 'R931: 나'] })
 
     expect(composerHint(last)).toBe('답을 입력하거나 위에서 고르세요')
   })

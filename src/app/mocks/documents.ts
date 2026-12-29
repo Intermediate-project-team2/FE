@@ -1,12 +1,13 @@
-// 공고 기본 정보 목 (계약 Draft v6 10번, phase 13·17·18). 값은 BE의 `src/db/sample_documents.csv`(PR #22의 R023·R031·R047,
-// PR #23의 R052)를 BE가 적재해 돌려주는 모양 그대로 옮겼다. R023은 계약 Case 1, R047은 Case 2(값 없음)다.
-// R052는 마감을 나라장터에서 가져와 쪽이 없다(`deadline_source: 나라장터`). 견본 답은 R052를 인용하지 않는다(계약 Case 3-1).
-// R031은 견본 답(비교)의 출처라 대화에서 들어가 볼 수 있다. 견본 답 글자(계약 Case 4, 유지보수 1.2억)와 이 값(4.8억)은 다르다.
+// 공고 기본 정보 목 (계약 Draft v6 10번, phase 13·17·18). 값은 BE의 `src/db/sample_documents.csv`(PR #22의 R923·R931·R947,
+// PR #23의 R952)를 BE가 적재해 돌려주는 모양 그대로 옮겼다. R923은 계약 Case 1, R947은 Case 2(값 없음)다.
+// 번호는 BE `22f42c2`가 실제 공고(R001~R100)와 겹치지 않게 R0xx에서 R9xx로 바꾼 것을 따른다(phase 20).
+// R952는 마감을 나라장터에서 가져와 쪽이 없다(`deadline_source: 나라장터`). 견본 답은 R952를 인용하지 않는다(계약 Case 3-1).
+// R931은 견본 답(비교)의 출처라 대화에서 들어가 볼 수 있다. 견본 답 글자(계약 Case 4, 유지보수 1.2억)와 이 값(4.8억)은 다르다.
 
 /** 10번 응답. 여기에 없는 공고는 404 NOT_FOUND */
 export const DOCUMENT_METADATA: Record<string, Record<string, unknown>> = {
-  R023: {
-    doc_id: 'R023',
+  R923: {
+    doc_id: 'R923',
     duplicate_of: null,
     file_name: '가온시청_스마트 가로등 통합관제.hwp',
     agency: '가온시청',
@@ -33,8 +34,8 @@ export const DOCUMENT_METADATA: Record<string, Record<string, unknown>> = {
     notice_no: '20261201234',
     notice_date: '2026-12-01',
   },
-  R031: {
-    doc_id: 'R031',
+  R931: {
+    doc_id: 'R931',
     duplicate_of: null,
     file_name: '가온시청_스마트 가로등 유지보수.hwp',
     agency: '가온시청',
@@ -61,8 +62,8 @@ export const DOCUMENT_METADATA: Record<string, Record<string, unknown>> = {
     notice_no: '20261203456',
     notice_date: '2026-12-03',
   },
-  R047: {
-    doc_id: 'R047',
+  R947: {
+    doc_id: 'R947',
     duplicate_of: null,
     file_name: '나래대학교_학사정보시스템 고도화.hwp',
     agency: '나래대학교',
@@ -89,8 +90,8 @@ export const DOCUMENT_METADATA: Record<string, Record<string, unknown>> = {
     notice_no: null,
     notice_date: null,
   },
-  R052: {
-    doc_id: 'R052',
+  R952: {
+    doc_id: 'R952',
     duplicate_of: null,
     file_name: '다온군청_공공도서관 통합예약시스템 구축.hwp',
     agency: '다온군청',
