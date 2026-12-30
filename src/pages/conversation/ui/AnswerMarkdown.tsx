@@ -1,3 +1,4 @@
+import { createContext, use, type ComponentProps } from 'react'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
@@ -7,9 +8,34 @@ import { cn } from '@/shared/lib/utils'
 import { remarkCitations } from '../lib/remark-citations'
 import { sourceSearch } from '../lib/source-param'
 import { CitationPill } from './CitationPill'
+import { CitationPreview } from './CitationPreview'
 import { SourceLink } from './SourceLink'
 
 const NEW_TAB = { target: '_blank', rel: 'noreferrer' } as const
+
+/**
+ * 이 답의 출처. 본문 번호 알약이 미리보기 카드(phase 23)에 그 출처를 넘기려고 읽는다.
+ * Markdown 요소 모양(`components`)은 렌더마다 새로 만들지 않으려고(만들면 요소가 다시 붙는다) 밖에 두고, 출처는 여기로 받는다.
+ */
+const CitationsContext = createContext<Citation[]>([])
+
+/** 본문 번호 알약: 패널을 여는 링크 (phase 08) + 미리보기 카드 (phase 23) */
+function InlineCitation({
+  number,
+  ...props
+}: Omit<ComponentProps<typeof SourceLink>, 'className' | 'children'> & { number: number }) {
+  const citation = use(CitationsContext).find((item) => item.number === number)
+  const link = (
+    <SourceLink {...props} className="group rounded-full no-underline">
+      <CitationPill number={number} />
+    </SourceLink>
+  )
+  return citation === undefined ? (
+    link
+  ) : (
+    <CitationPreview citation={citation}>{link}</CitationPreview>
+  )
+}
 
 // id·className을 넘긴다. GFM 각주 제목은 숨김(sr-only)이고 각주 번호가 id로 가리킨다 (리뷰 07).
 const heading2: Components['h2'] = ({ id, className, children }) => (
@@ -63,11 +89,7 @@ const components: Components = {
     // remarkCitations가 만든 출처 링크: 패널을 여는 번호 알약 (phase 08). 이름은 사업명·쪽까지 담은 aria-label(props)이다.
     const citation = node?.properties.dataCitation
     if (citation !== undefined) {
-      return (
-        <SourceLink {...props} to={href} className="group rounded-full no-underline">
-          <CitationPill number={Number(citation)} />
-        </SourceLink>
-      )
+      return <InlineCitation {...props} to={href} number={Number(citation)} />
     }
     // 같은 쪽 안 링크(GFM 각주)는 새 탭이 아니다
     if (href.startsWith('#')) {
@@ -106,17 +128,19 @@ export function AnswerMarkdown({
   citations,
   muted = false,
 }: AnswerMarkdownProps) {
-  // 답의 출처는 패널을 그 공고의 요약으로 연다 (phase 15)
-  const href = (citation: Citation) => sourceSearch(messageId, citation.number, { kind: 'summary' })
+  // 답의 출처는 패널을 바로 근거로 연다 (phase 23)
+  const href = (citation: Citation) => sourceSearch(messageId, citation.number)
   return (
     <div className={cn('space-y-4 text-body-lg', muted && 'text-muted-foreground')}>
-      <Markdown
-        remarkPlugins={[remarkGfm, [remarkCitations, { citations, href }]]}
-        remarkRehypeOptions={remarkRehypeOptions}
-        components={components}
-      >
-        {content}
-      </Markdown>
+      <CitationsContext value={citations}>
+        <Markdown
+          remarkPlugins={[remarkGfm, [remarkCitations, { citations, href }]]}
+          remarkRehypeOptions={remarkRehypeOptions}
+          components={components}
+        >
+          {content}
+        </Markdown>
+      </CitationsContext>
     </div>
   )
 }

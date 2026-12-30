@@ -48,6 +48,12 @@ beforeEach(() => {
   window.scrollBy = vi.fn() as unknown as typeof window.scrollBy
   Element.prototype.scrollIntoView = vi.fn()
   Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
+  // 출처 미리보기 카드(Radix HoverCard)는 자리를 잡으려고 크기를 지켜본다(phase 23). jsdom에는 없다.
+  window.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
 })
 afterEach(() => server.resetHandlers())
 
@@ -740,10 +746,21 @@ describe('출처 원문 패널 (phase 08)', () => {
   const sources = () => screen.getByRole('region', { name: '출처' })
   /** 패널의 보기 줄: 요약과 이 답의 근거 번호 (phase 09 번호 줄, phase 15) */
   const views = (root: HTMLElement) => within(root).getByRole('navigation', { name: '패널 보기' })
-  /** 패널 안에서 지금 보이는 보기인지. 안 보이는 보기는 자리(스크롤)를 지키려고 `inert`로 숨긴다 (phase 15) */
+  /** 패널 안에서 지금 보이는 것인지. 숨은 것은 `inert` 안에 있다 (phase 15) */
   const shown = (element: Element) => element.closest('[inert]') === null
+  /** 출처 미리보기 카드 (phase 23). 화면 읽기 프로그램에 따로 이름이 없는 덧붙임이라 슬롯으로 찾는다 */
+  const card = () => document.querySelector<HTMLElement>('[data-slot="hover-card-content"]')
+  const findCard = () =>
+    vi.waitFor(
+      () => {
+        const found = card()
+        expect(found).not.toBeNull()
+        return found!
+      },
+      { timeout: 3000 },
+    )
 
-  it('넓은 화면: 알약을 누르면 채팅 옆 패널이 그 공고의 요약으로 열리고, 누른 출처가 표시된다. PDF는 그 쪽을 받아 둔다 (Case 3, phase 15)', async () => {
+  it('넓은 화면: 알약을 누르면 채팅 옆 패널이 바로 quote와 그 쪽 PDF로 열리고, 누른 출처가 표시된다. "공고 요약"은 없다 (Case 3, phase 23)', async () => {
     screenWidth(true)
     const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
     const pill = screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' })
@@ -754,11 +771,13 @@ describe('출처 원문 패널 (phase 08)', () => {
     expect(within(aside).getByRole('heading', { level: 2 })).toHaveTextContent(
       '스마트 가로등 통합관제',
     )
-    expect(new URLSearchParams(window.location.search).get('view')).toBe('summary')
-    expect(shown(await within(aside).findByRole('region', { name: '공고 요약' }))).toBe(true)
+    expect(new URLSearchParams(window.location.search).get('view')).toBeNull()
+    expect(within(aside).getByText('“사업예산: 350,000,000원 (VAT 포함)”')).toBeInTheDocument()
     const frame = await within(aside).findByTitle('스마트 가로등 통합관제 원문')
     expect(frame).toHaveAttribute('src', 'blob:test/1#page=12&navpanes=0')
-    expect(shown(frame)).toBe(false)
+    expect(shown(frame)).toBe(true)
+    expect(within(aside).queryByRole('link', { name: '공고 요약' })).not.toBeInTheDocument()
+    expect(within(aside).queryByRole('region', { name: '공고 요약' })).not.toBeInTheDocument()
     const newTab = within(aside).getByRole('link', { name: '새 탭에서 원문 열기' })
     expect(newTab).toHaveAttribute(
       'href',
@@ -792,8 +811,8 @@ describe('출처 원문 패널 (phase 08)', () => {
         expect.stringMatching(/#page=32&navpanes=0$/),
       ),
     )
-    // 출처 목록 줄도 요약으로 연다 (phase 15)
-    expect(new URLSearchParams(window.location.search).get('view')).toBe('summary')
+    // 출처 배지도 바로 근거로 연다 (phase 23)
+    expect(new URLSearchParams(window.location.search).get('view')).toBeNull()
     expect(first).not.toHaveAttribute('aria-current')
     expect(second).toHaveAttribute('aria-current', 'true')
 
@@ -851,10 +870,7 @@ describe('출처 원문 패널 (phase 08)', () => {
     const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
     await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }))
 
-    // 요약으로 열리므로 근거로 바꿔 PDF 자리를 본다 (phase 15)
-    await user.click(
-      within(views(panel()!)).getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }),
-    )
+    // 바로 근거로 열리므로 PDF 자리에 오류가 보인다 (phase 23)
     const alert = await within(panel()!).findByRole('alert')
     expect(alert).toHaveTextContent('원문을 불러오지 못했습니다')
     expect(shown(alert)).toBe(true)
@@ -874,10 +890,10 @@ describe('출처 원문 패널 (phase 08)', () => {
     await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }))
 
     const dialog = await screen.findByRole('dialog', { name: '스마트 가로등 통합관제' })
-    expect(await within(dialog).findByTitle(/원문$/)).toHaveAttribute(
-      'src',
-      expect.stringMatching(/#page=12&navpanes=0$/),
-    )
+    const frame = await within(dialog).findByTitle(/원문$/)
+    expect(frame).toHaveAttribute('src', expect.stringMatching(/#page=12&navpanes=0$/))
+    expect(shown(frame)).toBe(true)
+    expect(within(dialog).queryByRole('link', { name: '공고 요약' })).not.toBeInTheDocument()
     expect(panel()).not.toBeInTheDocument()
 
     await user.keyboard('{Escape}')
@@ -1110,7 +1126,7 @@ describe('출처 원문 패널 (phase 08)', () => {
       expect(within(aside).queryByTitle(/원문$/)).not.toBeInTheDocument()
       expect(within(aside).queryByRole('region', { name: '공고 요약' })).not.toBeInTheDocument()
 
-      // 보기 줄: "공고 요약" 없이 번호만. 주소가 view=summary여도 지금 번호가 채워진다
+      // 보기 줄: 번호만이고 지금 번호가 채워진다
       expect(
         within(views(aside))
           .getAllByRole('link')
@@ -1128,10 +1144,12 @@ describe('출처 원문 패널 (phase 08)', () => {
       )
       const frame = await within(aside).findByTitle('스마트 가로등 통합관제 원문')
       expect(shown(frame)).toBe(true)
-      expect(within(views(aside)).getByRole('link', { name: '공고 요약' })).toBeInTheDocument()
+      expect(
+        within(views(aside)).queryByRole('link', { name: '공고 요약' }),
+      ).not.toBeInTheDocument()
     })
 
-    // 리뷰 21: 공고 출처의 요약에서 보기 줄로 고객사 번호로 바꾸면 "공고 요약"이 사라지고 PDF를 더 받지 않는다
+    // 리뷰 21: 공고 출처에서 보기 줄로 고객사 번호로 바꾸면 PDF를 더 받지 않는다
     it('공고 출처를 연 채 보기 줄로 고객사 번호로 바꾸면 고객사 근거로 바뀐다', async () => {
       screenWidth(true)
       const paths = trackRequests()
@@ -1139,7 +1157,6 @@ describe('출처 원문 패널 (phase 08)', () => {
 
       await user.click(within(sources()).getAllByRole('link')[1]!)
       const aside = await screen.findByRole('complementary', { name: '출처 원문' })
-      expect(within(views(aside)).getByRole('link', { name: '공고 요약' })).toBeInTheDocument()
       await within(aside).findByTitle('스마트 가로등 통합관제 원문')
       const before = paths.filter((path) => path.startsWith('/api/documents/')).length
 
@@ -1147,9 +1164,6 @@ describe('출처 원문 패널 (phase 08)', () => {
 
       expect(within(aside).getByRole('heading', { level: 2 })).toHaveTextContent('가람웨어')
       expect(within(aside).getByText(CLIENT_QUOTE)).toBeInTheDocument()
-      expect(
-        within(views(aside)).queryByRole('link', { name: '공고 요약' }),
-      ).not.toBeInTheDocument()
       expect(within(views(aside)).getByRole('link', { name: CLIENT_LABEL })).toHaveAttribute(
         'aria-current',
         'true',
@@ -1176,19 +1190,36 @@ describe('출처 원문 패널 (phase 08)', () => {
       expect(paths.filter((path) => path.startsWith('/api/documents/'))).toEqual([])
     })
 
-    // phase 22: 배지에서 뺀 quote는 공고 요약 보기 맨 위에도 보인다
-    it('공고 출처 배지로 열면 요약 보기 맨 위에 그 출처의 quote가 보인다', async () => {
+    // phase 23: 공고 출처 배지는 바로 근거로 연다. 배지에서 뺀 quote(phase 22)는 근거 보기 맨 위에 있다
+    it('공고 출처 배지로 열면 바로 그 출처의 quote와 PDF가 보인다', async () => {
       screenWidth(true)
       const user = await openConversation()
 
       await user.click(within(sources()).getAllByRole('link')[1]!)
 
       const aside = await screen.findByRole('complementary', { name: '출처 원문' })
-      expect(within(views(aside)).getByRole('link', { name: '공고 요약' })).toHaveAttribute(
+      expect(within(views(aside)).getByRole('link', { name: NOTICE_LABEL })).toHaveAttribute(
         'aria-current',
         'true',
       )
       expect(shown(within(aside).getByText('“사업예산: 350,000,000원 (VAT 포함)”'))).toBe(true)
+      expect(shown(await within(aside).findByTitle(/원문$/))).toBe(true)
+    })
+
+    // phase 23: 고객사 출처 카드는 근거 종류와 quote뿐이고 공고 정보를 받지 않는다
+    it('고객사 출처에 마우스를 올리면 카드에 근거 종류와 quote, "누르면 근거 전체"가 보이고 공고 정보는 없다', async () => {
+      screenWidth(true)
+      const paths = trackRequests()
+      const user = await openConversation()
+
+      await user.hover(within(sources()).getAllByRole('link')[0]!)
+
+      const preview = await findCard()
+      expect(preview).toHaveTextContent('가람웨어 · 고객사 실적')
+      expect(preview).toHaveTextContent(`“${CLIENT_QUOTE}”`)
+      expect(preview).toHaveTextContent('누르면 근거 전체')
+      expect(preview).not.toHaveTextContent('발주기관')
+      expect(paths.filter((path) => path.startsWith('/api/documents/'))).toEqual([])
     })
 
     // phase 22: 질문(10:00:00)과 답(10:00:05)의 created_at 차이
@@ -1214,7 +1245,7 @@ describe('출처 원문 패널 (phase 08)', () => {
   describe('보기 줄 (phase 09 번호 줄, phase 15)', () => {
     const switcher = views
 
-    it('패널에 요약과 근거 번호가 있고, 번호를 누르면 그 근거로 바뀐다. 기록은 쌓이지 않는다 (Case 2)', async () => {
+    it('패널에 근거 번호가 있고, 번호를 누르면 그 근거로 바뀐다. 기록은 쌓이지 않는다 (Case 2, phase 23)', async () => {
       screenWidth(true)
       const user = await askAndWait('그 사업 보안 요구사항 정리해줘', /보안 요구사항은/)
       await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 31쪽' }))
@@ -1223,16 +1254,14 @@ describe('출처 원문 패널 (phase 08)', () => {
       const nav = switcher(aside)
       const links = within(nav).getAllByRole('link')
       expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
-        '공고 요약',
         '출처 1: 스마트 가로등 통합관제 31쪽',
         '출처 2: 스마트 가로등 통합관제 32쪽',
       ])
-      // 출처 링크는 요약으로 연다. 번호는 근거를 볼 때만 채워진다
+      // 출처 링크는 바로 근거로 연다. 연 번호가 채워진다
       expect(links[0]).toHaveAttribute('aria-current', 'true')
       expect(links[1]).not.toHaveAttribute('aria-current')
-      expect(links[2]).not.toHaveAttribute('aria-current')
 
-      await user.click(links[2]!)
+      await user.click(links[1]!)
 
       await vi.waitFor(() =>
         expect(within(aside).getByTitle(/원문$/)).toHaveAttribute(
@@ -1244,7 +1273,7 @@ describe('출처 원문 패널 (phase 08)', () => {
       expect(aside).toHaveTextContent('32쪽')
       expect(aside).toHaveTextContent('“관리자 계정은 2단계 인증을 적용하여야 한다.”')
       const after = within(switcher(aside)).getAllByRole('link')
-      expect(after[2]).toHaveAttribute('aria-current', 'true')
+      expect(after[1]).toHaveAttribute('aria-current', 'true')
       expect(after[0]).not.toHaveAttribute('aria-current')
       // 채팅 쪽 표시도 따라 바뀐다
       const chatRows = within(sources()).getAllByRole('link')
@@ -1308,7 +1337,7 @@ describe('출처 원문 패널 (phase 08)', () => {
       },
     )
 
-    it('근거가 하나여도 보기 줄에 요약과 그 번호가 있다 (Case 3, phase 15)', async () => {
+    it('근거가 하나여도 보기 줄에 그 번호가 있다 (Case 3, phase 23)', async () => {
       screenWidth(true)
       const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
       await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }))
@@ -1318,42 +1347,11 @@ describe('출처 원문 패널 (phase 08)', () => {
         within(switcher(aside))
           .getAllByRole('link')
           .map((link) => link.getAttribute('aria-label')),
-      ).toEqual(['공고 요약', '출처 1: 스마트 가로등 통합관제 12쪽'])
+      ).toEqual(['출처 1: 스마트 가로등 통합관제 12쪽'])
     })
   })
 
-  describe('공고 요약 보기 (phase 15, 17)', () => {
-    // phase 17: 요약 칸은 11번(BE mock) 대신 metadata(계약 v6 10번)의 세 항목이다
-    const SUMMARY_LABELS = ['예산', '사업기간', '제출마감']
-    const summaryOf = (root: HTMLElement) =>
-      within(root).findByRole('region', { name: '공고 요약' })
-    const tagsOf = (root: HTMLElement) => within(root).findByRole('region', { name: '분류' })
-    /** 분류 줄마다 [이름, 태그들] */
-    const tagRowsOf = (tags: HTMLElement) =>
-      within(tags)
-        .getAllByRole('term')
-        .map((term) => [
-          term.textContent,
-          within(term.nextElementSibling as HTMLElement)
-            .getAllByRole('listitem')
-            .map((item) => item.textContent),
-        ])
-    /** 11번(summary)을 부르면 센다. 요약 보기는 부르지 않아야 한다 */
-    const watchSummaryRequests = () => {
-      const requested = vi.fn()
-      server.use(
-        http.get('/api/documents/:docId/summary', () => {
-          requested()
-          return HttpResponse.json({ items: [] })
-        }),
-      )
-      return requested
-    }
-    const labelsOf = async (summary: HTMLElement) =>
-      (await within(summary).findAllByRole('term')).map((term) =>
-        term.textContent?.replace(/(\d+쪽|나라장터 기준)$/, ''),
-      )
-    const search = () => Object.fromEntries(new URLSearchParams(window.location.search))
+  describe('출처 미리보기 카드 (phase 23)', () => {
     const serverError = (path: string) =>
       server.use(
         http.get(path, () =>
@@ -1364,150 +1362,88 @@ describe('출처 원문 패널 (phase 08)', () => {
         ),
       )
 
-    it('넓은 화면: 요약 보기에 기본 정보와 요약 항목, 분류가 있고, 쪽을 누르면 그 쪽 PDF, 요약·번호로 오간다. 뒤로 가기 한 번에 닫힌다 (Case 1)', async () => {
+    it('넓은 화면: 배지에 마우스를 올리면 카드에 제목·쪽, quote, 공고 정보 한 줄, 안내가 보이고, 벗어나면 사라진다', async () => {
       screenWidth(true)
-      const summaryRequests = watchSummaryRequests()
-      const user = await askAndWait('그 사업 보안 요구사항 정리해줘', /보안 요구사항은/)
-      await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 31쪽' }))
-      const aside = await screen.findByRole('complementary', { name: '출처 원문' })
-      const summary = await summaryOf(aside)
+      const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
+      const badge = within(sources()).getAllByRole('link')[0]!
 
-      // 기본 정보(계약 v6 10번 Case 1): 발주기관·사업 유형·공고번호 / 공고일
-      await vi.waitFor(() => expect(aside).toHaveTextContent('가온시청'))
-      for (const text of ['신규구축', '공고번호 20261201234', '공고일 2026년 12월 1일']) {
-        expect(aside).toHaveTextContent(text)
-      }
-      // 요약: 예산(VAT)·사업기간·제출마감이 값과 쪽 링크로
-      expect(await labelsOf(summary)).toEqual(SUMMARY_LABELS)
+      await user.hover(badge)
+
+      const preview = await findCard()
+      expect(preview).toHaveTextContent('스마트 가로등 통합관제 · 12쪽')
+      expect(preview).toHaveTextContent('“사업예산: 350,000,000원 (VAT 포함)”')
+      expect(preview).toHaveTextContent('누르면 원문 12쪽')
+      // 공고 정보: 아이콘 + 값, 예산은 줄여 쓴다. 칸마다 화면 읽기용 이름이 있다
+      await vi.waitFor(() => expect(preview).toHaveTextContent('가온시청'))
       for (const text of [
-        '350,000,000원 (VAT 포함)',
+        '3.5억 원',
         '계약일로부터 8개월',
-        '2027년 1월 5일 17:00',
+        '2027년 1월 5일 17:00 마감',
+        '발주기관',
+        '예산',
+        '사업기간',
+        '제출마감',
       ]) {
-        expect(within(summary).getByText(text)).toBeInTheDocument()
+        expect(preview).toHaveTextContent(text)
       }
-      for (const name of [
-        '예산, 원문 12쪽 보기',
-        '사업기간, 원문 2쪽 보기',
-        '제출마감, 원문 3쪽 보기',
-      ]) {
-        expect(within(summary).getByRole('link', { name })).toBeInTheDocument()
-      }
-      // 분류: 분야·기술·핵심어 태그. 누를 수 없는 글자다
-      const tags = await tagsOf(aside)
-      expect(tagRowsOf(tags)).toEqual([
-        ['분야', ['교통', '재난·안전']],
-        ['기술', ['관제·모니터링', 'IoT·센서']],
-        ['핵심어', ['스마트 가로등', '통합관제', '원격 제어', 'IoT', '개인정보 암호화']],
-      ])
-      expect(within(tags).queryByRole('link')).not.toBeInTheDocument()
-      expect(within(tags).queryByRole('button')).not.toBeInTheDocument()
-      // 11번은 아직 BE mock이라 부르지 않는다
-      expect(summaryRequests).not.toHaveBeenCalled()
-
-      // 쪽을 누르면 quote 없이 그 쪽 PDF. 누른 링크가 숨으므로 포커스는 "공고 요약"으로 간다
-      await user.click(within(summary).getByRole('link', { name: '제출마감, 원문 3쪽 보기' }))
-      await vi.waitFor(() =>
-        expect(within(aside).getByTitle(/원문$/)).toHaveAttribute(
-          'src',
-          expect.stringMatching(/#page=3&navpanes=0$/),
-        ),
-      )
-      expect(shown(within(aside).getByTitle(/원문$/))).toBe(true)
-      expect(shown(summary)).toBe(false)
-      expect(search()).toEqual({ source: expect.stringMatching(/:1$/), page: '3' })
-      expect(within(aside).queryByText(/^“/)).not.toBeInTheDocument()
-      for (const link of within(views(aside)).getAllByRole('link')) {
-        expect(link).not.toHaveAttribute('aria-current')
-      }
-      const summaryLink = within(views(aside)).getByRole('link', { name: '공고 요약' })
-      expect(summaryLink).toHaveFocus()
-
-      // 요약으로 돌아오면 요약이 보이고 PDF는 숨는다
-      await user.click(summaryLink)
-      await vi.waitFor(() => expect(shown(summary)).toBe(true))
-      expect(shown(within(aside).getByTitle(/원문$/))).toBe(false)
-      expect(summaryLink).toHaveAttribute('aria-current', 'true')
-
-      // 번호를 누르면 quote와 근거 쪽 PDF
-      await user.click(
-        within(views(aside)).getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 31쪽' }),
-      )
-      await vi.waitFor(() =>
-        expect(within(aside).getByTitle(/원문$/)).toHaveAttribute(
-          'src',
-          expect.stringMatching(/#page=31&navpanes=0$/),
-        ),
-      )
-      expect(shown(within(aside).getByText(/^“/))).toBe(true)
-      expect(shown(summary)).toBe(false)
-
-      // 보기 바꾸기는 기록을 쌓지 않는다
-      window.history.back()
-      await vi.waitFor(() => expect(panel()).not.toBeInTheDocument())
+      expect(preview).not.toHaveTextContent('문서에 없음')
+      // 카드 안에는 누를 것이 없고, 올리기만 해서는 패널이 열리지 않는다
+      expect(within(preview).queryAllByRole('link')).toEqual([])
+      expect(within(preview).queryAllByRole('button')).toEqual([])
+      expect(panel()).not.toBeInTheDocument()
       expect(source()).toBeNull()
+
+      await user.unhover(badge)
+      await vi.waitFor(() => expect(card()).toBeNull())
     })
 
-    it('다른 공고(R931)는 그 공고의 값이 보이고, 근거 PDF는 볼 수 있다', async () => {
+    it('본문 번호에 키보드 포커스하면 카드가 열리고 포커스는 번호에 남는다. Esc로 닫힌다', async () => {
+      screenWidth(true)
+      const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
+      const pill = screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' })
+
+      act(() => pill.focus())
+
+      const preview = await findCard()
+      expect(preview).toHaveTextContent('“사업예산: 350,000,000원 (VAT 포함)”')
+      expect(pill).toHaveFocus()
+
+      await user.keyboard('{Escape}')
+      await vi.waitFor(() => expect(card()).toBeNull())
+      expect(pill).toHaveFocus()
+    })
+
+    it('다른 공고(R931)는 그 공고의 값이 보인다', async () => {
       screenWidth(true)
       const user = await askAndWait('두 사업 예산 비교해줘', /유지보수 사업의 예산이/)
-      await user.click(screen.getByRole('link', { name: '출처 2: 스마트 가로등 유지보수 8쪽' }))
-      const aside = await screen.findByRole('complementary', { name: '출처 원문' })
 
-      expect(within(aside).getByRole('heading', { level: 2 })).toHaveTextContent(
-        '스마트 가로등 유지보수',
-      )
-      const summary = await summaryOf(aside)
-      await vi.waitFor(() =>
-        expect(within(summary).getByText('480,000,000원 (VAT 포함)')).toBeInTheDocument(),
-      )
-      for (const text of ['계약일로부터 12개월', '2027년 1월 7일 15:00']) {
-        expect(within(summary).getByText(text)).toBeInTheDocument()
-      }
-      expect(aside).toHaveTextContent('유지보수')
-      expect(aside).toHaveTextContent('공고번호 20261203456')
-      expect(tagRowsOf(await tagsOf(aside))).toEqual([
-        ['분야', ['교통']],
-        ['기술', ['관제·모니터링']],
-        ['핵심어', ['스마트 가로등', '유지보수', '장애 대응', '정기 점검', '현장 출동']],
-      ])
+      await user.hover(screen.getByRole('link', { name: '출처 2: 스마트 가로등 유지보수 8쪽' }))
 
-      await user.click(
-        within(views(aside)).getByRole('link', { name: '출처 2: 스마트 가로등 유지보수 8쪽' }),
-      )
-      await vi.waitFor(() => expect(shown(within(aside).getByTitle(/원문$/))).toBe(true))
-      expect(within(aside).getByTitle(/원문$/)).toHaveAttribute(
-        'src',
-        expect.stringMatching(/#page=8&navpanes=0$/),
-      )
+      const preview = await findCard()
+      await vi.waitFor(() => expect(preview).toHaveTextContent('4.8억 원'))
+      expect(preview).toHaveTextContent('스마트 가로등 유지보수 · 8쪽')
+      expect(preview).toHaveTextContent('계약일로부터 12개월')
+      expect(preview).toHaveTextContent('2027년 1월 7일 15:00 마감')
+      expect(preview).toHaveTextContent('누르면 원문 8쪽')
     })
 
-    it('기본 정보를 받지 못하면(500) 요약 보기에 오류와 다시 시도가 보이고, 그동안 근거 PDF는 볼 수 있다', async () => {
+    it('공고 정보를 받지 못하면 카드에 한 줄 안내가 보이고 quote는 그대로다. 다시 시도 버튼은 없다', async () => {
       screenWidth(true)
       serverError('/api/documents/:docId/metadata')
       const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
-      await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }))
-      const aside = await screen.findByRole('complementary', { name: '출처 원문' })
 
-      const alert = await within(aside).findByRole('alert')
-      expect(alert).toHaveTextContent('공고 정보를 불러오지 못했습니다')
-      expect(within(aside).queryByRole('region', { name: '공고 요약' })).not.toBeInTheDocument()
+      await user.hover(within(sources()).getAllByRole('link')[0]!)
 
-      await user.click(
-        within(views(aside)).getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }),
-      )
-      await vi.waitFor(() => expect(shown(within(aside).getByTitle(/원문$/))).toBe(true))
+      const preview = await findCard()
+      // 500은 한 번 다시 받고(약 1초) 오류가 된다
+      await vi.waitFor(() => expect(preview).toHaveTextContent('공고 정보를 불러오지 못했습니다'), {
+        timeout: 5000,
+      })
+      expect(preview).toHaveTextContent('“사업예산: 350,000,000원 (VAT 포함)”')
+      expect(within(preview).queryAllByRole('button')).toEqual([])
+    }, 10_000)
 
-      await user.click(within(views(aside)).getByRole('link', { name: '공고 요약' }))
-      server.resetHandlers()
-      await user.click(
-        within(within(aside).getByRole('alert')).getByRole('button', { name: '다시 시도' }),
-      )
-      await vi.waitFor(() => expect(aside).toHaveTextContent('가온시청'))
-      expect(await labelsOf(await summaryOf(aside))).toEqual(SUMMARY_LABELS)
-    })
-
-    it('값이 없는 공고(계약 v6 Case 2)는 요약 세 항목이 "문서에 없음"이고, 빈 칸·빈 분류 줄은 빠진다', async () => {
+    it('값이 없는 공고(계약 v6 Case 2)는 빈 칸 없이 발주기관만 보인다', async () => {
       screenWidth(true)
       // 견본 답은 R947을 인용하지 않으므로 R923 자리에 R947 응답을 준다
       server.use(
@@ -1543,26 +1479,22 @@ describe('출처 원문 패널 (phase 08)', () => {
         ),
       )
       const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
-      await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }))
-      const aside = await screen.findByRole('complementary', { name: '출처 원문' })
 
-      const summary = await summaryOf(aside)
-      await vi.waitFor(() => expect(aside).toHaveTextContent('나래대학교'))
-      expect(aside).toHaveTextContent('고도화')
-      expect(aside).not.toHaveTextContent('공고번호')
-      expect(aside).not.toHaveTextContent('공고일')
-      expect(await labelsOf(summary)).toEqual(SUMMARY_LABELS)
-      expect(within(summary).getAllByText('문서에 없음')).toHaveLength(3)
-      expect(within(summary).queryByRole('link')).not.toBeInTheDocument()
-      expect(tagRowsOf(await tagsOf(aside))).toEqual([
-        ['분야', ['교육']],
-        ['핵심어', ['학사정보', '수강신청', '성적', '장학', '통합 화면']],
-      ])
+      await user.hover(within(sources()).getAllByRole('link')[0]!)
+
+      const preview = await findCard()
+      await vi.waitFor(() => expect(preview).toHaveTextContent('나래대학교'))
+      // quote("사업예산: …")와 섞이지 않게 공고 정보 칸만 본다
+      expect(
+        within(preview)
+          .getAllByRole('listitem')
+          .map((item) => item.textContent),
+      ).toEqual(['발주기관 나래대학교'])
+      expect(preview).not.toHaveTextContent('문서에 없음')
     })
 
-    // phase 18: BE PR #23 샘플 R952는 마감을 나라장터에서 가져와 쪽이 없다(deadline_source 나라장터).
-    // 실제 답변은 R952를 인용하지 않으므로(Case 3-1) 공고 자체를 가리키는 출처(page·quote null)가 있는 지난 대화를 넣는다.
-    it('나라장터에서 가져온 마감은 제출마감 옆에 "나라장터 기준"이 보이고 쪽 링크가 없다. 공고 자체를 가리키는 출처는 쪽 없이 보인다', async () => {
+    // phase 18: R952는 마감을 나라장터에서 가져왔다. 공고 자체를 가리키는 출처(page·quote null)가 있는 지난 대화를 넣는다.
+    it('나라장터 마감은 (나라장터)가 붙고, 쪽이 없는 출처는 쪽 없이 "누르면 원문"이다', async () => {
       screenWidth(true)
       const conversationId = createConversation()
       appendMessage(conversationId, {
@@ -1596,62 +1528,37 @@ describe('출처 원문 패널 (phase 08)', () => {
 
       const [row] = within(screen.getByRole('region', { name: '출처' })).getAllByRole('link')
       expect(row).toHaveAccessibleName('출처 1: 공공도서관 통합예약시스템 구축')
-      expect(row).not.toHaveTextContent('쪽')
+      await user.hover(row!)
 
-      await user.click(row!)
-      const aside = await screen.findByRole('complementary', { name: '출처 원문' })
-      const summary = await summaryOf(aside)
-      await vi.waitFor(() => expect(aside).toHaveTextContent('다온군청'))
-      expect(await labelsOf(summary)).toEqual(SUMMARY_LABELS)
-      const deadline = within(summary).getAllByRole('term')[2]!
-      expect(deadline).toHaveTextContent(/^제출마감\s*나라장터 기준$/)
-      expect(within(deadline).queryByRole('link')).not.toBeInTheDocument()
-      expect(within(summary).getByText('2027년 1월 20일 10:00')).toBeInTheDocument()
-      // 예산·사업기간은 문서에 있어 쪽 링크 그대로, 나라장터 글자는 제출마감에만
-      expect(
-        within(summary)
-          .getAllByRole('link')
-          .map((link) => link.getAttribute('aria-label')),
-      ).toEqual(['예산, 원문 5쪽 보기', '사업기간, 원문 2쪽 보기'])
-      expect(within(summary).getAllByText('나라장터 기준')).toHaveLength(1)
+      const preview = await findCard()
+      await vi.waitFor(() => expect(preview).toHaveTextContent('다온군청'))
+      expect(preview).toHaveTextContent('2027년 1월 20일 10:00 마감 (나라장터)')
+      expect(preview).toHaveTextContent('누르면 원문')
+      expect(preview).not.toHaveTextContent('쪽')
+      // quote가 없으면 따옴표 줄이 없다
+      expect(preview).not.toHaveTextContent('“')
     })
 
-    it('마감이 공고 문서에 있으면 "나라장터 기준"이 없다', async () => {
-      screenWidth(true)
-      const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
-      await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }))
-      const summary = await summaryOf(
-        await screen.findByRole('complementary', { name: '출처 원문' }),
-      )
+    // phase 23: 요약 보기(phase 15)를 없앴다. 예전 주소의 view·page는 보지 않고 근거로 연다
+    it.each([['view=summary'], ['page=3'], ['view=summary&page=3']])(
+      '예전 주소(%s)로 들어와도 근거 쪽 PDF로 열린다',
+      async (old) => {
+        screenWidth(true)
+        window.history.replaceState(
+          null,
+          '',
+          `/conversations/c_seed_budget?source=m_seed_2%3A1&${old}`,
+        )
+        await renderApp()
 
-      expect(
-        await within(summary).findByRole('link', { name: '제출마감, 원문 3쪽 보기' }),
-      ).toBeInTheDocument()
-      expect(within(summary).queryByText('나라장터 기준')).not.toBeInTheDocument()
-    })
-
-    it('좁은 화면: 대화상자도 요약으로 열리고, 쪽을 누르면 그 쪽 PDF다. Esc로 닫으면 알약으로 포커스가 돌아온다', async () => {
-      screenWidth(false)
-      const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
-      const pill = screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' })
-      await user.click(pill)
-      const dialog = await screen.findByRole('dialog', { name: '스마트 가로등 통합관제' })
-      const summary = await summaryOf(dialog)
-      expect(shown(summary)).toBe(true)
-
-      await user.click(await within(summary).findByRole('link', { name: '예산, 원문 12쪽 보기' }))
-
-      await vi.waitFor(() => expect(shown(within(dialog).getByTitle(/원문$/))).toBe(true))
-      expect(within(dialog).getByTitle(/원문$/)).toHaveAttribute(
-        'src',
-        expect.stringMatching(/#page=12&navpanes=0$/),
-      )
-      expect(within(views(dialog)).getByRole('link', { name: '공고 요약' })).toHaveFocus()
-
-      await user.keyboard('{Escape}')
-      await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-      await vi.waitFor(() => expect(pill).toHaveFocus())
-    })
+        const aside = await screen.findByRole('complementary', { name: '출처 원문' })
+        const frame = await within(aside).findByTitle(/원문$/)
+        expect(frame).toHaveAttribute('src', expect.stringMatching(/#page=12&navpanes=0$/))
+        expect(shown(frame)).toBe(true)
+        expect(within(aside).queryByRole('link', { name: '공고 요약' })).not.toBeInTheDocument()
+        expect(within(aside).queryByRole('region', { name: '공고 요약' })).not.toBeInTheDocument()
+      },
+    )
 
     it('공고 화면(/documents/:docId)은 없다', async () => {
       window.history.replaceState(null, '', '/documents/R923')
