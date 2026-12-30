@@ -32,7 +32,16 @@ export function CitationPreview({
   const detail = citationDetail(citation)
   return (
     <HoverCard openDelay={OPEN_DELAY} closeDelay={CLOSE_DELAY}>
-      <HoverCardTrigger asChild>{children}</HoverCardTrigger>
+      {/* 포커스로는 키보드로 왔을 때(`:focus-visible`)만 연다. 마우스로 패널을 닫으면 포커스가 이 링크로 돌아오는데(phase 08),
+          그때 카드가 저절로 뜨지 않게 한다(리뷰 23). 막으면 Radix의 열기(onFocus)를 건너뛴다 */}
+      <HoverCardTrigger
+        asChild
+        onFocus={(event) => {
+          if (!event.currentTarget.matches(':focus-visible')) event.preventDefault()
+        }}
+      >
+        {children}
+      </HoverCardTrigger>
       <HoverCardContent
         side="top"
         align="start"
