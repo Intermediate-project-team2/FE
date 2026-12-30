@@ -45,7 +45,13 @@ const CASES = [
   },
   {
     file: 'src/features/x/ui/X.tsx',
-    code: `export const X = () => <span className="bg-tide-600 text-ink-0" />`,
+    code: `export const X = () => <span className="bg-jadu-700 text-brand-foreground" />`,
+    expect: 'no-restricted-syntax',
+  },
+  // phase 25: 로고 색 팔레트(와인·크림)도 의미 토큰으로만 쓴다
+  {
+    file: 'src/widgets/x/ui/X.tsx',
+    code: `export const X = () => <button className="bg-wine-900 text-cream-100" />`,
     expect: 'no-restricted-syntax',
   },
 
