@@ -129,6 +129,7 @@ describe('sendMessage: 스트림', () => {
     const s = controllableStream()
     stubBackend({ message: s.response })
 
+    const before = Date.now()
     const sending = sendMessage('보안 요구사항은?', {
       conversationId: 'c_1',
       queryClient,
@@ -137,12 +138,17 @@ describe('sendMessage: 스트림', () => {
     await vi.waitFor(() =>
       expect(messages('c_1')).toMatchObject([{ role: 'user', content: '보안 요구사항은?' }]),
     )
+    // startedAt: 보낸 시각. 진행 문구 뒤의 지난 초를 여기서부터 센다 (phase 22)
     expect(stream('c_1')).toEqual({
       state: 'streaming',
       question: '보안 요구사항은?',
       status: null,
       step: null,
+      startedAt: expect.any(Number),
     })
+    const { startedAt } = stream('c_1') as { startedAt: number }
+    expect(startedAt).toBeGreaterThanOrEqual(before)
+    expect(startedAt).toBeLessThanOrEqual(Date.now())
 
     s.send('status', { step: 'find', message: '공고를 찾는 중입니다' })
     await vi.waitFor(() =>

@@ -151,7 +151,13 @@ describe('streamQuery', () => {
 
   it('보내는 쪽이 캐시에 쓴 값을 그대로 읽는다', async () => {
     const client = newClient()
-    const streaming = { state: 'streaming', question: 'q', status: null, step: null } as const
+    const streaming = {
+      state: 'streaming',
+      question: 'q',
+      status: null,
+      step: null,
+      startedAt: 0,
+    } as const
     client.setQueryData(conversationKeys.stream('c_7'), streaming)
 
     await expect(client.fetchQuery(streamQuery('c_7'))).resolves.toEqual(streaming)
