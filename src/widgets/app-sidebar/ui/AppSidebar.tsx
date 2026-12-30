@@ -3,6 +3,7 @@ import { Menu } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { routes } from '@/shared/config'
+import { BrandLogo } from '@/shared/ui/brand-logo'
 import { Button } from '@/shared/ui/button'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/shared/ui/sheet'
 
@@ -35,8 +36,8 @@ export function MobileTopBar() {
           <SidebarBody onNavigate={close} />
         </SheetContent>
       </Sheet>
-      <Link to={routes.home} className="font-display text-h3 font-semibold no-underline">
-        team2
+      <Link to={routes.home} className="flex items-center no-underline">
+        <BrandLogo className="h-7" />
       </Link>
     </div>
   )

@@ -353,8 +353,11 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 
 ## 6. 로고와 이미지
 
-- 로고: 정하지 않았다. 헤더는 서비스명 워드마크(`text-h3 font-semibold`)를 쓴다.
-- 파비콘: 지금은 Vite 기본 아이콘(`public/favicon.svg`).
+- 서비스 이름은 **JADU**(자두, [phase 24](phases/24-jadu-brand.md))다. 탭 제목은 `화면 제목 · JADU`, 제목이 없으면 `JADU`(`shared/lib/dom/use-document-title.ts`, `index.html`).
+- 로고(`shared/ui/brand-logo`, `BrandLogo`): 자두 캐릭터 + JADU 글자. 밝은 테마는 진한 글자, 어두운 테마는 크림색 글자 그림이고, 적용된 테마(`resolvedTheme`)로 한 장만 그린다. 대체 텍스트 "JADU". 비율(2554:980)·색·눈 모양은 바꾸지 않는다.
+  - 크기: 로그인 화면 맨 위 가운데 높이 48px(`h-12`), 사이드바 맨 위와 좁은 화면 머리는 높이 28px(`h-7`). 사이드바·머리 로고는 처음 화면 링크(이름 "JADU")다.
+  - 파일: 원본(`team2-rfp-insight/docs/local/logo/`, git 밖)을 높이 96px(로그인 크기의 2배)로 줄인 무손실 WebP(각 약 9KB). 크기·형식이 더 필요하면 원본에서 다시 줄인다.
+- 파비콘: 자두 캐릭터 32px PNG(`public/favicon-32.png`).
 - 원본처럼 사진·일러스트가 카드 안을 꽉 채우는 구성을 쓸 수 있다(카드 안쪽 여백 없이). 비율: 큰 카드 4:3, 이야기 카드 3:2, 썸네일 1:1. 실제로 쓰는 이미지는 라이선스가 확실한 것만.
 - 아이콘은 `lucide-react`, 선 두께 1.5px(`App`의 `LucideProvider`가 정함). 색은 글자 색(`currentColor`)을 따른다.
 
@@ -370,7 +373,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 
 - [ ] 탭 (그 화면의 phase에서). 표는 phase 07, 원문 뷰어 패널은 phase 08(4.8)
 - [ ] 용어 표 (4.7)
-- [ ] 로고, 파비콘 (6장)
+- [x] 로고, 파비콘 (6장, phase 24)
 - [ ] 다크 모드 시안 검토 (1.4)
 
 ### 결정 기록
@@ -385,3 +388,4 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - 2026-12-28: [phase 21](phases/21-client-citations.md). 고객사 출처(BE #48): 출처 목록·낭독 이름에 근거 종류, 패널은 ↗·"요약" 없이 근거 종류와 quote 전체(4.8).
 - 2026-12-30: [phase 22](phases/22-citation-badges-elapsed.md). 출처 목록을 배지로(quote는 패널 요약 보기 맨 위로), 진행 문구 뒤 지난 초, 답 아래 응답 시간(4.8).
 - 2026-12-30: [phase 23](phases/23-citation-preview.md). 출처 미리보기 카드(quote + 아이콘 한 줄 공고 정보, 예산 줄여 쓰기), 출처는 바로 근거로 열고 패널 요약·쪽 보기와 "요약" 알약을 없앰(4.8).
+- 2026-12-31: [phase 24](phases/24-jadu-brand.md). 서비스 이름 JADU: 로고(라이트·다크), 파비콘, 탭 제목(6장).

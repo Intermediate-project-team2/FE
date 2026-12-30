@@ -79,6 +79,22 @@ const findInMain = {
 const userBubbles = () => Array.from(document.querySelectorAll('[data-message-role="user"]'))
 
 describe('첫 화면에서 질문하기', () => {
+  // phase 24: 서비스 이름 JADU. 사이드바(넓은 화면)와 머리(좁은 화면)의 로고 링크
+  it('사이드바와 머리의 로고는 이름이 JADU인 처음 화면 링크이고, "team2" 글자는 없다', async () => {
+    window.history.replaceState(null, '', '/conversations/c_seed_budget')
+    await renderApp()
+    await findHistory()
+
+    const logos = screen.getAllByRole('link', { name: 'JADU' })
+    expect(logos.length).toBeGreaterThan(0)
+    for (const logo of logos) {
+      expect(logo).toHaveAttribute('href', '/')
+      // 링크마다 그림은 한 장이다 (둘이면 링크 이름이 "JADU JADU"가 된다)
+      expect(within(logo).getAllByRole('img', { name: 'JADU' })).toHaveLength(1)
+    }
+    expect(screen.queryByText('team2')).not.toBeInTheDocument()
+  })
+
   it('Enter로 보내면 새 대화 화면으로 가고, 사이드바 기록 맨 위에 선택 상태로 생긴다', async () => {
     const user = userEvent.setup()
     await renderApp()
@@ -127,7 +143,7 @@ describe('첫 화면에서 질문하기', () => {
       'aria-expanded',
       'true',
     )
-    expect(document.title).toBe(`${'가'.repeat(30)}… · team2`)
+    expect(document.title).toBe(`${'가'.repeat(30)}… · JADU`)
 
     // 계약 8번 title은 첫 질문 전체다(BE #38). 사이드바는 탭 제목처럼 앞 30자 + "…"로 줄인다 (phase 20)
     const link = await within(history()).findByRole('link', { name: `${'가'.repeat(30)}…` })
@@ -1736,7 +1752,10 @@ describe('로그인 (phase 11)', () => {
     expect(await loginHeading()).toBeInTheDocument()
     expect(window.location.pathname).toBe('/login')
     expect(next()).toBe('/conversations/c_seed_budget')
-    expect(document.title).toBe('로그인 · team2')
+    expect(document.title).toBe('로그인 · JADU')
+    // phase 24: 맨 위는 "team2" 글자가 아니라 JADU 로고. 적용된 테마의 그림 한 장만 그린다
+    expect(screen.getByRole('img', { name: 'JADU' })).toBeInTheDocument()
+    expect(screen.queryByText('team2')).not.toBeInTheDocument()
     // 로그인 전에는 사이드바(대화 기록)가 없다
     expect(screen.queryByRole('navigation', { name: '최근' })).not.toBeInTheDocument()
     expect(

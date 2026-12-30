@@ -7,6 +7,7 @@ import { ApiError } from '@/shared/api'
 import { isApiMocked } from '@/shared/config'
 import { useDocumentTitle } from '@/shared/lib/dom'
 import { safeNextPath } from '@/shared/lib/url'
+import { BrandLogo } from '@/shared/ui/brand-logo'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { PageMain } from '@/shared/ui/page-main'
@@ -81,7 +82,9 @@ export function LoginPage() {
     <div className="flex min-h-svh bg-background text-foreground">
       <PageMain>
         <section className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-8 pb-[10vh]">
-          <p className="text-center font-display text-h3 font-semibold">team2</p>
+          <p className="flex justify-center">
+            <BrandLogo className="h-12" />
+          </p>
 
           {cameFromExpiredSession(location.state) && (
             <p role="status" className="rounded-lg bg-muted p-4 text-body text-foreground">
