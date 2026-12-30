@@ -55,14 +55,3 @@ export type DocumentMetadata = {
   /** 마감을 가져온 곳(`문서`, `나라장터`). 모르면 null */
   deadlineSource: string | null
 }
-
-/**
- * 요약 항목 하나. `values`가 비면 "문서에 없음", `page`는 PDF 쪽(1부터)이다.
- * `note`는 값이 어디서 왔는지 덧붙이는 짧은 글자(나라장터 마감의 "나라장터 기준", phase 18)다.
- */
-export type SummaryItem = {
-  label: string
-  values: string[]
-  page: number | null
-  note: string | null
-}

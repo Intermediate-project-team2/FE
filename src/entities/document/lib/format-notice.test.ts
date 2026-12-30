@@ -1,22 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatBudget, formatDate, formatDeadline } from './format-notice'
+import { formatDate, formatDeadline } from './format-notice'
 
 // phase 13: 계약 10번 공고 기본 정보를 화면 글자로 바꾼다.
-describe('formatBudget', () => {
-  it('원 단위 정수에 쉼표와 "원"을 붙인다', () => {
-    expect(formatBudget(350000000)).toBe('350,000,000원')
-    expect(formatBudget(1200)).toBe('1,200원')
-  })
-
-  // phase 17: 계약 v6 `vat_included`
-  it('VAT 포함 여부를 알면 꼬리를 붙이고, 모르면 붙이지 않는다', () => {
-    expect(formatBudget(350000000, true)).toBe('350,000,000원 (VAT 포함)')
-    expect(formatBudget(350000000, false)).toBe('350,000,000원 (VAT 별도)')
-    expect(formatBudget(350000000, null)).toBe('350,000,000원')
-  })
-})
-
+// 원 단위 예산(formatBudget, phase 13·17)은 요약 보기와 함께 없앴다(phase 23). 카드는 줄여 쓴다(pages/conversation).
 describe('formatDate', () => {
   it('YYYY-MM-DD를 "2026년 12월 1일"로 쓴다 (앞 0을 뺀다)', () => {
     expect(formatDate('2026-12-01')).toBe('2026년 12월 1일')
