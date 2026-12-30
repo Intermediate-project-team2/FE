@@ -66,7 +66,8 @@ export async function sendMessage(
     createdAt: new Date().toISOString(),
   }
   if (!retry) updateMessages((messages) => [...messages, temp])
-  setStream({ state: 'streaming', question, status: null, step: null })
+  const startedAt = Date.now()
+  setStream({ state: 'streaming', question, status: null, step: null, startedAt })
 
   // run이 끝났다. 보내는 도중 메시지를 다시 받아 is_answering: true가 남아 있으면
   // 답이 온 뒤에도 "답변을 만드는 중"이 보이고 질문창이 막히므로 끈다 (리뷰 06).
@@ -82,7 +83,13 @@ export async function sendMessage(
   function onEvent({ event, data }: SseEvent) {
     if (event === 'status') {
       const status = JSON.parse(data) as StatusEventDto
-      setStream({ state: 'streaming', question, status: status.message, step: status.step })
+      setStream({
+        state: 'streaming',
+        question,
+        status: status.message,
+        step: status.step,
+        startedAt,
+      })
     } else if (event === 'accepted') {
       // 계약 v2: 질문을 저장한 직후 첫 이벤트로 온다. 임시 질문을 저장된 질문으로 바꾼다.
       // 같은 질문을 다시 보낸 경우 BE가 기존 질문(같은 message_id)을 주므로, 이미 있으면 하나만 남긴다.

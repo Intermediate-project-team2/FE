@@ -87,6 +87,16 @@ describe('apiClient.getBlob', () => {
     expect(init).toMatchObject({ method: 'GET', credentials: 'include' })
   })
 
+  // phase 22: BE raw 응답에 Cache-Control이 없어 브라우저가 옛 PDF(예전 BE의 견본)를 다시 묻지 않고 썼다
+  it('캐시가 있어도 BE에 바뀌었는지 묻는다 (no-cache)', async () => {
+    const fetchMock = stubFetch(200, '%PDF-1.4', 'application/pdf')
+
+    await apiClient.getBlob('/documents/R923/raw')
+
+    const init = (fetchMock.mock.calls[0] as unknown as [URL, RequestInit])[1]
+    expect(init.cache).toBe('no-cache')
+  })
+
   it('실패면 BE 문구를 담은 ApiError', async () => {
     stubFetch(404, { code: 'NOT_FOUND', message: '문서를 찾을 수 없습니다.' })
 

@@ -301,9 +301,10 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
     - `inline-flex`가 아니라 `inline`이고, 앞 공백은 줄바꿈 없는 공백이다. 알약만 혼자 다음 줄로 넘어가지 않게 한다.
     - 본문 알약은 출처 원문 패널을 여는 링크다(밑줄 없음, 아래 "출처 원문 패널"). 마우스를 올리거나 지금 패널에 열린 출처(`aria-current`)면 `bg-brand text-brand-foreground`(5.47·11.26)로 뒤집힌다.
     - 낭독기 이름은 "출처 1: 스마트 가로등 통합관제 12쪽"이다. 보이는 글자가 번호뿐이라 사업명·쪽을 이름에 넣는다. 고객사 출처는 "출처 1: 가람웨어 고객사 실적"처럼 고객사 이름과 근거 종류다([phase 21](phases/21-client-citations.md)).
-  - **출처 목록** (`CitationList`): 답 아래. `section aria-label="출처"`이고, 위의 "출처"는 제목 태그가 아닌 `text-label text-muted-foreground`다.
-    - 한 줄: 알약 + 사업명(`text-body`) + ` · N쪽`(`text-muted-foreground`, `page`가 null이면 없음). 고객사 출처(phase 21)는 고객사 이름 + ` · 고객사 실적`처럼 근거 종류(고객사 정보·자격·실적·인력, 모르는 값은 "고객사")를 같은 모양으로 둔다. `quote`가 있으면 아래에 `text-caption text-muted-foreground`로 두 줄까지(`line-clamp-2`). 새 탭이 아니라서 ↗ 아이콘은 없다(phase 08).
-    - 줄 전체가 출처 원문 패널을 여는 링크다(밑줄 없음). `-mx-3 px-3 py-2 rounded-lg`로 번호가 본문 왼쪽 줄과 맞고, hover와 지금 패널에 열린 줄(`aria-current`)은 `bg-secondary`.
+  - **출처 배지** (`CitationList`, [phase 22](phases/22-citation-badges-elapsed.md)): 답 아래. `section aria-label="출처"`이고, 위의 "출처"는 제목 태그가 아닌 `text-label text-muted-foreground`다. 배지를 가로로 늘어놓고 넘치면 다음 줄로 간다(`flex flex-wrap gap-2`).
+    - 배지 하나: `rounded-full border border-border bg-background py-1 pr-3 pl-1 text-caption` 안에 알약 + 사업명(`max-w-56 truncate`, 길면 말줄임) + ` · N쪽`(`text-muted-foreground`, `page`가 null이면 없음). 고객사 출처(phase 21)는 고객사 이름 + ` · 고객사 실적`처럼 근거 종류(고객사 정보·자격·실적·인력, 모르는 값은 "고객사")를 같은 자리에 둔다. 말줄임은 보이는 모양만이라 낭독 이름은 "출처 1: 사업명 · 12쪽"(전체 사업명)이다. `quote`는 배지에 없고 패널에서 본다. 새 탭이 아니라서 ↗ 아이콘은 없다(phase 08).
+    - 배지 전체가 출처 원문 패널을 여는 링크다(밑줄 없음). hover와 지금 패널에 열린 배지(`aria-current`)는 `bg-secondary`이고, 안의 알약이 본문 알약처럼 뒤집힌다(`group`).
+  - **응답 시간** (phase 22): 답 맨 아래(출처·선택지 아래) "응답 14초"(`text-caption text-muted-foreground`). 답의 `created_at` − 바로 앞 질문의 `created_at`이고, 1분이 넘으면 "1분 5초", 0초는 "1초 미만"이다. 앞 질문을 받지 않았거나(이전 페이지) 시각이 거꾸로면 없다.
   - **출처 원문 패널** ([phase 08](phases/08-source-panel.md), [phase 15](phases/15-panel-summary.md), `SourcePanel`)
     - 출처 링크는 대화 주소에 `?source={message_id}:{n}&view=summary`를 붙인다. 새로고침·Ctrl+클릭에도 남고, 뒤로 가기가 패널을 닫는다. 패널이 열린 채 다른 출처를 누르거나 패널 안에서 보기를 바꾸면 기록을 쌓지 않고 내용만 바뀐다.
     - 보기가 셋이다(phase 15). **요약**(답의 출처 링크가 여는 처음 보기): 그 근거 공고의 기본 정보와 공고 요약. **근거**: quote와 근거 쪽 PDF. **쪽**: 요약 항목의 쪽에서 연 PDF(quote 없음). 요약과 PDF를 겹쳐 두고 안 보이는 쪽은 `invisible` + `inert`다. `display: none`이 아니라서 근거를 보다 요약으로 돌아오면 보던 스크롤 자리가 남는다.
@@ -313,6 +314,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
     - 보기 줄([phase 09](phases/09-source-switcher.md) 번호 줄, phase 15): `nav aria-label="패널 보기"`. "요약" 알약(이름 "공고 요약", `bg-secondary text-secondary-foreground text-caption font-medium`, 지금 보기면 `bg-foreground text-background`) + 이 답의 근거 번호 알약(`CitationPill`). 근거가 하나여도 둔다. 지금 보기가 `aria-current`로 채워진다(요약이면 "요약", 근거면 그 번호, 쪽이면 없음). 링크는 `px-0.5 py-1`로 누르는 곳이 24px 이상이다.
     - **고객사 출처**(phase 21, BE #48): PDF가 없어서 머리에 ↗가 없고, 보기 줄에 "요약" 알약이 없다(번호 알약만, 지금 번호가 `aria-current`). 본문(`px-4 py-4 space-y-2`, 세로 스크롤)은 근거 종류(`h3`, `text-caption font-medium text-muted-foreground`), quote 전체(`text-body`, 자르지 않음, 표로 쪼개지 않음), 안내 "고객사 프로필에서 찾은 근거라 원문 PDF가 없습니다."(`pt-3 text-caption text-muted-foreground`)다. 받아 올 것이 없어 로딩·오류 상태가 없다. 주소의 `view`·`page`는 보지 않는다. 번호 줄로 공고 출처로 바꾸면 공고 보기로 돌아온다.
     - 근거 보기에서 `quote`가 있으면 PDF 위에 세 줄까지(`line-clamp-3 text-caption text-muted-foreground`). PDF 속 위치를 칠할 수 없어서 찾을 글자를 보인다.
+    - 요약 보기에서도 `quote`가 있으면 맨 위에 전체를 둔다(`border-b px-4 py-3 text-caption text-muted-foreground`, phase 22). 출처 배지에 quote가 없어서다. 요약이 보일 때만 그려서 숨은 PDF 보기의 같은 글과 겹쳐 읽히지 않는다.
     - 요약 보기(`DocumentSummary`, `px-4 py-4`, [phase 17](phases/17-metadata-v6.md)): 기본 정보 두 줄(`text-label text-muted-foreground`): 발주기관 · 사업 유형 · 공고번호 / 공고일. 값이 없는 칸은 빼고, 줄이 넘어가도 `·`으로 시작하는 줄이 없다(줄 첫 `·`을 `-ms-4` + `overflow-hidden`으로 잘라 냄). 그 아래 `border-t pt-5`로 나눈 "공고 요약"(`h3`, `text-caption font-medium text-muted-foreground`)과 항목 `dl`(항목 사이 `space-y-5`): 예산(VAT)·사업기간·제출마감.
       - 이름(`dt`, `text-label font-medium`) 바로 뒤에 쪽 링크 "12쪽"(`text-brand text-caption rounded-full px-2 min-h-6`, hover `bg-brand-soft`, 낭독기 이름 "예산, 원문 12쪽 보기"). 값(`dd`, `text-body`)은 하나면 문장, 여럿이면 `list-disc ps-5` 목록, 없으면 흐린 "문서에 없음".
       - 마감을 나라장터에서 가져왔으면(쪽 없음) 쪽 링크 자리에 "나라장터 기준"(`text-caption text-muted-foreground`, [phase 18](phases/18-agent-reply.md)). 누를 수 없는 글자라 포커스가 멈추지 않는다.
@@ -327,6 +329,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
   - 질문은 제목 태그가 아니다. 페이지 `h1`은 보이지 않는 대화 제목(`sr-only`, 첫 질문 앞 30자)이다. 화면 이동 때 포커스가 여기로 간다.
   - 질문과 답, 다음 질문 사이는 24px(`space-y-6`).
   - 진행 문구: 틸 점(8px) + `text-brand` 문구, `role="status"`. 첫 문구가 오기 전에는 "질문을 보내는 중입니다".
+    - 뒤에 지난 초 ` · 12초`(`text-muted-foreground tabular-nums`, phase 22). 1초부터 1초마다 바뀐다. `role="status"` 밖이라 낭독기는 문구가 바뀔 때만 읽는다. 이 화면에서 보냈으면 보낸 시각부터, 새로고침 뒤 답변 중이면 마지막 질문의 `created_at`부터 센다.
   - 스트림 실패(`AGENT_FAILED`): `bg-muted` 상자(`rounded-lg p-4`, `role="alert"`)에 BE 문구와 `outline` `sm` "다시 묻기".
   - 답 없이 끝난 마지막 질문: 문구 없이 `outline` `sm` "다시 묻기"만, 질문 말풍선 아래 오른쪽 ([phase 06](phases/06-contract-v2.md)).
   - 답변 중(`is_answering`): 진행 문구와 같은 모양으로 "답변을 만드는 중입니다", 질문창은 막힌다.
@@ -381,3 +384,4 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - 2026-12-21: [phase 17](phases/17-metadata-v6.md). 출처 패널 요약 보기를 계약 v6 metadata로: 기본 정보에 사업 유형, 공고 요약은 예산(VAT)·사업기간·제출마감, 분야·기술·핵심어 태그(4.8).
 - 2026-12-21: [phase 18](phases/18-agent-reply.md). 나라장터에서 가져온 마감은 요약 보기 제출마감에 "나라장터 기준"을 흐린 작은 글자로(4.8).
 - 2026-12-28: [phase 21](phases/21-client-citations.md). 고객사 출처(BE #48): 출처 목록·낭독 이름에 근거 종류, 패널은 ↗·"요약" 없이 근거 종류와 quote 전체(4.8).
+- 2026-12-30: [phase 22](phases/22-citation-badges-elapsed.md). 출처 목록을 배지로(quote는 패널 요약 보기 맨 위로), 진행 문구 뒤 지난 초, 답 아래 응답 시간(4.8).

@@ -20,6 +20,7 @@ const streaming = (question: string): ConversationStream => ({
   question,
   status: null,
   step: null,
+  startedAt: 0,
 })
 
 // 대화 화면이 어디로 스크롤할지 (phase 10). key가 바뀔 때만 옮기므로, 같은 상황이면 key가 같아야 한다.
@@ -30,7 +31,13 @@ describe('scrollTarget', () => {
     expect(scrollTarget(streaming('예산?'), message('m_u1', 'user'))).toEqual(sending)
     expect(
       scrollTarget(
-        { state: 'streaming', question: '예산?', status: '공고를 찾는 중', step: 'find' },
+        {
+          state: 'streaming',
+          question: '예산?',
+          status: '공고를 찾는 중',
+          step: 'find',
+          startedAt: 0,
+        },
         message('m_u1', 'user'),
       ),
     ).toEqual(sending)

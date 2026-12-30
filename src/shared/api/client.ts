@@ -89,6 +89,8 @@ async function request<T>(method: string, path: string, options: RequestOptions 
 
 /**
  * 본문을 Blob으로 받는다 (계약 7번 공고 PDF). 실패하면 `request`처럼 BE 본문을 담은 `ApiError`다.
+ * BE `raw` 응답에는 `Cache-Control`이 없어 브라우저가 경험적으로 캐시하고, 파일이 바뀌어도(예전 BE의 견본 PDF)
+ * 다시 묻지 않았다. 그래서 늘 BE에 바뀌었는지 묻는다. 같으면 304라 다시 받지 않는다 (phase 22).
  */
 async function getBlob(path: string, options: Omit<RequestOptions, 'body'> = {}) {
   const { query, ...init } = options
@@ -96,6 +98,7 @@ async function getBlob(path: string, options: Omit<RequestOptions, 'body'> = {})
     ...init,
     method: 'GET',
     credentials: 'include',
+    cache: 'no-cache',
   })
   if (!response.ok) throw new ApiError(response.status, await readBody(response))
   return response.blob()

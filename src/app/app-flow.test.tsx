@@ -200,6 +200,20 @@ describe('답 받기와 후속 질문 (phase 04)', () => {
     expect(within(main()).queryByRole('status')).not.toBeInTheDocument()
   })
 
+  // phase 22: 진행 문구 뒤에 지난 초. 초는 status 밖이라 낭독기가 1초마다 읽지 않는다
+  it('보내는 동안 진행 문구 뒤에 지난 초가 늘어난다', async () => {
+    localStorage.setItem('team2-mock-delay', '400')
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.type(await screen.findByLabelText('질문'), '스마트 가로등 사업 예산 얼마야?{Enter}')
+
+    expect(await findInMain.text('· 1초')).toBeInTheDocument()
+    expect(within(screen.getByRole('main')).getByRole('status')).not.toHaveTextContent('초')
+    expect(await screen.findByText(BUDGET_ANSWER, undefined, { timeout: 5000 })).toBeInTheDocument()
+    expect(within(screen.getByRole('main')).queryByText(/^· \d+초$/)).not.toBeInTheDocument()
+  }, 10_000)
+
   it('후속 질문은 같은 대화에 말풍선으로 붙고, 질문은 제목 태그가 아니다', async () => {
     const user = userEvent.setup()
     await renderApp()
@@ -362,6 +376,34 @@ describe('시나리오', () => {
     )
     expect(userBubbles()).toHaveLength(1)
   }, 15000)
+
+  // 리뷰 22: 새로고침 뒤 답변 중이면 보낸 시각을 모르므로 마지막 질문의 created_at부터 센다
+  it('새로고침 뒤 답변 중이면 진행 문구 뒤 초를 마지막 질문 시각부터 센다', async () => {
+    server.use(
+      http.get('/api/conversations/c_busy/messages', () =>
+        HttpResponse.json({
+          messages: [
+            {
+              message_id: 'm_busy_1',
+              role: 'user',
+              type: null,
+              content: '스마트 가로등 사업 예산 얼마야?',
+              citations: [],
+              options: [],
+              created_at: new Date(Date.now() - 30_000).toISOString(),
+            },
+          ],
+          has_more: false,
+          is_answering: true,
+        }),
+      ),
+    )
+    window.history.replaceState(null, '', '/conversations/c_busy')
+    await renderApp()
+
+    expect(await findInMain.text('답변을 만드는 중입니다')).toHaveAttribute('role', 'status')
+    expect(within(screen.getByRole('main')).getByText(/^· 3\d초$/)).toBeInTheDocument()
+  })
 
   it('답변 중 다시 받기가 실패해도 보던 대화를 그대로 두고, 다음 다시 받기에서 답을 보여 준다 (리뷰 06)', async () => {
     localStorage.setItem('team2-mock', 'answering')
@@ -534,23 +576,21 @@ describe('답 렌더링 (phase 07)', () => {
 
     const rows = within(sources()!).getAllByRole('link')
     expect(rows).toHaveLength(1)
-    // BE PR #23부터 metadata 근거에도 quote가 온다 (phase 18)
-    expect(rows[0]).toHaveAccessibleName(
-      '출처 1: 스마트 가로등 통합관제 · 12쪽“사업예산: 350,000,000원 (VAT 포함)”',
-    )
+    // 배지는 번호·제목·쪽만. quote는 패널에서 본다 (phase 22)
+    expect(rows[0]).toHaveAccessibleName('출처 1: 스마트 가로등 통합관제 · 12쪽')
+    expect(sources()).not.toHaveTextContent('사업예산')
     expect(rows[0]).toHaveAttribute('href', pill.getAttribute('href'))
   })
 
-  it('목록 답은 list로 그리고, 출처 줄 아래에 근거 원문(quote)이 보인다 (Case 2)', async () => {
+  it('목록 답은 list로 그리고, 출처는 quote 없는 배지다 (Case 2, phase 22)', async () => {
     const { sources } = await askAndWait('그 사업 보안 요구사항 정리해줘', /보안 요구사항은/)
 
     const main = () => screen.getByRole('main')
     expect(within(main()).getAllByRole('listitem').length).toBeGreaterThanOrEqual(2)
     const rows = within(sources()!).getAllByRole('link')
     expect(rows).toHaveLength(2)
-    expect(rows[0]).toHaveTextContent(
-      '“개인정보는 안전한 알고리즘으로 암호화하여 저장하여야 한다.”',
-    )
+    expect(rows[0]).toHaveTextContent('스마트 가로등 통합관제 · 31쪽')
+    expect(sources()).not.toHaveTextContent('개인정보는 안전한 알고리즘으로')
     expect(sourceOf(rows[1]!)).toMatch(/:2$/)
   })
 
@@ -567,7 +607,7 @@ describe('답 렌더링 (phase 07)', () => {
 
   // phase 18: BE PR #23 본문의 실제 답변. 질문 글자가 같으면 목이 그 답을 준다(계약 Case 5와 같은 질문).
   // page null 출처(공고 자체)는 "공고 요약 보기"의 R952 테스트로 옮겼다.
-  it('실제 답변의 표 칸마다 출처 알약이 있고, 출처 목록에 quote가 보인다 (BE #23 TC-AGT-04)', async () => {
+  it('실제 답변의 표 칸마다 출처 알약이 있고, 출처 배지에는 quote가 없다 (BE #23 TC-AGT-04, phase 22)', async () => {
     const { sources } = await askAndWait(
       '1월 10일까지 마감하는 가로등 공고 보여줘',
       /마감하는 가로등 공고는 2건입니다/,
@@ -591,8 +631,8 @@ describe('답 렌더링 (phase 07)', () => {
     ])
     const rows = within(sources()!).getAllByRole('link')
     expect(rows).toHaveLength(4)
-    expect(rows[0]).toHaveTextContent('“제출마감: 2027년 1월 5일 17시”')
-    expect(rows[1]).toHaveTextContent('“사업예산: 350,000,000원 (VAT 포함)”')
+    expect(rows[0]).toHaveTextContent('스마트 가로등 통합관제 · 3쪽')
+    expect(sources()!).not.toHaveTextContent('제출마감: 2027년 1월 5일 17시')
   })
 
   it('citation 없는 실제 답변은 출처 알약도 출처 목록도 없다 (BE #23 TC-AGT-11, 계약 Case 3-1)', async () => {
@@ -1044,7 +1084,8 @@ describe('출처 원문 패널 (phase 08)', () => {
 
       const rows = within(sources()).getAllByRole('link')
       expect(rows[0]).toHaveTextContent('가람웨어 · 고객사 실적')
-      expect(rows[0]).toHaveTextContent(CLIENT_QUOTE)
+      // 배지에는 quote가 없다. 패널에서 본다 (phase 22)
+      expect(rows[0]).not.toHaveTextContent(CLIENT_QUOTE)
       expect(rows[1]).toHaveTextContent('스마트 가로등 통합관제 · 12쪽')
       expect(
         within(screen.getByRole('main')).getByRole('link', { name: CLIENT_LABEL }),
@@ -1133,6 +1174,29 @@ describe('출처 원문 패널 (phase 08)', () => {
       await vi.waitFor(() => expect(panel()).not.toBeInTheDocument())
       expect(pill).toHaveFocus()
       expect(paths.filter((path) => path.startsWith('/api/documents/'))).toEqual([])
+    })
+
+    // phase 22: 배지에서 뺀 quote는 공고 요약 보기 맨 위에도 보인다
+    it('공고 출처 배지로 열면 요약 보기 맨 위에 그 출처의 quote가 보인다', async () => {
+      screenWidth(true)
+      const user = await openConversation()
+
+      await user.click(within(sources()).getAllByRole('link')[1]!)
+
+      const aside = await screen.findByRole('complementary', { name: '출처 원문' })
+      expect(within(views(aside)).getByRole('link', { name: '공고 요약' })).toHaveAttribute(
+        'aria-current',
+        'true',
+      )
+      expect(shown(within(aside).getByText('“사업예산: 350,000,000원 (VAT 포함)”'))).toBe(true)
+    })
+
+    // phase 22: 질문(10:00:00)과 답(10:00:05)의 created_at 차이
+    it('답 아래에 응답에 걸린 시간이 보인다', async () => {
+      await openConversation()
+
+      const main = screen.getByRole('main')
+      expect(within(main).getByText('응답 5초')).toBeInTheDocument()
     })
 
     it('좁은 화면: 대화상자 이름이 고객사 이름이고 같은 근거가 보인다', async () => {
