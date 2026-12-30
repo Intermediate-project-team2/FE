@@ -1,12 +1,12 @@
 # Phase 23: 출처 미리보기 카드, 누르면 바로 근거
 
-- 상태: 리뷰 중
+- 상태: 완료
 - 선행 phase: [phase 22](22-citation-badges-elapsed.md) (출처 배지에 카드를 붙인다)
 - 관련 이슈: #52
 - 브랜치: `feat/52-citation-preview`
 - 계획 커밋: `c1ac4ac`
 - 구현 커밋: `1082e42` (RED `e1ca196`, 구현 `dea675e`, 정리 `df2b686`, 문서 `1082e42`)
-- 리뷰 문서: [23-citation-preview-review.md](../reviews/23-citation-preview-review.md) (리뷰 단계에서 작성)
+- 리뷰 문서: [23-citation-preview-review.md](../reviews/23-citation-preview-review.md) (수정 후 통과, 리뷰 반영 `20947ce`·`2ad24e1`)
 
 ## 목표
 
@@ -124,18 +124,18 @@
 - [x] 5. 패널 요약 보기·쪽 보기 없애기, `source-param` 정리, `DocumentSummary` 지우기.
 - [x] 6. 디자인 시스템 4.8 고치기.
 - [x] 7. 검사 전부, Playwright(1440 라이트·1280·390 다크, 키보드), 커밋·푸시.
-- [ ] 8. 리뷰 계획·리뷰.
+- [x] 8. 리뷰 계획·리뷰.
 
 ## 완료 기준
 
-- [ ] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
-- [ ] 배지·본문 번호에 마우스를 올리면 카드에 제목·쪽, quote, 공고 정보 한 줄(아이콘 + 값, 예산은 `2.1억 원`처럼 줄임, 값 없는 칸 없음), 안내가 보인다. 고객사 출처는 근거 종류와 quote만.
-- [ ] 키보드로 출처에 포커스하면 카드가 열리고, Esc나 포커스 이동으로 닫힌다. 카드가 포커스를 가져가지 않는다.
-- [ ] 출처를 누르면(마우스·Enter) 패널이 바로 quote와 근거 쪽 PDF로 열린다. 패널에 "요약" 알약과 요약 보기가 없다.
-- [ ] 예전 주소(`view=summary`, `page=N`)로 들어와도 근거로 열린다.
-- [ ] 390(터치 화면 흉내)에서 출처를 누르면 카드 없이 바로 근거 대화상자가 열린다.
-- [ ] 1440·390, 라이트·다크에서 카드가 화면 밖으로 나가지 않고 출처를 가리지 않는다.
-- [ ] 제품 레이어에 `useEffect`·타이머가 없고, 새 패키지가 없다.
+- [x] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
+- [x] 배지·본문 번호에 마우스를 올리면 카드에 제목·쪽, quote, 공고 정보 한 줄(아이콘 + 값, 예산은 `2.1억 원`처럼 줄임, 값 없는 칸 없음), 안내가 보인다. 고객사 출처는 근거 종류와 quote만.
+- [x] 키보드로 출처에 포커스하면 카드가 열리고, Esc나 포커스 이동으로 닫힌다. 카드가 포커스를 가져가지 않는다.
+- [x] 출처를 누르면(마우스·Enter) 패널이 바로 quote와 근거 쪽 PDF로 열린다. 패널에 "요약" 알약과 요약 보기가 없다.
+- [x] 예전 주소(`view=summary`, `page=N`)로 들어와도 근거로 열린다.
+- [x] 390(터치 화면 흉내)에서 출처를 누르면 카드 없이 바로 근거 대화상자가 열린다.
+- [x] 1440·390, 라이트·다크에서 카드가 화면 밖으로 나가지 않고 출처를 가리지 않는다.
+- [x] 제품 레이어에 `useEffect`·타이머가 없고, 새 패키지가 없다.
 
 ## 위험과 열린 질문
 
@@ -155,3 +155,4 @@
   - RED의 "값이 없는 공고" 통합 테스트가 quote("사업예산: …")의 "예산"까지 잡아서, 공고 정보 칸(`listitem`)만 보도록 고쳤다(구현 커밋에 함께).
   - jsdom에 없는 `ResizeObserver`(Radix Popper)를 통합 테스트 `beforeEach`에서 빈 대역으로 둔다.
   - 터치에서 카드가 뜨지 않는 것은 jsdom으로 흉내 낼 수 없어 Playwright(`hasTouch`)로 확인했다.
+- 2026-12-30: 리뷰 완료(수정 후 통과). 마우스로 패널을 닫아 포커스가 돌아올 때 카드가 저절로 뜨던 것을 키보드 포커스(`:focus-visible`)일 때만 열도록 고침(`20947ce`), 문서 정리(`2ad24e1`).
