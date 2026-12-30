@@ -1,11 +1,11 @@
 # Phase 23: 출처 미리보기 카드, 누르면 바로 근거
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: [phase 22](22-citation-badges-elapsed.md) (출처 배지에 카드를 붙인다)
 - 관련 이슈: #52
 - 브랜치: `feat/52-citation-preview`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `c1ac4ac`
+- 구현 커밋: `1082e42` (RED `e1ca196`, 구현 `dea675e`, 정리 `df2b686`, 문서 `1082e42`)
 - 리뷰 문서: [23-citation-preview-review.md](../reviews/23-citation-preview-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -118,12 +118,12 @@
 ## 작업 단계
 
 - [x] 1. 이 문서 승인 → 커밋·푸시, 브랜치.
-- [ ] 2. RED: 위 테스트를 쓰고 실패를 확인해 테스트만 커밋.
-- [ ] 3. `shadcn add hover-card` → 디자인 시스템에 맞게 고침(포커스 링·`outline-none` 지우기, `cn` 경로).
-- [ ] 4. `citation-preview.ts`, `CitationPreview.tsx`, 배지·본문 번호에 붙이기.
-- [ ] 5. 패널 요약 보기·쪽 보기 없애기, `source-param` 정리, `DocumentSummary` 지우기.
-- [ ] 6. 디자인 시스템 4.8 고치기.
-- [ ] 7. 검사 전부, Playwright(1440 라이트·1280·390 다크, 키보드), 커밋·푸시.
+- [x] 2. RED: 위 테스트를 쓰고 실패를 확인해 테스트만 커밋.
+- [x] 3. `shadcn add hover-card` → 디자인 시스템에 맞게 고침(포커스 링·`outline-none` 지우기, `cn` 경로).
+- [x] 4. `citation-preview.ts`, `CitationPreview.tsx`, 배지·본문 번호에 붙이기.
+- [x] 5. 패널 요약 보기·쪽 보기 없애기, `source-param` 정리, `DocumentSummary` 지우기.
+- [x] 6. 디자인 시스템 4.8 고치기.
+- [x] 7. 검사 전부, Playwright(1440 라이트·1280·390 다크, 키보드), 커밋·푸시.
 - [ ] 8. 리뷰 계획·리뷰.
 
 ## 완료 기준
@@ -148,3 +148,10 @@
 
 - 2026-12-30: 작성
 - 2026-12-30: 승인 전 수정 - 사용자가 카드의 공고 정보를 표 대신 아이콘 한 줄로 고름(예산 줄여 쓰기, 값 없는 칸 빼기)
+- 2026-12-30: 구현 완료. 계획과 다른 점
+  - 요약 보기와 함께 쓰는 곳이 없어진 `entities/document`의 `noticeSummary`·`SummaryItem`·`formatBudget`(원 단위 예산)을 지웠다(`df2b686`, refactor). 카드의 나라장터 표시는 `previewFacts`가 직접 붙인다.
+  - `formatDeadline`을 `entities/document` 밖으로 내보냈다(카드 마감 글자).
+  - 본문 번호 알약은 Markdown 요소 모양을 렌더마다 만들지 않으려고, 이 답의 출처를 React context로 받아 카드에 넘긴다(`AnswerMarkdown`).
+  - RED의 "값이 없는 공고" 통합 테스트가 quote("사업예산: …")의 "예산"까지 잡아서, 공고 정보 칸(`listitem`)만 보도록 고쳤다(구현 커밋에 함께).
+  - jsdom에 없는 `ResizeObserver`(Radix Popper)를 통합 테스트 `beforeEach`에서 빈 대역으로 둔다.
+  - 터치에서 카드가 뜨지 않는 것은 jsdom으로 흉내 낼 수 없어 Playwright(`hasTouch`)로 확인했다.
