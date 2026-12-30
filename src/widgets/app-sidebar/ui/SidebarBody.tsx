@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { ThemeToggle } from '@/features/theme-toggle'
 import { routes } from '@/shared/config'
+import { BrandLogo } from '@/shared/ui/brand-logo'
 import { Button } from '@/shared/ui/button'
 
 import { ConversationHistory } from './ConversationHistory'
@@ -15,9 +16,9 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
       <Link
         to={routes.home}
         onClick={onNavigate}
-        className="px-3 pt-2 font-display text-h3 font-semibold no-underline"
+        className="flex items-center self-start px-3 pt-2 no-underline"
       >
-        team2
+        <BrandLogo className="h-7" />
       </Link>
 
       <Button asChild variant="outline" size="sm" className="justify-start">
