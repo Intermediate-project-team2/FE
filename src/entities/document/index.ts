@@ -1,6 +1,6 @@
 export { documentMetadataQuery, documentRawQuery } from './api/document-queries'
 export { documentPdfUrl, panelPdfUrl } from './lib/document-url'
-export { formatDate } from './lib/format-notice'
+export { formatDate, formatDeadline } from './lib/format-notice'
 export { noticeSummary } from './lib/notice-summary'
 export type { DocumentMetadata, SummaryItem } from './model/types'
 export { DocumentPdf } from './ui/DocumentPdf'

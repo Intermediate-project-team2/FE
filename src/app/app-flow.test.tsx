@@ -1484,9 +1484,13 @@ describe('출처 원문 패널 (phase 08)', () => {
 
       const preview = await findCard()
       await vi.waitFor(() => expect(preview).toHaveTextContent('나래대학교'))
-      for (const text of ['문서에 없음', '예산', '사업기간', '제출마감', '억 원']) {
-        expect(preview).not.toHaveTextContent(text)
-      }
+      // quote("사업예산: …")와 섞이지 않게 공고 정보 칸만 본다
+      expect(
+        within(preview)
+          .getAllByRole('listitem')
+          .map((item) => item.textContent),
+      ).toEqual(['발주기관 나래대학교'])
+      expect(preview).not.toHaveTextContent('문서에 없음')
     })
 
     // phase 18: R952는 마감을 나라장터에서 가져왔다. 공고 자체를 가리키는 출처(page·quote null)가 있는 지난 대화를 넣는다.
