@@ -124,5 +124,12 @@ export type MessagePage = { messages: Message[]; hasMore: boolean; isAnswering: 
  */
 export type ConversationStream =
   | { state: 'idle' }
-  | { state: 'streaming'; question: string; status: string | null; step: string | null }
+  | {
+      state: 'streaming'
+      question: string
+      status: string | null
+      step: string | null
+      /** 보낸 시각(ms). 진행 문구 뒤의 지난 초를 여기서부터 센다 (phase 22) */
+      startedAt: number
+    }
   | { state: 'failed'; question: string; message: string }

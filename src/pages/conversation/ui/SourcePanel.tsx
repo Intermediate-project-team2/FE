@@ -122,6 +122,13 @@ function NoticeViews({ citation, view, page, messageId, onOpenPage }: NoticeView
         inert={!summaryShown}
         className={cn('absolute inset-0 overflow-y-auto', !summaryShown && 'invisible')}
       >
+        {/* 출처 배지에는 quote가 없어서(phase 22) 요약으로 열어도 그 출처의 근거 문장을 맨 위에 둔다.
+            PDF 보기에도 같은 문장이 있어 요약이 보일 때만 그린다(숨은 쪽과 겹쳐 두 번 읽히지 않게) */}
+        {summaryShown && citation.quote !== null && (
+          <p className="border-b border-border px-4 py-3 text-caption break-words text-muted-foreground">
+            “{citation.quote}”
+          </p>
+        )}
         <DocumentSummary
           docId={citation.docId}
           pageHref={(itemPage) =>

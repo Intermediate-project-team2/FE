@@ -13,6 +13,14 @@ gzip_vary on;
 
 server_tokens off;
 
+# BE가 Cache-Control을 주지 않은 /api 응답에만 no-cache를 붙인다(값이 빈 문자열이면 nginx가 헤더를 넣지 않는다).
+# 헤더가 없으면 브라우저가 Last-Modified로 경험적으로 캐시해서, PDF가 바뀌어도(예전 BE의 견본 PDF) 다시 묻지 않았다.
+# no-cache는 저장은 하되 쓸 때마다 BE에 묻는다(ETag가 같으면 304). BE가 준 값은 그대로 둔다 (phase 22).
+map $upstream_http_cache_control $api_cache_control {
+    ""      "no-cache";
+    default "";
+}
+
 server {
     listen 8080;
     server_name _;
@@ -57,6 +65,12 @@ server {
 
         # 질문은 4,000자까지(계약). 넉넉히 1 MB
         client_max_body_size 1m;
+
+        # add_header를 쓰면 server의 보안 헤더가 상속되지 않으므로 다시 적는다.
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy same-origin always;
+        add_header X-Frame-Options DENY always;
+        add_header Cache-Control $api_cache_control always;
     }
 
     # 빌드가 만든 덩어리. 이름에 내용 해시가 있어 바뀌면 이름도 바뀐다 → 1년 캐시.

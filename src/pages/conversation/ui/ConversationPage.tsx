@@ -17,12 +17,14 @@ import { describeError } from '@/shared/api'
 import { routes } from '@/shared/config'
 import { useChatScroll, useDocumentTitle, useKeepInView, useMediaQuery } from '@/shared/lib/dom'
 import { shortTitle } from '@/shared/lib/text'
+import { useElapsedSeconds } from '@/shared/lib/time'
 import { Button } from '@/shared/ui/button'
 import { ErrorState } from '@/shared/ui/error-state'
 import { PageMain } from '@/shared/ui/page-main'
 import { Sheet, SheetContent } from '@/shared/ui/sheet'
 import { Skeleton } from '@/shared/ui/skeleton'
 
+import { formatSeconds, responseSeconds } from '../lib/answer-duration'
 import { composerHint } from '../lib/composer-hint'
 import { messageElementId, scrollTarget } from '../lib/scroll-target'
 import {
@@ -300,8 +302,12 @@ function ConversationView({ conversationId }: { conversationId: string }) {
         )}
 
         <div ref={listRef} className="space-y-6">
-          {list.map((message) => (
-            <MessageBlock key={message.messageId} message={message}>
+          {list.map((message, index) => (
+            <MessageBlock
+              key={message.messageId}
+              message={message}
+              seconds={responseSeconds(list, index)}
+            >
               {/* 지난 clarification의 선택지는 누를 수 없으니 마지막일 때만 둔다. 고른 답은 다음 질문 말풍선으로 남는다 */}
               {message === last && stream.state !== 'streaming' && !answering && (
                 <Options
@@ -319,7 +325,11 @@ function ConversationView({ conversationId }: { conversationId: string }) {
           ))}
         </div>
 
-        <StreamStatus stream={stream} answering={answering} />
+        <StreamStatus
+          stream={stream}
+          answeringSince={answering && last?.role === 'user' ? Date.parse(last.createdAt) : null}
+          answering={answering}
+        />
 
         {unanswered !== null && (
           <div className="flex flex-col items-end gap-1">
@@ -373,7 +383,14 @@ function ConversationLayout({
  * 내 질문은 오른쪽 말풍선, AI 답은 말풍선 없이 본문 폭 전체 (design-system 4.8).
  * 답은 Markdown 본문, 출처 목록, (마지막 clarification이면) 선택지 순이다. abstain은 흐린 글자다.
  */
-function MessageBlock({ message, children }: { message: Message; children?: ReactNode }) {
+type MessageBlockProps = {
+  message: Message
+  /** 답이 오는 데 걸린 초 (phase 22). 질문이거나 잴 수 없으면 null */
+  seconds: number | null
+  children?: ReactNode
+}
+
+function MessageBlock({ message, seconds, children }: MessageBlockProps) {
   if (message.role === 'user') {
     return <QuestionBubble id={`question-${message.messageId}`} text={message.content} />
   }
@@ -388,6 +405,9 @@ function MessageBlock({ message, children }: { message: Message; children?: Reac
       />
       <CitationList messageId={message.messageId} citations={message.citations} />
       {message.type === 'clarification' && children}
+      {seconds !== null && (
+        <p className="text-caption text-muted-foreground">응답 {formatSeconds(seconds)}</p>
+      )}
     </div>
   )
 }
@@ -463,8 +483,26 @@ function Options({ options, pending, error, onChoose }: OptionsProps) {
   )
 }
 
-/** 보내는 중이나 답변 중의 진행 문구. 틸은 AI가 일하는 표시 (design-system 1.2) */
-function StreamStatus({ stream, answering }: { stream: ConversationStream; answering: boolean }) {
+type StreamStatusProps = {
+  stream: ConversationStream
+  answering: boolean
+  /** 새로고침 뒤 답변 중이면 마지막 질문의 시각(ms). 지난 초를 여기서부터 센다 */
+  answeringSince: number | null
+}
+
+/**
+ * 보내는 중이나 답변 중의 진행 문구. 틸은 AI가 일하는 표시 (design-system 1.2).
+ * 뒤에 지난 초를 붙인다 (phase 22). 초는 `role="status"` 밖이라 낭독기는 문구가 바뀔 때만 읽는다.
+ * 이 화면에서 보냈으면 보낸 시각부터, 새로고침 뒤 답변 중이면 마지막 질문의 시각부터 센다. 0초는 쓰지 않는다.
+ */
+function StreamStatus({ stream, answering, answeringSince }: StreamStatusProps) {
+  const startedAt =
+    stream.state === 'streaming'
+      ? stream.startedAt
+      : answering && answeringSince !== null && Number.isFinite(answeringSince)
+        ? answeringSince
+        : null
+  const seconds = useElapsedSeconds(startedAt)
   const text =
     stream.state === 'streaming'
       ? (stream.status ?? '질문을 보내는 중입니다')
@@ -473,9 +511,14 @@ function StreamStatus({ stream, answering }: { stream: ConversationStream; answe
         : null
   if (text === null) return null
   return (
-    <p role="status" className="flex items-center gap-2 text-body text-brand">
-      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-brand" />
-      {text}
-    </p>
+    <div className="flex flex-wrap items-center gap-x-2 text-body">
+      <p role="status" className="flex items-center gap-2 text-brand">
+        <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-brand" />
+        {text}
+      </p>
+      {seconds !== null && seconds >= 1 && (
+        <span className="text-muted-foreground tabular-nums">· {formatSeconds(seconds)}</span>
+      )}
+    </div>
   )
 }
