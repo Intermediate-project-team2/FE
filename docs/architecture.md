@@ -363,6 +363,7 @@ BE 계약 Draft v2(PR #9 `00933cb`, FE 승인)의 합의 체크리스트 기준�
   - `.dockerignore`: `.env*`(예시 제외), `node_modules`, `dist`, `.git`, `.claude` 등. 내 PC의 `.env.local`이 이미지에 들어가지 않는다.
   - `deploy/nginx/default.conf.template`: 시작할 때 환경변수(`API_UPSTREAM`, `NGINX_LOCAL_RESOLVERS`)를 채워 설정이 된다.
     - `/api/`: `proxy_buffering off`(SSE가 하나씩 온다), 읽기 제한 300초, `X-Forwarded-*`. 주소를 요청마다 Docker DNS로 찾아서 BE `api` 컨테이너를 다시 만들어 IP가 바뀌어도 따라가고, `api`가 없어도 nginx는 시작한다(그동안 `/api`는 502).
+    - `/api/` 캐시([phase 22](phases/22-citation-badges-elapsed.md)): BE가 `Cache-Control`을 주지 않은 응답에만 `no-cache`를 붙인다(`map $upstream_http_cache_control`). 헤더가 없으면 브라우저가 `Last-Modified`로 경험적으로 캐시해서, BE를 바꾼 뒤에도 예전 BE의 견본 PDF가 열렸다. FE도 PDF를 `cache: 'no-cache'`로 받는다(`apiClient.getBlob`). 둘 다 쓸 때마다 BE에 묻고 같으면 304다.
     - `/assets/`: `Cache-Control: public, max-age=31536000, immutable`(성공 응답만). 없는 파일은 404다(HTML을 주지 않음). 다시 배포한 뒤 열려 있던 탭이 예전 덩어리를 찾으면 `RouteErrorPage`의 "새로고침"이 뜬다(1장 "빌드 덩어리").
     - 그 밖: 파일이 있으면 그 파일, 없으면 `index.html`(`Cache-Control: no-cache`). 새로고침·주소로 바로 들어오기가 된다.
     - gzip은 JS·CSS·JSON·SVG만(SSE는 압축하지 않음). `server_tokens off`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `X-Frame-Options: DENY`. `/healthz`는 nginx만 본다(Docker `HEALTHCHECK`).
