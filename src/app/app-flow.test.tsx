@@ -89,7 +89,8 @@ describe('첫 화면에서 질문하기', () => {
     expect(logos.length).toBeGreaterThan(0)
     for (const logo of logos) {
       expect(logo).toHaveAttribute('href', '/')
-      expect(within(logo).getAllByRole('img', { name: 'JADU' }).length).toBeGreaterThan(0)
+      // 링크마다 그림은 한 장이다 (둘이면 링크 이름이 "JADU JADU"가 된다)
+      expect(within(logo).getAllByRole('img', { name: 'JADU' })).toHaveLength(1)
     }
     expect(screen.queryByText('team2')).not.toBeInTheDocument()
   })
@@ -1752,8 +1753,8 @@ describe('로그인 (phase 11)', () => {
     expect(window.location.pathname).toBe('/login')
     expect(next()).toBe('/conversations/c_seed_budget')
     expect(document.title).toBe('로그인 · JADU')
-    // phase 24: 맨 위는 "team2" 글자가 아니라 JADU 로고(라이트·다크 두 장, 숨은 쪽은 CSS로 가린다)
-    expect(screen.getAllByRole('img', { name: 'JADU' }).length).toBeGreaterThan(0)
+    // phase 24: 맨 위는 "team2" 글자가 아니라 JADU 로고. 적용된 테마의 그림 한 장만 그린다
+    expect(screen.getByRole('img', { name: 'JADU' })).toBeInTheDocument()
     expect(screen.queryByText('team2')).not.toBeInTheDocument()
     // 로그인 전에는 사이드바(대화 기록)가 없다
     expect(screen.queryByRole('navigation', { name: '최근' })).not.toBeInTheDocument()
