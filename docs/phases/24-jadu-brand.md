@@ -32,11 +32,11 @@
 
 ### 하는 것
 
-1. **로고 이미지 넣기** (`src/shared/assets/brand/`)
+1. **로고 이미지 넣기** (`src/shared/ui/brand-logo/`, 컴포넌트와 같은 폴더)
    - 원본(약 650KB)을 화면에서 가장 크게 쓰는 높이(로그인 48px)의 2배인 높이 96px로 줄여 WebP로 만든다(`cwebp`, 무손실 또는 높은 품질). 비율(2554:980)·색은 그대로다. 라이트·다크 두 장.
    - 파비콘은 32px PNG를 그대로 `public/favicon-32.png`로 복사하고 `public/favicon.svg`는 지운다.
-2. **로고 컴포넌트** (`shared/ui/brand-logo.tsx`, `BrandLogo`)
-   - `<img>` 두 장: 밝은 테마용은 `dark:hidden`, 어두운 테마용은 `hidden dark:block`. 테마가 앱 설정(`.dark` 클래스)이라 `prefers-color-scheme`의 `<picture>`가 아니라 클래스로 고른다. 숨은 쪽은 `display: none`이라 읽히지 않는다.
+2. **로고 컴포넌트** (`shared/ui/brand-logo/index.tsx`, `BrandLogo`)
+   - 적용된 테마(`useTheme().resolvedTheme`)에 맞는 `<img>` **한 장**: 밝으면 진한 글자, 어두우면 크림색 글자. 테마가 앱 설정(`.dark` 클래스)이라 `<picture>`의 `prefers-color-scheme`은 쓰지 않는다.
    - 대체 텍스트 "JADU". `width`·`height`를 적어 그림이 늦게 와도 자리가 흔들리지 않는다. 높이는 쓰는 곳이 정한다(`className`).
 3. **"team2" 글자 바꾸기**
    ```
@@ -63,14 +63,13 @@
 
 ### FSD 배치
 
-| 레이어  | 슬라이스      | 세그먼트 | 만들거나 바꿀 것                                         |
-| ------- | ------------- | -------- | -------------------------------------------------------- |
-| shared  | -             | assets   | `brand/jadu-logo.webp`, `brand/jadu-logo-dark.webp`      |
-| shared  | -             | ui       | `brand-logo.tsx` (`BrandLogo`)                           |
-| shared  | -             | lib      | `dom/use-document-title.ts`: `APP_NAME` → `'JADU'`       |
-| pages   | `login`       | ui       | `LoginPage`: 글자 → `BrandLogo`                          |
-| widgets | `app-sidebar` | ui       | `SidebarBody`·`AppSidebar`: 링크 안 글자 → `BrandLogo`   |
-| -       | -             | -        | `index.html`(제목, 파비콘 link), `public/favicon-32.png` |
+| 레이어  | 슬라이스      | 세그먼트 | 만들거나 바꿀 것                                                     |
+| ------- | ------------- | -------- | -------------------------------------------------------------------- |
+| shared  | -             | ui       | `brand-logo/` (`BrandLogo`, `jadu-logo.webp`, `jadu-logo-dark.webp`) |
+| shared  | -             | lib      | `dom/use-document-title.ts`: `APP_NAME` → `'JADU'`                   |
+| pages   | `login`       | ui       | `LoginPage`: 글자 → `BrandLogo`                                      |
+| widgets | `app-sidebar` | ui       | `SidebarBody`·`AppSidebar`: 링크 안 글자 → `BrandLogo`               |
+| -       | -             | -        | `index.html`(제목, 파비콘 link), `public/favicon-32.png`             |
 
 로고는 여러 레이어(pages·widgets)가 쓰므로 `shared`에 둔다. 이미지는 Vite import로 넣어 파일 이름에 해시가 붙는다(바뀌면 캐시가 새로 받는다).
 
@@ -81,7 +80,7 @@
 ### 화면과 상태
 
 - 받는 중: 이미지가 늦어도 `width`·`height`로 자리를 지킨다. 실패하면 브라우저가 대체 텍스트 "JADU"를 보인다.
-- 라이트·다크: 테마를 바꾸면 클래스로 바로 바뀐다(두 장 다 미리 받는다, 합쳐 수십 KB).
+- 라이트·다크: 테마를 바꾸면 그림 주소가 바뀌어 다른 한 장을 받는다(약 9KB).
 
 ### 새 의존성
 
@@ -112,7 +111,7 @@
 - [ ] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
 - [ ] 로그인 화면·데스크톱 사이드바·좁은 화면 머리에 "team2" 글자 대신 JADU 로고가 보인다. 라이트는 진한 글자, 다크는 크림색 글자 로고다.
 - [ ] 로고의 비율이 원본(2554:980)과 같고 흐릿하지 않다(2배 크기).
-- [ ] 로고 이미지의 대체 텍스트가 "JADU"이고, 사이드바·머리 로고 링크의 이름이 "JADU"다. 숨은 테마 쪽 이미지는 읽히지 않는다.
+- [ ] 로고 이미지의 대체 텍스트가 "JADU"이고, 사이드바·머리 로고 링크의 이름이 "JADU"다. 테마마다 그림은 한 장이다.
 - [ ] 탭 제목이 `제목 · JADU`(제목 없으면 `JADU`)이고, 탭에 자두 파비콘이 보인다.
 - [ ] 화면에 보이는 곳에 "team2"가 남지 않는다(`localStorage` 키 등 내부 이름 빼고).
 - [ ] 새 패키지가 없고, 넣은 이미지 합계가 원본보다 훨씬 작다(목표 100KB 미만).
@@ -126,3 +125,4 @@
 ## 변경 기록
 
 - 2026-12-31: 작성
+- 2026-12-31: 계획 변경 - 로고를 CSS로 숨긴 두 장(`dark:hidden`)이 아니라 테마에 맞는 한 장으로. jsdom에서 두 장이 다 읽혀 링크 이름이 "JADU JADU"가 되고, CSS가 늦거나 꺼진 환경에서도 같은 일이 생길 수 있다. 그림 위치도 `shared/assets`(steiger가 "내용이 아닌 목적으로 이름 지을 것", public API 없음으로 거부)에서 `shared/ui/brand-logo/`로.
