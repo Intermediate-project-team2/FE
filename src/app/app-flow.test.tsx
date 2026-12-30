@@ -377,6 +377,34 @@ describe('시나리오', () => {
     expect(userBubbles()).toHaveLength(1)
   }, 15000)
 
+  // 리뷰 22: 새로고침 뒤 답변 중이면 보낸 시각을 모르므로 마지막 질문의 created_at부터 센다
+  it('새로고침 뒤 답변 중이면 진행 문구 뒤 초를 마지막 질문 시각부터 센다', async () => {
+    server.use(
+      http.get('/api/conversations/c_busy/messages', () =>
+        HttpResponse.json({
+          messages: [
+            {
+              message_id: 'm_busy_1',
+              role: 'user',
+              type: null,
+              content: '스마트 가로등 사업 예산 얼마야?',
+              citations: [],
+              options: [],
+              created_at: new Date(Date.now() - 30_000).toISOString(),
+            },
+          ],
+          has_more: false,
+          is_answering: true,
+        }),
+      ),
+    )
+    window.history.replaceState(null, '', '/conversations/c_busy')
+    await renderApp()
+
+    expect(await findInMain.text('답변을 만드는 중입니다')).toHaveAttribute('role', 'status')
+    expect(within(screen.getByRole('main')).getByText(/^· 3\d초$/)).toBeInTheDocument()
+  })
+
   it('답변 중 다시 받기가 실패해도 보던 대화를 그대로 두고, 다음 다시 받기에서 답을 보여 준다 (리뷰 06)', async () => {
     localStorage.setItem('team2-mock', 'answering')
     localStorage.setItem('team2-mock-delay', '300')
