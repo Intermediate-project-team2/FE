@@ -1,12 +1,12 @@
 # Phase 22: 출처 배지, 원문 캐시, 응답 시간
 
-- 상태: 리뷰 중
+- 상태: 완료
 - 선행 phase: [phase 21](21-client-citations.md) (고객사 출처의 근거 종류를 배지에 그대로 쓴다)
 - 관련 이슈: #50
 - 브랜치: `feat/50-citation-badges-elapsed`
 - 계획 커밋: `e4036b0`
 - 구현 커밋: `222257a` (RED `796ea6a`, 구현 `56d5ce3`, 문서 `222257a`)
-- 리뷰 문서: [22-citation-badges-elapsed-review.md](../reviews/22-citation-badges-elapsed-review.md) (리뷰 단계에서 작성)
+- 리뷰 문서: [22-citation-badges-elapsed-review.md](../reviews/22-citation-badges-elapsed-review.md) (수정 후 통과, 리뷰 반영 `3566818`·`09daae2`)
 
 ## 목표
 
@@ -102,18 +102,18 @@
 - [x] 5. `CitationList` 배지, `SourcePanel` 요약 보기 인용문, `StreamStatus` 초, "응답 N초".
 - [x] 6. 목 서버 Playwright(1440 라이트·1280·390 다크, 키보드)로 배지·패널·초를 본다. 진행 중 초는 목 지연(`team2-mock-delay`)으로 본다.
 - [x] 7. `docs/design-system.md` 4.8(출처 목록 → 배지, 응답 시간), `docs/architecture.md`(캐시) 갱신.
-- [ ] 8. 커밋·푸시, 리뷰 계획·리뷰.
+- [x] 8. 커밋·푸시, 리뷰 계획·리뷰.
 
 ## 완료 기준
 
-- [ ] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
-- [ ] 출처가 배지로 보이고, 1440에서 출처 6개가 세 줄 안에 들어간다. 390에서 배지가 화면 밖으로 나가지 않는다.
-- [ ] 배지의 주소가 phase 21과 같고, 화면 읽기 이름은 quote 없이 "출처 1: 제목 · 12쪽"이다. 키보드로 열고 닫으면 포커스가 그 출처의 링크로 돌아온다(phase 08부터 그 출처의 첫 링크, 본문 알약이 먼저).
-- [ ] 공고 출처를 열면 요약 보기 맨 위에 인용문이 보인다. 고객사 출처 패널은 phase 21과 같다.
-- [ ] PDF 요청이 `cache: 'no-cache'`로 나가고, 같은 PDF를 다시 열면 304다(실제 BE에서 확인).
-- [ ] nginx를 거친 `/api/` 응답 중 BE가 `Cache-Control`을 주지 않은 것에 `no-cache`가 붙는다(로컬 컨테이너로 확인).
-- [ ] 보내는 중·답변 중 진행 문구 뒤에 초가 1초마다 늘고, 낭독기는 초를 매번 읽지 않는다.
-- [ ] 답 아래 "응답 N초"가 새로 받은 답과 새로고침 뒤 지난 답에 모두 보인다.
+- [x] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
+- [x] 출처가 배지로 보이고, 1440에서 출처 6개가 세 줄 안에 들어간다. 390에서 배지가 화면 밖으로 나가지 않는다.
+- [x] 배지의 주소가 phase 21과 같고, 화면 읽기 이름은 quote 없이 "출처 1: 제목 · 12쪽"이다. 키보드로 열고 닫으면 포커스가 그 출처의 링크로 돌아온다(phase 08부터 그 출처의 첫 링크, 본문 알약이 먼저).
+- [x] 공고 출처를 열면 요약 보기 맨 위에 인용문이 보인다. 고객사 출처 패널은 phase 21과 같다.
+- [ ] PDF 요청이 `cache: 'no-cache'`로 나가고, 같은 PDF를 다시 열면 304다(실제 BE에서 확인). — 일부 실패: `no-cache`는 되지만 BE가 304를 주지 않는다(리뷰 발견 1, BE 쪽 할 일)
+- [x] nginx를 거친 `/api/` 응답 중 BE가 `Cache-Control`을 주지 않은 것에 `no-cache`가 붙는다(로컬 컨테이너로 확인).
+- [x] 보내는 중·답변 중 진행 문구 뒤에 초가 1초마다 늘고, 낭독기는 초를 매번 읽지 않는다.
+- [x] 답 아래 "응답 N초"가 새로 받은 답과 새로고침 뒤 지난 답에 모두 보인다.
 
 ## 위험과 열린 질문
 
@@ -136,3 +136,4 @@
   - RED 커밋에 다른 테스트의 스트림 값(`scroll-target.test.ts`, `conversation-queries.test.ts`)에 `startedAt: 0`을 더했다. 타입에 필수로 더해서 typecheck가 그 값들을 잡는다.
   - nginx 설정은 로컬 컨테이너(같은 `nginx-unprivileged:1.30.6-alpine` + 가짜 BE)로 확인했다. BE가 `Cache-Control`을 안 주면 `no-cache`, 주면(`private, max-age=60`) 그대로, 보안 헤더 셋은 유지된다.
   - 실제 BE에서 PDF를 다시 열 때 304인지는 아직 못 봤다(배포본 탭이 Chrome에서 열리지 않음). 리뷰에서 다시 본다.
+- 2026-12-30: 리뷰 완료(수정 후 통과). 새로고침 뒤 답변 중 초 통합 테스트(`3566818`), 요약 보기 quote 주석(`09daae2`). 304는 BE `FileResponse`가 조건부 요청을 보지 않아 오지 않는다(리뷰 발견 1).
