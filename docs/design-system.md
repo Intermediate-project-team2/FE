@@ -9,7 +9,7 @@
 ## 0. 원칙
 
 - 서비스: B2G(공공) RFP 문서를 넣고 묻는 에이전틱 RAG 사내 도구. 포트폴리오용 사이드 프로젝트.
-- **검정은 사람이 하는 동작, 틸은 AI가 만든 결과.** 바탕과 주요 버튼은 흰색·검정이고, 포인트 색(틸)은 AI가 만든 것에만 쓴다.
+- **와인은 사람이 하는 동작, 자두는 AI가 만든 결과.** 바탕과 글자는 흰색·검정이고, 주요 버튼은 로고 글자의 와인(다크는 크림), 포인트 색(자두)은 AI가 만든 것에만 작게 쓴다 (phase 25).
 - 그림자 대신 1px 선과 면 색 차이로 나눈다. 컨트롤은 알약 모양, 카드는 6px.
 - 레퍼런스의 브랜드 자산(로고, 이름, OpenAI Sans 서체, 일러스트)은 쓰지 않는다. 원본 브랜드로 오인될 만큼 흉내 내지 않는다.
 
@@ -29,31 +29,37 @@
 | `ink-500`    | `#767881` | steel      | 큰 글자 전용 (작은 글자는 대비 부족) |
 | `ink-600`    | `#707070` | ash        | placeholder, 다크 컨트롤 테두리      |
 | `ink-700`    | `#47484f` | graphite   | 보조 글자                            |
-| `ink-800`    | `#333333` | charcoal   | 기본 버튼 hover                      |
+| `ink-800`    | `#333333` | charcoal   | (지금 쓰지 않음)                     |
 | `ink-850`    | `#262626` | (우리)     | 다크 hover, 다크 구분선              |
 | `ink-900`    | `#171717` | (우리)     | 다크 카드, 다크 보조 면              |
-| `ink-950`    | `#000000` | ink        | 글자, 기본 버튼                      |
-| `tide-50`    | `#e8f5f3` | (우리)     | 라이트 포인트 옅은 바탕              |
-| `tide-200`   | `#81e6d9` | (우리)     | 다크 포인트 hover                    |
-| `tide-300`   | `#4fd1c5` | (우리)     | 다크 포인트, 다크 포커스 링          |
-| `tide-600`   | `#0f766e` | (우리)     | 라이트 포인트, 라이트 포커스 링      |
-| `tide-700`   | `#0b5c55` | (우리)     | 라이트 포인트 hover                  |
-| `tide-950`   | `#0b2422` | (우리)     | 다크 포인트 옅은 바탕                |
+| `ink-950`    | `#000000` | ink        | 글자, 다크 바탕                      |
+| `jadu-50`    | `#fcecf1` | (우리)     | 라이트 포인트 옅은 바탕              |
+| `jadu-200`   | `#f9b8cb` | (우리)     | 다크 포인트 hover                    |
+| `jadu-300`   | `#f58bab` | (우리)     | 다크 포인트, 다크 포커스 링          |
+| `jadu-700`   | `#8f1240` | (우리)     | 라이트 포인트, 라이트 포커스 링      |
+| `jadu-800`   | `#6f0d31` | (우리)     | 라이트 포인트 hover                  |
+| `jadu-950`   | `#2e0a19` | (우리)     | 다크 포인트 옅은 바탕                |
+| `wine-700`   | `#5a1634` | (우리)     | 라이트 기본 버튼 hover               |
+| `wine-900`   | `#3a0c22` | (로고)     | 라이트 기본 버튼. 로고 글자색        |
+| `cream-100`  | `#fbf3e4` | (로고)     | 다크 기본 버튼. 로고 다크 글자색     |
+| `cream-200`  | `#efe0c6` | (우리)     | 다크 기본 버튼 hover                 |
 | `danger-300` | `#fca5a5` | (우리)     | 다크 오류                            |
 | `danger-700` | `#b91c1c` | (우리)     | 라이트 오류                          |
 
-팔레트 이름을 바꾸거나 더하면 `eslint.config.js`의 `OUR_PALETTE`와 `scripts/check-guardrails.mjs`의 사례를 같이 고친다. 틸 팔레트를 `teal`이 아니라 `tide`라고 부르는 것은 `teal`이 Tailwind 기본 팔레트 이름이어서다.
+팔레트 이름을 바꾸거나 더하면 `eslint.config.js`의 `OUR_PALETTE`와 `scripts/check-guardrails.mjs`의 사례를 같이 고친다. 자두 팔레트를 `plum`이 아니라 `jadu`라고 부르는 것은 원본의 이미지 전용 색 이름(plum, 아래)과 겹치지 않게 하려는 것이다. Tailwind 기본 팔레트 이름도 피한다.
 
 원본의 이미지 전용 강조색(marigold, honey, coral, ember, plum)은 들이지 않았다. 원본도 UI에 쓰지 말라고 한다.
 
-### 1.2 포인트 색 (틸)
+### 1.2 포인트 색 (자두)와 주요 버튼 (와인)
 
-원본에는 강조색이 없다("Don't add an accent CTA color"). 포트폴리오에서 서비스의 인상을 남기려고 틸 하나를 더했다. 코발트·틸·인디고·엠버를 비교해 틸로 정했다. 공공 문서에 맞게 차분하고, 흔한 파랑·보라보다 기억에 남고, 오류 빨강과 헷갈리지 않는다.
+원본에는 강조색이 없다("Don't add an accent CTA color"). phase 02에서는 틸을 더했는데, 서비스 이름이 JADU(자두)로 정해지고 로고가 들어오면서(phase 24) 로고 색으로 바꿨다(phase 25).
 
+- 로고는 와인 글자(`#3a0c22`), 자두 캐릭터(`#c02050` 안팎), 다크용 크림 글자(`#fbf3e4`)다. 자두색을 넓게 쓰면 분홍빛이라 가볍고, 오류 빨강(`danger-700`, 색상각 0°)과 같은 계열(342°)이다.
+- 그래서 **무게는 와인이 잡는다**: 기본 버튼 면이 로고 글자와 같은 와인이고, 다크에서는 로고 다크 글자와 같은 크림이다.
+- **자두는 작게, 캐릭터보다 진하게**(`jadu-700`) 쓴다. 대비가 높아 무겁게 읽히고 오류 빨강과 밝기로 구분된다. 오류는 늘 문장과 함께 나온다.
 - **쓰는 곳**: AI가 만든 것. 인용 번호와 원문 링크, 에이전트 진행 상태, 선택된 메뉴·탭, 키보드 포커스 링.
-- **쓰지 않는 곳**: 버튼 면(주요 버튼은 검정), 넓은 면, 오류·경고.
+- **쓰지 않는 곳**: 버튼 면(기본 버튼은 와인), 넓은 면, 오류·경고.
 - 클래스: 글자 `text-brand`, 옅은 바탕 `bg-brand-soft`, 점·막대 `bg-brand`.
-- 라이트의 `text-brand`는 `bg-accent`(hover 바탕) 위에서 4.42라 그 위에 두지 않는다 (1.5).
 
 ### 1.3 의미 토큰
 
@@ -64,13 +70,13 @@
 | `background`             | `ink-0`      | `ink-950`    | 페이지 바탕                                                         |
 | `foreground`             | `ink-950`    | `ink-0`      | 기본 글자                                                           |
 | `card` / `popover`       | `ink-0`      | `ink-900`    | 카드, 팝오버                                                        |
-| `primary`                | `ink-950`    | `ink-0`      | 기본 버튼 배경                                                      |
+| `primary`                | `wine-900`   | `cream-100`  | 기본 버튼 배경. 로고 글자색 (1.2). 원본은 검정                      |
 | `primary-foreground`     | `ink-0`      | `ink-950`    | 기본 버튼 글자                                                      |
-| `primary-hover`          | `ink-800`    | `ink-100`    | 원본에 hover 없음                                                   |
-| `brand`                  | `tide-600`   | `tide-300`   | 포인트 색 (1.2). 원본에 없음                                        |
+| `primary-hover`          | `wine-700`   | `cream-200`  | 원본에 hover 없음                                                   |
+| `brand`                  | `jadu-700`   | `jadu-300`   | 포인트 색 (1.2). 원본에 없음                                        |
 | `brand-foreground`       | `ink-0`      | `ink-950`    | `brand` 면 위 글자                                                  |
-| `brand-hover`            | `tide-700`   | `tide-200`   |                                                                     |
-| `brand-soft`             | `tide-50`    | `tide-950`   | 인용 번호·선택 메뉴의 옅은 바탕                                     |
+| `brand-hover`            | `jadu-800`   | `jadu-200`   |                                                                     |
+| `brand-soft`             | `jadu-50`    | `jadu-950`   | 인용 번호·선택 메뉴의 옅은 바탕                                     |
 | `secondary` / `muted`    | `ink-50`     | `ink-900`    | 보조 면, 보조 버튼                                                  |
 | `secondary-foreground`   | `ink-950`    | `ink-0`      |                                                                     |
 | `skeleton`               | `ink-50`     | `ink-900`    | 불러오는 중 뼈대                                                    |
@@ -82,7 +88,7 @@
 | `destructive-foreground` | `ink-0`      | `ink-950`    |                                                                     |
 | `border`                 | `ink-100`    | `ink-850`    | 장식 구분선                                                         |
 | `control-border`         | `ink-400`    | `ink-600`    | 버튼·입력창 테두리. 원본은 hairline(1.24:1)인데 3:1을 맞추려고 올림 |
-| `ring`                   | `tide-600`   | `tide-300`   | 포커스 링 (4.6). 원본은 파랑 `#3b82f6`                              |
+| `ring`                   | `jadu-700`   | `jadu-300`   | 포커스 링 (4.6). 원본은 파랑 `#3b82f6`                              |
 | `overlay`                | 검정 50%     | 검정 60%     | 모달·서랍 뒤 배경                                                   |
 
 새 의미 토큰이 필요하면 `index.css`의 `@theme inline`, `:root`, `.dark` 세 곳에 함께 더하고 이 표에 적는다.
@@ -100,27 +106,29 @@
 
 글자는 4.5:1, 컨트롤 테두리·포커스 링은 3:1 이상. `index.css`의 실제 값으로 계산했다. 값을 바꾸면 다시 계산한다.
 
-| 조합                                     | 라이트   | 다크  | 기준                           |
-| ---------------------------------------- | -------- | ----- | ------------------------------ |
-| `foreground` / `background`              | 21.0     | 21.0  | 4.5                            |
-| `muted-foreground` / `background`        | 9.10     | 8.33  | 4.5                            |
-| `muted-foreground` / `muted`             | 8.06     | 7.11  | 4.5                            |
-| `placeholder` / `background`             | 4.95     | 8.33  | 4.5                            |
-| `brand` / `background`                   | 5.47     | 11.26 | 4.5                            |
-| `brand` / `muted`                        | 4.85     | 9.61  | 4.5                            |
-| `brand` / `brand-soft`                   | 4.90     | 8.73  | 4.5                            |
-| `brand` / `accent`                       | **4.42** | 8.11  | 4.5 — 라이트는 쓰지 않음 (1.2) |
-| `brand-foreground` / `brand`             | 5.47     | 11.26 | 4.5                            |
-| `primary-foreground` / `primary`         | 21.0     | 21.0  | 4.5                            |
-| `secondary-foreground` / `secondary`     | 18.59    | 17.93 | 4.5                            |
-| `accent-foreground` / `accent`           | 16.96    | 15.13 | 4.5                            |
-| `destructive` / `background`             | 6.47     | 11.06 | 4.5                            |
-| `destructive` / `muted`                  | 5.73     | 9.45  | 4.5                            |
-| `destructive-foreground` / `destructive` | 6.47     | 11.06 | 4.5                            |
-| `control-border` / `background`          | 4.06     | 4.24  | 3                              |
-| `ring` / `background`                    | 5.47     | 11.26 | 3                              |
-| `ring` / `muted`                         | 4.85     | 9.61  | 3                              |
-| `ring` / `accent`                        | 4.42     | 8.11  | 3                              |
+| 조합                                     | 라이트 | 다크  | 기준 |
+| ---------------------------------------- | ------ | ----- | ---- |
+| `foreground` / `background`              | 21.0   | 21.0  | 4.5  |
+| `muted-foreground` / `background`        | 9.10   | 8.33  | 4.5  |
+| `muted-foreground` / `muted`             | 8.06   | 7.11  | 4.5  |
+| `placeholder` / `background`             | 4.95   | 8.33  | 4.5  |
+| `brand` / `background`                   | 9.02   | 9.16  | 4.5  |
+| `brand` / `muted`                        | 7.98   | 7.82  | 4.5  |
+| `brand` / `brand-soft`                   | 7.91   | 7.81  | 4.5  |
+| `brand` / `accent`                       | 7.28   | 6.60  | 4.5  |
+| `brand-foreground` / `brand`             | 9.02   | 9.16  | 4.5  |
+| `brand-foreground` / `brand-hover`       | 11.81  | 12.75 | 4.5  |
+| `primary-foreground` / `primary`         | 16.73  | 19.04 | 4.5  |
+| `primary-foreground` / `primary-hover`   | 13.13  | 16.15 | 4.5  |
+| `secondary-foreground` / `secondary`     | 18.59  | 17.93 | 4.5  |
+| `accent-foreground` / `accent`           | 16.96  | 15.13 | 4.5  |
+| `destructive` / `background`             | 6.47   | 11.06 | 4.5  |
+| `destructive` / `muted`                  | 5.73   | 9.45  | 4.5  |
+| `destructive-foreground` / `destructive` | 6.47   | 11.06 | 4.5  |
+| `control-border` / `background`          | 4.06   | 4.24  | 3    |
+| `ring` / `background`                    | 9.02   | 9.16  | 3    |
+| `ring` / `muted`                         | 7.98   | 7.82  | 3    |
+| `ring` / `accent`                        | 7.28   | 6.60  | 3    |
 
 ## 2. 레이아웃
 
@@ -192,7 +200,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 
 | 변형          | 모양                                                           | 용도                        |
 | ------------- | -------------------------------------------------------------- | --------------------------- |
-| `default`     | 검정 바탕 + 흰 글자, hover `primary-hover`                     | 화면에서 가장 중요한 동작   |
+| `default`     | 와인 바탕 + 흰 글자(다크: 크림 + 검정), hover `primary-hover`  | 화면에서 가장 중요한 동작   |
 | `secondary`   | `secondary` 바탕, hover `accent`                               | 보조 동작, 필터             |
 | `outline`     | `background` 바탕 + `control-border` 테두리, hover `secondary` | 덜 중요한 동작, 원문 보기   |
 | `ghost`       | 바탕 없음, hover `accent`                                      | 아이콘 버튼, 취소           |
@@ -207,7 +215,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 | `icon`    | 40×40, 아이콘 20px | –         | button-icon-circle |
 
 - `link` 변형은 크기와 상관없이 높이·좌우 여백이 없다(`compoundVariants`). 글자 링크라서다.
-- 포인트 색 버튼(`brand` 변형)은 없다. 버튼 면에 틸을 쓰지 않는다 (1.2).
+- 포인트 색 버튼(`brand` 변형)은 없다. 버튼 면에 자두를 쓰지 않는다 (1.2).
 - 아이콘만 있는 버튼은 `size="icon"`에 `aria-label`을 준다. 아이콘에 `size-*`를 따로 주지 않는다.
 - 비활성: 포커스가 남아야 하는 버튼은 `disabled` 대신 `aria-disabled`를 쓰고, 누를 때 동작은 부르는 쪽에서 막는다. `opacity`는 포커스 링까지 흐리게 하므로 `aria-disabled`에는 쓰지 않는다.
 
@@ -236,12 +244,12 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
   - 제목은 **무엇이** 실패했는지 말한다. 화면이 `titles`로 완성 문장을 준다: `{ notFound: '공고를 찾을 수 없습니다', failed: '공고를 불러오지 못했습니다' }`. 조사를 붙이는 조각(`${대상}을(를)`)을 잇지 않는다.
   - 설명은 **다음에 할 일**을 고정 문구로 쓴다. BE·클라이언트 `message`는 보여 주지 않는다.
   - 401·403은 로그인·권한 문구를 쓴다 (`shared/api/describe-error.ts`). 단, 로그인 폼의 계정 틀림(401 `INVALID_CREDENTIALS`)은 BE 문구다(phase 11). 쓰는 중 로그인이 풀리면(그 밖 401) 화면에 문구를 두지 않고 로그인 화면으로 간다.
-- 오류 글자는 `text-destructive`. 포인트 색(틸)과 섞지 않는다.
+- 오류 글자는 `text-destructive`. 포인트 색(자두)과 섞지 않는다.
 - 에이전트가 일하는 중에는 `role="status"` 문장에 `bg-brand` 점과 `text-brand` 상태를 둔다.
 
 ### 4.6 포커스 표시
 
-- 키보드 포커스(`:focus-visible`)는 **2px 실선 `ring`(틸) outline을 요소 바깥으로 2px 띄워** 그린다. `index.css`의 `@layer base`에 전역으로 있어서 따로 클래스를 주지 않아도 된다. 원본의 "2px 파랑 outline"과 같은 방식이고 색만 틸이다.
+- 키보드 포커스(`:focus-visible`)는 **2px 실선 `ring`(자두) outline을 요소 바깥으로 2px 띄워** 그린다. `index.css`의 `@layer base`에 전역으로 있어서 따로 클래스를 주지 않아도 된다. 원본의 "2px 파랑 outline"과 같은 방식이고 색만 자두다.
 - 컴포넌트에서 `outline-none`으로 끄고 `ring-[3px]` 같은 box-shadow 링을 따로 주지 않는다. 고대비 모드(forced-colors)에서는 box-shadow가 사라진다. `pnpm lint`가 이런 클래스를 막는다 ([guardrails.md](guardrails.md)).
 - 바깥 outline이 잘리는 곳(스크롤 목록, `overflow-hidden` 안)에서는 `focus-visible:-outline-offset-2`로 요소 안쪽에 그린다.
 - 화면(경로)을 옮기면 새 화면의 `h1`에 포커스를 옮긴다(`app/router/focus-on-navigate.ts`). 그래서 **모든 페이지에 `h1`이 하나 있어야 한다.**
@@ -271,7 +279,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - **질문창** (`features/ask-question`)
   - `textarea` 한 줄 56px에서 6줄(`max-h-48`)까지 내용만큼 늘어난다(`field-sizing: content`).
   - 모서리는 28px(`rounded-[1.75rem]`)이다. 한 줄일 때 `Input`과 같은 알약이고, 늘어나도 모서리가 찌그러지지 않는다.
-  - 오른쪽 안에 보내기 버튼(검정 아이콘 원, `aria-label="질문 보내기"`)을 둔다. 보낼 수 없으면 `aria-disabled`이고 `bg-muted`로 흐려진다.
+  - 오른쪽 안에 보내기 버튼(기본 버튼 색 아이콘 원, `aria-label="질문 보내기"`)을 둔다. 보낼 수 없으면 `aria-disabled`이고 `bg-muted`로 흐려진다.
   - Enter 보내기, Shift+Enter 줄바꿈. 한글 조합 중 Enter는 무시한다.
   - 실패 문장은 질문창 아래에 `text-caption text-destructive` + `role="alert"`로 둔다. 입력한 질문은 지우지 않는다.
 - **예시 질문 칩**: `secondary` 버튼, 높이 36px(`h-9 px-4`). 원본의 category-chip이다.
@@ -297,7 +305,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
     - 보통 링크는 전역 밑줄이고 새 탭으로 연다. 낭독기는 뒤에 ", 새 탭"을 읽는다. 같은 쪽 안 링크(`#`, GFM 각주)는 새 탭이 아니다.
     - 이미지는 그리지 않고 대체 글자만 둔다. 답에 섞인 이미지 주소로 외부 요청이 나가지 않게 한다.
     - GFM 각주의 제목은 숨김(`sr-only`) "각주"다.
-  - **출처 번호 알약** (`CitationPill`): `rounded-full bg-brand-soft px-1.5 py-0.5 text-caption font-medium text-brand`. 틸은 AI가 만든 것 표시라(1.2) 출처 번호에 쓴다. 대비 4.90·8.73(1.5).
+  - **출처 번호 알약** (`CitationPill`): `rounded-full bg-brand-soft px-1.5 py-0.5 text-caption font-medium text-brand`. 자두는 AI가 만든 것 표시라(1.2) 출처 번호에 쓴다. 대비 7.91·7.81(1.5).
     - `inline-flex`가 아니라 `inline`이고, 앞 공백은 줄바꿈 없는 공백이다. 알약만 혼자 다음 줄로 넘어가지 않게 한다.
     - 본문 알약은 출처 원문 패널을 여는 링크다(밑줄 없음, 아래 "출처 원문 패널"). 마우스를 올리거나 포커스하면 미리보기 카드가 뜬다(아래 "출처 미리보기 카드"). 마우스를 올리거나 지금 패널에 열린 출처(`aria-current`)면 `bg-brand text-brand-foreground`(5.47·11.26)로 뒤집힌다.
     - 낭독기 이름은 "출처 1: 스마트 가로등 통합관제 12쪽"이다. 보이는 글자가 번호뿐이라 사업명·쪽을 이름에 넣는다. 고객사 출처는 "출처 1: 가람웨어 고객사 실적"처럼 고객사 이름과 근거 종류다([phase 21](phases/21-client-citations.md)).
@@ -327,7 +335,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
   - **abstain**(답하지 못함): 본문을 `text-muted-foreground`로 흐리게 한다. 출처가 없다.
   - 질문은 제목 태그가 아니다. 페이지 `h1`은 보이지 않는 대화 제목(`sr-only`, 첫 질문 앞 30자)이다. 화면 이동 때 포커스가 여기로 간다.
   - 질문과 답, 다음 질문 사이는 24px(`space-y-6`).
-  - 진행 문구: 틸 점(8px) + `text-brand` 문구, `role="status"`. 첫 문구가 오기 전에는 "질문을 보내는 중입니다".
+  - 진행 문구: 자두 점(8px) + `text-brand` 문구, `role="status"`. 첫 문구가 오기 전에는 "질문을 보내는 중입니다".
     - 뒤에 지난 초 ` · 12초`(`text-muted-foreground tabular-nums`, phase 22). 1초부터 1초마다 바뀐다. `role="status"` 밖이라 낭독기는 문구가 바뀔 때만 읽는다. 이 화면에서 보냈으면 보낸 시각부터, 새로고침 뒤 답변 중이면 마지막 질문의 `created_at`부터 센다.
   - 스트림 실패(`AGENT_FAILED`): `bg-muted` 상자(`rounded-lg p-4`, `role="alert"`)에 BE 문구와 `outline` `sm` "다시 묻기".
   - 답 없이 끝난 마지막 질문: 문구 없이 `outline` `sm` "다시 묻기"만, 질문 말풍선 아래 오른쪽 ([phase 06](phases/06-contract-v2.md)).
@@ -363,7 +371,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 
 ## 7. 코드에서 쓰는 법
 
-- 색은 의미 토큰 클래스만 쓴다: `bg-background`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-accent`, `text-brand`, `bg-brand-soft` 등. `#333` 같은 값이나 팔레트 클래스(`bg-ink-700`, `text-tide-600`)를 직접 쓰지 않는다 (`pnpm lint`가 막는다).
+- 색은 의미 토큰 클래스만 쓴다: `bg-background`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-accent`, `text-brand`, `bg-brand-soft` 등. `#333` 같은 값이나 팔레트 클래스(`bg-ink-700`, `text-jadu-700`)를 직접 쓰지 않는다 (`pnpm lint`가 막는다).
 - 글자는 `text-h1`·`text-body`·`text-label` 같은 글자 스타일 토큰과 `font-*`를 함께 쓴다.
 - 토큰 정의 위치: `src/app/styles/index.css` (`@theme` 팔레트·글자 스타일·그림자, `:root` 라이트, `.dark` 다크).
 - 테마: `useTheme()`으로 현재 테마를 읽거나 바꾼다.
@@ -389,3 +397,4 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - 2026-12-30: [phase 22](phases/22-citation-badges-elapsed.md). 출처 목록을 배지로(quote는 패널 요약 보기 맨 위로), 진행 문구 뒤 지난 초, 답 아래 응답 시간(4.8).
 - 2026-12-30: [phase 23](phases/23-citation-preview.md). 출처 미리보기 카드(quote + 아이콘 한 줄 공고 정보, 예산 줄여 쓰기), 출처는 바로 근거로 열고 패널 요약·쪽 보기와 "요약" 알약을 없앰(4.8).
 - 2026-12-31: [phase 24](phases/24-jadu-brand.md). 서비스 이름 JADU: 로고(라이트·다크), 파비콘, 탭 제목(6장).
+- 2026-12-31: [phase 25](phases/25-jadu-colors.md). 로고에 맞춘 색: 포인트 틸 → 자두(`jadu`), 기본 버튼 검정·흰색 → 와인·크림(1.1, 1.2, 1.3, 1.5). 라이트 `brand`/`accent` 제한(4.42)이 풀림.
