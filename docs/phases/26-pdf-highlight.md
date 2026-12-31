@@ -80,7 +80,7 @@ pdf.js와 글자 찾기는 업무와 무관한 PDF 기능이라 `shared`다. 컴
 ### pdf.js 설정
 
 - 작업자(worker)는 `pdfjs-dist/build/pdf.worker.min.mjs`를 Vite 자산 주소로 준다(같은 출처, `/assets/`).
-- 한글 글꼴을 넣지 않은 PDF는 CMap이 필요하다. `pdfjs-dist/cmaps/*.bcmap`을 빌드 자산으로 넣어(`import.meta.glob`, 주소에 해시) pdf.js에 넘긴다. 정확한 옵션 이름(`cMapUrl` 또는 `CMapReaderFactory`)은 설치한 버전의 문서를 보고 정한다.
+- 한글 글꼴을 넣지 않은 PDF는 CMap이 필요하다. pdf.js 6은 CMap을 폴더 주소(`cMapUrl`, 끝에 `/`)로만 받고 파일 이름을 스스로 붙인다(`CMapReaderFactory`는 브라우저에서 쓰지 않음). 그래서 파일마다 해시가 붙는 자산으로는 넣을 수 없다. `vite.config.ts`에 작은 플러그인을 두어 `pdfjs-dist`의 `cmaps/`·`standard_fonts/`·`wasm/`을 개발 서버에서는 `/pdfjs/…`로 내주고 빌드 때는 `dist/pdfjs/…`로 복사한다(새 패키지 없음, 설치한 버전과 늘 같다). 필요할 때만 받는다.
 - 받은 PDF(`documentRawQuery`, 같은 쿼리 캐시)의 바이트를 넘겨 연다. 다시 받지 않는다.
 
 ### API
@@ -99,7 +99,7 @@ pdf.js와 글자 찾기는 업무와 무관한 PDF 기능이라 `shared`다. 컴
 ### 새 의존성
 
 - `pdfjs-dist` 6.5.438 (2026-11-01 배포, 3일 지남). Mozilla pdf.js 공식 배포판(관리자 Mozilla 계정, 저장소 `mozilla/pdf.js`, Apache-2.0). 이름이 정확한지(타이포스쿼팅 아님) 확인했다.
-- 선택 의존성 `@napi-rs/canvas`(Node에서 그릴 때만 씀)는 브라우저에 필요 없다. 설치에 빌드 스크립트가 필요하면 `allowBuilds`에 넣지 않고 `pnpm-workspace.yaml`의 `ignoredOptionalDependencies`로 빼는 것을 사용자에게 먼저 묻는다.
+- 선택 의존성 `@napi-rs/canvas`(Node에서 그릴 때만 씀, 관리자 napi-rs 저자 Brooooooklyn, 1.2.1 2026-11-25)는 브라우저에 필요 없다. 설치해 보니 빌드 스크립트 없이 플랫폼별 미리 만든 파일만 받았다. 설정(`allowBuilds`, `ignoredOptionalDependencies`)은 바꾸지 않는다. 함께 jsdom이 이 패키지를 canvas 구현으로 쓰게 되었는데(잠금 파일의 `jsdom@31.0.1(@napi-rs/canvas@1.2.1)`), 기존 테스트 354개는 그대로 통과했다.
 - 크기: pdf.js와 작업자를 합쳐 1MB 남짓(압축 전)이다. 패널을 열 때만 받는다. 빌드 뒤 실제 크기를 리뷰에 적는다.
 
 ## 테스트 계획
@@ -145,8 +145,9 @@ pdf.js와 글자 찾기는 업무와 무관한 PDF 기능이라 `shared`다. 컴
 2. **형광 위치가 조금 어긋날 수 있다.** 조각 일부를 글자 수 비율로 자르므로 글자 폭이 다른 경우(영문·숫자 섞임) 형광 끝이 몇 글자 어긋날 수 있다. 정확한 글자 위치가 필요하면 pdf.js 글자층(text layer)으로 바꾸거나 BE 좌표(2안)를 쓴다.
 3. **한글 CMap.** 글꼴을 넣지 않은 PDF는 CMap 없이 글자가 깨진다. CMap을 자산으로 넣고 실제 공고로 확인한다.
 4. **긴 PDF와 메모리.** 한 쪽만 그리므로 쪽 수가 많아도 그리기는 한 장이다. 문서는 패널이 열려 있는 동안 열어 두고 닫으면 정리한다.
-5. **보안.** pdf.js는 PDF 안의 스크립트를 실행하지 않는다(`isEvalSupported: false`로 글꼴 처리에서도 `eval`을 쓰지 않게 한다). PDF는 우리 BE에서만 받는다.
+5. **보안.** pdf.js는 PDF 안의 스크립트를 실행하지 않는다(`enableScripting`은 뷰어 쪽 기능이고 우리는 쓰지 않는다). 6에는 `isEvalSupported` 옵션이 없다. PDF는 우리 BE에서만 받는다.
 
 ## 변경 기록
 
 - 2026-12-31: 작성
+- 2026-12-31: 계획 변경 - pdf.js 6 확인 뒤. CMap은 해시 자산(`import.meta.glob`)이 아니라 `vite.config.ts`의 작은 플러그인이 `/pdfjs/`(cmaps·standard_fonts·wasm)로 내주고 복사한다(pdf.js가 폴더 주소만 받음). 선택 의존성 `@napi-rs/canvas`는 빌드 스크립트 없이 들어와 그대로 둔다. `isEvalSupported`는 6에 없어 뺀다.
