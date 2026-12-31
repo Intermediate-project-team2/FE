@@ -114,6 +114,16 @@ describe('findTextRanges', () => {
       ])
     })
 
+    // 실제 R004 6쪽: 칸의 "•"가 PDF에서는 Wingdings 글리프 "Ÿ"로 뽑힌다. 기호만 있는 칸(■)은 떼면 비어 건너뛴다
+    it('칸 맨 앞 기호가 PDF 글자와 달라도 떼고 찾는다', () => {
+      expect(
+        findTextRanges(
+          items('Ÿ', '국내외 분야별 운영 사례 조사'),
+          '| | • 국내외 분야별 운영 사례 조사 | | ■ | ■ |',
+        ),
+      ).toEqual([{ item: 1, start: 0, end: 16 }])
+    })
+
     it('한 칸도 찾지 못하면 빈 배열', () => {
       expect(findTextRanges(items('다른 글'), '| 가 | 나 |')).toEqual([])
     })
