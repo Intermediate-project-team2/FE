@@ -11,6 +11,31 @@ import { handlers } from './mocks/handlers'
 
 const server = setupServer(...handlers)
 
+// phase 26: 패널은 PDF를 pdf.js로 그린다. pdf.js는 jsdom에서 돌지 않으므로 PDF를 여는 곳만 가짜 문서로 바꾼다.
+// 가짜 문서는 40쪽이고 모든 쪽에 예산 문장이 있다. 그래서 형광이 근거 쪽에만 생기는지 볼 수 있다.
+const loadPdfMock = vi.hoisted(() => vi.fn())
+vi.mock('@/shared/lib/pdf/load-pdf', () => ({ loadPdf: loadPdfMock }))
+const BUDGET_QUOTE = '사업예산: 350,000,000원 (VAT 포함)'
+const fakePdf = {
+  pageCount: 40,
+  destroy: () => {},
+  page: async () => ({
+    width: 600,
+    height: 800,
+    textItems: async () => [
+      { str: '1. 사업 개요', transform: [12, 0, 0, 12, 50, 720], width: 80, height: 12 },
+      { str: `나. ${BUDGET_QUOTE}`, transform: [12, 0, 0, 12, 50, 700], width: 260, height: 12 },
+    ],
+    render: () => ({ done: Promise.resolve(), cancel: () => {} }),
+    toView: (rect: { x: number; y: number; width: number; height: number }, scale: number) => ({
+      left: rect.x * scale,
+      top: (800 - rect.y - rect.height) * scale,
+      width: rect.width * scale,
+      height: rect.height * scale,
+    }),
+  }),
+}
+
 // 목 응답 지연(300ms)과 500 응답의 재시도 1회(약 1초)를 기다린다. SSE 간격은 beforeEach에서 0으로 줄인다.
 configure({ asyncUtilTimeout: 5000 })
 
@@ -49,6 +74,7 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn()
   Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
   // 출처 미리보기 카드(Radix HoverCard)는 자리를 잡으려고 크기를 지켜본다(phase 23). jsdom에는 없다.
+  loadPdfMock.mockResolvedValue(fakePdf)
   window.ResizeObserver ??= class {
     observe() {}
     unobserve() {}
@@ -762,6 +788,8 @@ describe('출처 원문 패널 (phase 08)', () => {
   const sources = () => screen.getByRole('region', { name: '출처' })
   /** 패널의 보기 줄: 요약과 이 답의 근거 번호 (phase 09 번호 줄, phase 15) */
   const views = (root: HTMLElement) => within(root).getByRole('navigation', { name: '패널 보기' })
+  /** 패널의 PDF 쪽 그림 이름: "{사업명} 원문 12쪽" (phase 26, 전에는 iframe 제목) */
+  const PDF_PAGE = /원문 \d+쪽$/
   /** 패널 안에서 지금 보이는 것인지. 숨은 것은 `inert` 안에 있다 (phase 15) */
   const shown = (element: Element) => element.closest('[inert]') === null
   /** 출처 미리보기 카드 (phase 23). 화면 읽기 프로그램에 따로 이름이 없는 덧붙임이라 슬롯으로 찾는다 */
@@ -789,8 +817,9 @@ describe('출처 원문 패널 (phase 08)', () => {
     )
     expect(new URLSearchParams(window.location.search).get('view')).toBeNull()
     expect(within(aside).getByText('“사업예산: 350,000,000원 (VAT 포함)”')).toBeInTheDocument()
-    const frame = await within(aside).findByTitle('스마트 가로등 통합관제 원문')
-    expect(frame).toHaveAttribute('src', 'blob:test/1#page=12&navpanes=0')
+    const frame = await within(aside).findByRole('img', {
+      name: '스마트 가로등 통합관제 원문 12쪽',
+    })
     expect(shown(frame)).toBe(true)
     expect(within(aside).queryByRole('link', { name: '공고 요약' })).not.toBeInTheDocument()
     expect(within(aside).queryByRole('region', { name: '공고 요약' })).not.toBeInTheDocument()
@@ -815,16 +844,14 @@ describe('출처 원문 패널 (phase 08)', () => {
     const [first, second] = within(sources()).getAllByRole('link')
 
     await user.click(first!)
-    expect(await within(panel()!).findByTitle(/원문$/)).toHaveAttribute(
-      'src',
-      expect.stringMatching(/#page=31&navpanes=0$/),
+    expect(await within(panel()!).findByRole('img', { name: PDF_PAGE })).toHaveAccessibleName(
+      /원문 31쪽$/,
     )
     await user.click(second!)
 
     await vi.waitFor(() =>
-      expect(within(panel()!).getByTitle(/원문$/)).toHaveAttribute(
-        'src',
-        expect.stringMatching(/#page=32&navpanes=0$/),
+      expect(within(panel()!).getByRole('img', { name: PDF_PAGE })).toHaveAccessibleName(
+        /원문 32쪽$/,
       ),
     )
     // 출처 배지도 바로 근거로 연다 (phase 23)
@@ -835,7 +862,9 @@ describe('출처 원문 패널 (phase 08)', () => {
     await user.click(
       within(views(panel()!)).getByRole('link', { name: '출처 2: 스마트 가로등 통합관제 32쪽' }),
     )
-    await vi.waitFor(() => expect(shown(within(panel()!).getByTitle(/원문$/))).toBe(true))
+    await vi.waitFor(() =>
+      expect(shown(within(panel()!).getByRole('img', { name: PDF_PAGE }))).toBe(true),
+    )
     expect(shown(within(panel()!).getByText('“관리자 계정은 2단계 인증을 적용하여야 한다.”'))).toBe(
       true,
     )
@@ -877,7 +906,7 @@ describe('출처 원문 패널 (phase 08)', () => {
     const alert = await within(panel()!).findByRole('alert')
     expect(alert).toHaveTextContent('원문을 찾을 수 없습니다')
     expect(within(alert).queryByRole('button', { name: '다시 시도' })).not.toBeInTheDocument()
-    expect(within(panel()!).queryByTitle(/원문$/)).not.toBeInTheDocument()
+    expect(within(panel()!).queryByRole('img', { name: PDF_PAGE })).not.toBeInTheDocument()
   })
 
   it('PDF를 받지 못하면(500) 패널에 오류와 다시 시도가 보이고, 다시 시도하면 열린다', async () => {
@@ -890,13 +919,12 @@ describe('출처 원문 패널 (phase 08)', () => {
     const alert = await within(panel()!).findByRole('alert')
     expect(alert).toHaveTextContent('원문을 불러오지 못했습니다')
     expect(shown(alert)).toBe(true)
-    expect(within(panel()!).queryByTitle(/원문$/)).not.toBeInTheDocument()
+    expect(within(panel()!).queryByRole('img', { name: PDF_PAGE })).not.toBeInTheDocument()
 
     server.resetHandlers()
     await user.click(within(alert).getByRole('button', { name: '다시 시도' }))
-    expect(await within(panel()!).findByTitle(/원문$/)).toHaveAttribute(
-      'src',
-      expect.stringMatching(/#page=12&navpanes=0$/),
+    expect(await within(panel()!).findByRole('img', { name: PDF_PAGE })).toHaveAccessibleName(
+      /원문 12쪽$/,
     )
   })
 
@@ -906,8 +934,8 @@ describe('출처 원문 패널 (phase 08)', () => {
     await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }))
 
     const dialog = await screen.findByRole('dialog', { name: '스마트 가로등 통합관제' })
-    const frame = await within(dialog).findByTitle(/원문$/)
-    expect(frame).toHaveAttribute('src', expect.stringMatching(/#page=12&navpanes=0$/))
+    const frame = await within(dialog).findByRole('img', { name: PDF_PAGE })
+    expect(frame).toHaveAccessibleName(/원문 12쪽$/)
     expect(shown(frame)).toBe(true)
     expect(within(dialog).queryByRole('link', { name: '공고 요약' })).not.toBeInTheDocument()
     expect(panel()).not.toBeInTheDocument()
@@ -992,9 +1020,8 @@ describe('출처 원문 패널 (phase 08)', () => {
     await renderApp()
 
     const aside = await screen.findByRole('complementary', { name: '출처 원문' })
-    expect(await within(aside).findByTitle(/원문$/)).toHaveAttribute(
-      'src',
-      expect.stringMatching(/#page=12&navpanes=0$/),
+    expect(await within(aside).findByRole('img', { name: PDF_PAGE })).toHaveAccessibleName(
+      /원문 12쪽$/,
     )
   })
 
@@ -1003,10 +1030,11 @@ describe('출처 원문 패널 (phase 08)', () => {
     window.history.replaceState(null, '', '/conversations/c_seed_budget?source=m_seed_2%3A1')
     await renderApp()
     expect(
-      await within(await screen.findByRole('complementary', { name: '출처 원문' })).findByTitle(
-        /원문$/,
+      await within(await screen.findByRole('complementary', { name: '출처 원문' })).findByRole(
+        'img',
+        { name: PDF_PAGE },
       ),
-    ).toHaveAttribute('src', expect.stringMatching(/#page=12&navpanes=0$/))
+    ).toHaveAccessibleName(/원문 12쪽$/)
 
     cleanup()
     window.history.replaceState(null, '', '/conversations/c_seed_budget?source=m_seed_2%3A9')
@@ -1139,7 +1167,7 @@ describe('출처 원문 패널 (phase 08)', () => {
       expect(
         within(aside).queryByRole('link', { name: '새 탭에서 원문 열기' }),
       ).not.toBeInTheDocument()
-      expect(within(aside).queryByTitle(/원문$/)).not.toBeInTheDocument()
+      expect(within(aside).queryByRole('img', { name: PDF_PAGE })).not.toBeInTheDocument()
       expect(within(aside).queryByRole('region', { name: '공고 요약' })).not.toBeInTheDocument()
 
       // 보기 줄: 번호만이고 지금 번호가 채워진다
@@ -1158,7 +1186,9 @@ describe('출처 원문 패널 (phase 08)', () => {
       expect(within(aside).getByRole('heading', { level: 2 })).toHaveTextContent(
         '스마트 가로등 통합관제',
       )
-      const frame = await within(aside).findByTitle('스마트 가로등 통합관제 원문')
+      const frame = await within(aside).findByRole('img', {
+        name: /^스마트 가로등 통합관제 원문 \d+쪽$/,
+      })
       expect(shown(frame)).toBe(true)
       expect(
         within(views(aside)).queryByRole('link', { name: '공고 요약' }),
@@ -1173,7 +1203,7 @@ describe('출처 원문 패널 (phase 08)', () => {
 
       await user.click(within(sources()).getAllByRole('link')[1]!)
       const aside = await screen.findByRole('complementary', { name: '출처 원문' })
-      await within(aside).findByTitle('스마트 가로등 통합관제 원문')
+      await within(aside).findByRole('img', { name: /^스마트 가로등 통합관제 원문 \d+쪽$/ })
       const before = paths.filter((path) => path.startsWith('/api/documents/')).length
 
       await user.click(within(views(aside)).getByRole('link', { name: CLIENT_LABEL }))
@@ -1184,7 +1214,7 @@ describe('출처 원문 패널 (phase 08)', () => {
         'aria-current',
         'true',
       )
-      expect(within(aside).queryByTitle(/원문$/)).not.toBeInTheDocument()
+      expect(within(aside).queryByRole('img', { name: PDF_PAGE })).not.toBeInTheDocument()
       expect(paths.filter((path) => path.startsWith('/api/documents/'))).toHaveLength(before)
       expect(paths.filter((path) => path.includes('/documents/null'))).toEqual([])
     })
@@ -1219,7 +1249,7 @@ describe('출처 원문 패널 (phase 08)', () => {
         'true',
       )
       expect(shown(within(aside).getByText('“사업예산: 350,000,000원 (VAT 포함)”'))).toBe(true)
-      expect(shown(await within(aside).findByTitle(/원문$/))).toBe(true)
+      expect(shown(await within(aside).findByRole('img', { name: PDF_PAGE }))).toBe(true)
     })
 
     // phase 23: 고객사 출처 카드는 근거 종류와 quote뿐이고 공고 정보를 받지 않는다
@@ -1254,7 +1284,7 @@ describe('출처 원문 패널 (phase 08)', () => {
 
       const dialog = await screen.findByRole('dialog', { name: '가람웨어' })
       expect(within(dialog).getByText(CLIENT_QUOTE)).toBeInTheDocument()
-      expect(within(dialog).queryByTitle(/원문$/)).not.toBeInTheDocument()
+      expect(within(dialog).queryByRole('img', { name: PDF_PAGE })).not.toBeInTheDocument()
     })
   })
 
@@ -1280,12 +1310,11 @@ describe('출처 원문 패널 (phase 08)', () => {
       await user.click(links[1]!)
 
       await vi.waitFor(() =>
-        expect(within(aside).getByTitle(/원문$/)).toHaveAttribute(
-          'src',
-          expect.stringMatching(/#page=32&navpanes=0$/),
+        expect(within(aside).getByRole('img', { name: PDF_PAGE })).toHaveAccessibleName(
+          /원문 32쪽$/,
         ),
       )
-      expect(shown(within(aside).getByTitle(/원문$/))).toBe(true)
+      expect(shown(within(aside).getByRole('img', { name: PDF_PAGE }))).toBe(true)
       expect(aside).toHaveTextContent('32쪽')
       expect(aside).toHaveTextContent('“관리자 계정은 2단계 인증을 적용하여야 한다.”')
       const after = within(switcher(aside)).getAllByRole('link')
@@ -1314,10 +1343,9 @@ describe('출처 원문 패널 (phase 08)', () => {
       )
 
       await vi.waitFor(() =>
-        expect(within(screen.getByRole('dialog')).getByTitle(/원문$/)).toHaveAttribute(
-          'src',
-          expect.stringMatching(/#page=32&navpanes=0$/),
-        ),
+        expect(
+          within(screen.getByRole('dialog')).getByRole('img', { name: PDF_PAGE }),
+        ).toHaveAccessibleName(/원문 32쪽$/),
       )
       expect(source()).toMatch(/:2$/)
     })
@@ -1568,8 +1596,8 @@ describe('출처 원문 패널 (phase 08)', () => {
         await renderApp()
 
         const aside = await screen.findByRole('complementary', { name: '출처 원문' })
-        const frame = await within(aside).findByTitle(/원문$/)
-        expect(frame).toHaveAttribute('src', expect.stringMatching(/#page=12&navpanes=0$/))
+        const frame = await within(aside).findByRole('img', { name: PDF_PAGE })
+        expect(frame).toHaveAccessibleName(/원문 12쪽$/)
         expect(shown(frame)).toBe(true)
         expect(within(aside).queryByRole('link', { name: '공고 요약' })).not.toBeInTheDocument()
         expect(within(aside).queryByRole('region', { name: '공고 요약' })).not.toBeInTheDocument()
@@ -1583,6 +1611,84 @@ describe('출처 원문 패널 (phase 08)', () => {
       expect(
         await screen.findByRole('heading', { level: 1, name: '페이지를 찾을 수 없습니다' }),
       ).toBeInTheDocument()
+    })
+  })
+
+  describe('근거 PDF 형광 (phase 26)', () => {
+    /** 쪽 그림 위의 형광. 그림의 일부라 접근성 트리에 없어서 슬롯으로 찾는다 */
+    const highlights = (root: HTMLElement) => root.querySelectorAll('[data-slot="pdf-highlight"]')
+    const pager = (root: HTMLElement) => within(root).getByRole('navigation', { name: '쪽 넘기기' })
+
+    it('출처를 누르면 근거 쪽에 인용문 형광이 있고, 쪽을 넘기면 형광이 없으며 돌아오면 다시 있다', async () => {
+      screenWidth(true)
+      const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
+      await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }))
+
+      const aside = await screen.findByRole('complementary', { name: '출처 원문' })
+      const page12 = await within(aside).findByRole('img', {
+        name: '스마트 가로등 통합관제 원문 12쪽',
+      })
+      await vi.waitFor(() => expect(highlights(page12).length).toBeGreaterThan(0))
+      expect(within(pager(aside)).getByText('12 / 40')).toBeInTheDocument()
+      // 받은 PDF의 바이트로 연다 (다시 받지 않는다)
+      expect(loadPdfMock).toHaveBeenCalledTimes(1)
+      expect(loadPdfMock.mock.calls[0]![0]).toBeInstanceOf(Uint8Array)
+
+      await user.click(within(pager(aside)).getByRole('button', { name: '다음 쪽' }))
+      const page13 = await within(aside).findByRole('img', {
+        name: '스마트 가로등 통합관제 원문 13쪽',
+      })
+      expect(within(pager(aside)).getByText('13 / 40')).toBeInTheDocument()
+      // 13쪽에도 같은 글이 있지만 근거 쪽이 아니라 칠하지 않는다
+      expect(highlights(page13)).toHaveLength(0)
+
+      await user.click(within(pager(aside)).getByRole('button', { name: '이전 쪽' }))
+      const back = await within(aside).findByRole('img', {
+        name: '스마트 가로등 통합관제 원문 12쪽',
+      })
+      await vi.waitFor(() => expect(highlights(back).length).toBeGreaterThan(0))
+      expect(loadPdfMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('쪽을 넘긴 뒤 다른 출처를 고르면 그 출처의 근거 쪽으로 간다', async () => {
+      screenWidth(true)
+      const user = await askAndWait('그 사업 보안 요구사항 정리해줘', /보안 요구사항은/)
+      const [first, second] = within(sources()).getAllByRole('link')
+      await user.click(first!)
+      const aside = await screen.findByRole('complementary', { name: '출처 원문' })
+      await within(aside).findByRole('img', { name: /원문 31쪽$/ })
+
+      await user.click(within(pager(aside)).getByRole('button', { name: '이전 쪽' }))
+      await within(aside).findByRole('img', { name: /원문 30쪽$/ })
+      await user.click(second!)
+
+      // 출처를 바꾸면 패널을 다시 그리므로 패널을 새로 찾는다
+      expect(await within(panel()!).findByRole('img', { name: /원문 32쪽$/ })).toBeInTheDocument()
+    })
+
+    it('근거 쪽에서 인용문을 찾지 못하면 형광 없이 그 쪽만 보인다', async () => {
+      screenWidth(true)
+      const user = await askAndWait('그 사업 보안 요구사항 정리해줘', /보안 요구사항은/)
+      await user.click(within(sources()).getAllByRole('link')[1]!)
+
+      const aside = await screen.findByRole('complementary', { name: '출처 원문' })
+      const page = await within(aside).findByRole('img', { name: /원문 32쪽$/ })
+      expect(highlights(page)).toHaveLength(0)
+      expect(within(aside).queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('PDF를 열지 못하면(깨진 파일) 오류 문구가 보이고 새 탭 링크는 남는다', async () => {
+      screenWidth(true)
+      loadPdfMock.mockRejectedValue(new Error('Invalid PDF structure'))
+      const user = await askAndWait('스마트 가로등 사업 예산 얼마야?', BUDGET_ANSWER)
+      await user.click(screen.getByRole('link', { name: '출처 1: 스마트 가로등 통합관제 12쪽' }))
+
+      const aside = await screen.findByRole('complementary', { name: '출처 원문' })
+      expect(await within(aside).findByRole('alert')).toHaveTextContent(
+        '원문을 표시하지 못했습니다',
+      )
+      expect(within(aside).queryByRole('img', { name: PDF_PAGE })).not.toBeInTheDocument()
+      expect(within(aside).getByRole('link', { name: '새 탭에서 원문 열기' })).toBeInTheDocument()
     })
   })
 })

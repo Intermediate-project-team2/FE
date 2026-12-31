@@ -85,7 +85,7 @@ export function SourcePanel({
 
 /**
  * 공고 출처의 근거: quote와 근거 쪽 PDF(`entities/document`의 `DocumentPdf`). 쪽이 없으면 PDF 처음이다.
- * PDF 속 위치를 칠할 수 없어서(pdf.js 없음) 찾을 글자를 위에 둔다.
+ * PDF의 근거 쪽에서 quote를 찾아 형광을 얹는다(phase 26). 찾지 못하는 quote(표·OCR 차이)도 있어서 글은 위에도 둔다.
  */
 function NoticeEvidence({ citation }: { citation: NoticeCitation }) {
   return (
@@ -96,7 +96,12 @@ function NoticeEvidence({ citation }: { citation: NoticeCitation }) {
         </p>
       )}
       <div className="min-h-0 flex-1">
-        <DocumentPdf docId={citation.docId} title={citation.title} page={citation.page} />
+        <DocumentPdf
+          docId={citation.docId}
+          title={citation.title}
+          page={citation.page}
+          highlight={citation.quote}
+        />
       </div>
     </div>
   )
