@@ -53,7 +53,11 @@ export async function loadPdf(data: Uint8Array): Promise<PdfDocument> {
     wasmUrl: `${ASSET_BASE}wasm/`,
     iccUrl: `${ASSET_BASE}iccs/`,
   })
-  const doc = await task.promise
+  // 열지 못해도 작업자는 떠 있다. 정리하지 않으면 패널을 닫아도 남는다 (리뷰 26 발견 2)
+  const doc = await task.promise.catch((error: unknown) => {
+    void task.destroy()
+    throw error
+  })
 
   return {
     pageCount: doc.numPages,
