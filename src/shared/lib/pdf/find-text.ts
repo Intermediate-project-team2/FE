@@ -13,9 +13,16 @@ const LINE_BREAK_TAG = /<br\s*\/?>/gi
 /** 인용문 맨 앞의 기호(❍ ○ □ • - 등 글자·숫자가 아닌 것). PDF에서는 다른 글리프로 뽑히기도 한다 */
 const LEADING_SYMBOLS = /^[^\p{L}\p{N}]+/u
 
-/** 비교용 글자: NFKC로 맞추고 띄어쓰기·줄바꿈을 모두 뺀다 */
+/**
+ * 비교하지 않는 글자: 띄어쓰기·줄바꿈, 제어 문자, 개인 영역 문자(U+E000–U+F8FF).
+ * 한글 문서를 바꾼 PDF는 빈칸 글리프를 pdf.js가 널 문자(U+0000)나 개인 영역 문자(U+F000)로 뽑는다.
+ * 화면에는 빈칸이다 (리뷰 26 발견 1).
+ */
+const IGNORED = /[\s\p{Cc}\p{Co}]+/gu
+
+/** 비교용 글자: NFKC로 맞추고 비교하지 않는 글자를 모두 뺀다 */
 function normalize(text: string) {
-  return text.normalize('NFKC').replace(/\s+/g, '')
+  return text.normalize('NFKC').replace(IGNORED, '')
 }
 
 /** 조각들을 정규화해 이어 붙이고, 정규화한 글자마다 원래 조각·위치를 적어 둔다 */
