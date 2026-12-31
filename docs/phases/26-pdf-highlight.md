@@ -35,7 +35,7 @@
    - 인용문에 `|`가 있으면 표의 행으로 보고 칸마다 찾는다. `<br>`를 지우고, 이웃한 같은 칸(병합 칸 반복)은 하나로 친다. 앞 칸을 찾은 곳 뒤에서 다음 칸을 찾는다.
    - 같은 글이 여러 번 나오면 처음 나온 곳이다(BE의 쪽 계산과 같은 규칙).
    - 찾은 글자 범위를 PDF 글자 조각(item)의 위치·폭으로 사각형으로 바꿔 쪽 위에 겹쳐 칠한다. 조각 일부만 걸치면 글자 수 비율로 자른다.
-   - 형광은 자두색 반투명(`bg-brand/30`, `mix-blend-multiply`)이라 아래 글자가 그대로 보인다. 형광이 화면 밖이면 첫 형광이 보이게 패널 안을 스크롤한다.
+   - 형광은 자두색 반투명(`bg-brand/30`, 다크는 `bg-brand/60`, `mix-blend-multiply`)이라 아래 글자가 그대로 보인다. 형광이 화면 밖이면 첫 형광이 보이게 패널 안을 스크롤한다.
    - 근거 쪽에서만 칠한다. 쪽을 넘기면 형광이 없다.
    - 찾지 못하면 형광 없이 그 쪽만 보인다(지금과 같다). 인용문은 지금처럼 PDF 위에 적혀 있다.
 3. **패널 정리**: `NoticeEvidence` 주석의 "PDF 속 위치를 칠할 수 없어서" 문장을 고친다. iframe 주소(`panelPdfUrl`)와 `useObjectUrl`은 쓰는 곳이 없어지면 지운다. "새 탭에서 원문 열기"(`documentPdfUrl`, 내장 뷰어)는 그대로 둔다. 확대·검색·인쇄는 새 탭에서 한다.
@@ -81,7 +81,7 @@ pdf.js와 글자 찾기는 업무와 무관한 PDF 기능이라 `shared`다. 컴
 ### pdf.js 설정
 
 - 작업자(worker)는 `pdfjs-dist/build/pdf.worker.min.mjs`를 Vite 자산 주소로 준다(같은 출처, `/assets/`).
-- 한글 글꼴을 넣지 않은 PDF는 CMap이 필요하다. pdf.js 6은 CMap을 폴더 주소(`cMapUrl`, 끝에 `/`)로만 받고 파일 이름을 스스로 붙인다(`CMapReaderFactory`는 브라우저에서 쓰지 않음). 그래서 파일마다 해시가 붙는 자산으로는 넣을 수 없다. `vite.config.ts`에 작은 플러그인을 두어 `pdfjs-dist`의 `cmaps/`·`standard_fonts/`·`wasm/`을 개발 서버에서는 `/pdfjs/…`로 내주고 빌드 때는 `dist/pdfjs/…`로 복사한다(새 패키지 없음, 설치한 버전과 늘 같다). 필요할 때만 받는다.
+- 한글 글꼴을 넣지 않은 PDF는 CMap이 필요하다. pdf.js 6은 CMap을 폴더 주소(`cMapUrl`, 끝에 `/`)로만 받고 파일 이름을 스스로 붙인다(`CMapReaderFactory`는 브라우저에서 쓰지 않음). 그래서 파일마다 해시가 붙는 자산으로는 넣을 수 없다. `vite.config.ts`에 작은 플러그인을 두어 `pdfjs-dist`의 `cmaps/`·`standard_fonts/`·`wasm/`·`iccs/`를 개발 서버에서는 `/pdfjs/…`로 내주고 빌드 때는 `dist/pdfjs/…`로 복사한다(새 패키지 없음, 설치한 버전과 늘 같다). 필요할 때만 받는다.
 - 받은 PDF(`documentRawQuery`, 같은 쿼리 캐시)의 바이트를 넘겨 연다. 다시 받지 않는다.
 
 ### API
@@ -94,7 +94,7 @@ pdf.js와 글자 찾기는 업무와 무관한 PDF 기능이라 `shared`다. 컴
 - PDF 받기 실패(404 등): 지금 같은 `ErrorState`.
 - pdf.js가 PDF를 열지 못함(깨진 파일 등): `ErrorState` "원문을 표시하지 못했습니다", 새 탭으로 열기 안내.
 - 쪽 그림은 `role="img"`, 이름 "{사업명} 원문 12쪽". 형광은 그림의 일부라 낭독기에는 위의 인용문 글이 근거를 알린다.
-- 쪽 넘기기 버튼은 첫 쪽·끝 쪽에서 `disabled`.
+- 쪽 넘기기 버튼은 첫 쪽·끝 쪽에서 누를 수 없다(`aria-disabled`, 누르던 버튼의 포커스가 사라지지 않게).
 - 라이트·다크 모두 PDF 쪽은 종이색(흰색) 그대로, 바깥은 `bg-muted`.
 
 ### 새 의존성
@@ -156,3 +156,4 @@ pdf.js와 글자 찾기는 업무와 무관한 PDF 기능이라 `shared`다. 컴
 - 2026-12-31: 작성
 - 2026-12-31: 계획 변경 - pdf.js 6 확인 뒤. CMap은 해시 자산(`import.meta.glob`)이 아니라 `vite.config.ts`의 작은 플러그인이 `/pdfjs/`(cmaps·standard_fonts·wasm)로 내주고 복사한다(pdf.js가 폴더 주소만 받음). 선택 의존성 `@napi-rs/canvas`는 빌드 스크립트 없이 들어와 그대로 둔다. `isEvalSupported`는 6에 없어 뺀다.
 - 2026-12-31: 계획 변경 - 테스트를 쓰며 문서 열기·쪽 받기·폭 재기를 컴포넌트 밖 훅(`use-pdf-document`, `use-pdf-page`, `use-element-width`)으로 나눔. effect를 쓰는 비동기 로직을 `.ts`로 빼서 먼저 테스트하려는 것이다. 통합 테스트는 `shared/lib/pdf/load-pdf`만 가짜로 바꾼다.
+- 2026-12-31: 계획 변경 - 구현·실제 PDF 확인 뒤. (1) pdf.js 6의 `iccUrl`(CMYK 이미지 색 변환, 20KB)도 같은 플러그인으로 `/pdfjs/iccs/`에 둔다. (2) PDF 종이는 다크 모드에서도 흰색이라 다크의 `brand`(jadu-300)가 30%로는 거의 보이지 않아(R004 6쪽 표 행) 다크만 `bg-brand/60`. (3) 끝 쪽 버튼은 `disabled` 대신 `aria-disabled`(4.1 규칙, 포커스 유지). (4) 실제 R004 6쪽에서 표 칸의 "•"가 PDF에서 "Ÿ"로 뽑혀 표 행을 못 찾아, 칸에도 맨 앞 기호 떼고 다시 찾기를 더한다(테스트 먼저).
