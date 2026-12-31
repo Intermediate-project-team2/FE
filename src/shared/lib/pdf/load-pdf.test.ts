@@ -9,12 +9,8 @@ const fake = vi.hoisted(() => {
     width: 600 * scale,
     height: 800 * scale,
     // 실제 pdf.js처럼 y를 뒤집는다: PDF의 아래쪽(y 작음)이 화면의 아래쪽(top 큼)
-    convertToViewportRectangle: ([x1, y1, x2, y2]: number[]) => [
-      x1! * scale,
-      (800 - y1!) * scale,
-      x2! * scale,
-      (800 - y2!) * scale,
-    ],
+    // pdf.js 6에는 점 변환만 있다(convertToViewportRectangle 없음)
+    convertToViewportPoint: (x: number, y: number) => [x * scale, (800 - y) * scale],
   })
   const renderTask = { promise: Promise.resolve(), cancel: vi.fn() }
   const page = {

@@ -12,6 +12,7 @@
 | HTTP           | 브라우저 기본 `fetch` 래퍼 (`src/shared/api/client.ts`) | –               |
 | 목 API         | MSW                                                     | 3               |
 | Markdown       | react-markdown + remark-gfm (답 본문, phase 07)         | 10 / 4          |
+| PDF            | pdfjs-dist (출처 패널 쪽 그리기·형광, phase 26)         | 6.5             |
 | 테스트         | Vitest + Testing Library (jsdom)                        | 5               |
 | 린트/포맷      | ESLint + steiger(FSD) + Prettier                        | 10 / 0.10 / 3   |
 | 패키지 매니저  | pnpm (Corepack으로 버전 고정)                           | 12              |
@@ -26,13 +27,15 @@
 
 ### 빌드 덩어리 ([phase 16](phases/16-code-splitting.md))
 
-목을 끈 배포 빌드는 JS를 세 덩어리로 나눈다(압축 전, 2026-12-20).
+목을 끈 배포 빌드는 JS를 세 덩어리로 나누고, pdf.js는 따로 둔다(압축 전, 2026-12-20, 대화 화면·pdf.js는 2026-12-31 phase 26).
 
-| 덩어리           | 크기(gzip)      | 담는 것                                                            | 언제 받나                     |
-| ---------------- | --------------- | ------------------------------------------------------------------ | ----------------------------- |
-| `index-*`        | 183 kB (53 kB)  | 앱 코드, `cn`, TanStack Query, Radix 등                            | 처음                          |
-| `vendor-react-*` | 317 kB (100 kB) | `react`, `react-dom`, `scheduler`, `react-router`                  | 처음 (`modulepreload`)        |
-| `conversation-*` | 188 kB (57 kB)  | 대화 화면(`pages/conversation`)과 답 마크다운(`react-markdown` 등) | 첫 화면이 정해진 뒤 미리 받음 |
+| 덩어리             | 크기(gzip)      | 담는 것                                                            | 언제 받나                     |
+| ------------------ | --------------- | ------------------------------------------------------------------ | ----------------------------- |
+| `index-*`          | 183 kB (53 kB)  | 앱 코드, `cn`, TanStack Query, Radix 등                            | 처음                          |
+| `vendor-react-*`   | 317 kB (100 kB) | `react`, `react-dom`, `scheduler`, `react-router`                  | 처음 (`modulepreload`)        |
+| `conversation-*`   | 227 kB (72 kB)  | 대화 화면(`pages/conversation`)과 답 마크다운(`react-markdown` 등) | 첫 화면이 정해진 뒤 미리 받음 |
+| `pdf-*`            | 444 kB (134 kB) | pdf.js(`pdfjs-dist`)                                               | 패널에서 PDF를 처음 열 때     |
+| `pdf.worker.min-*` | 1.27 MB         | pdf.js 작업자(PDF 해석은 여기서)                                   | 위와 같이                     |
 
 - **대화 화면은 라우트 `lazy`로 받는다** (`app/router/router.tsx`). 로그인·첫 화면에는 마크다운 그리기가 필요 없다. 첫 화면이 정해지면(loader 끝, 이동 중 아님) 한 번 미리 받아서, 첫 화면에서 질문을 보내고 대화로 옮길 때 기다리지 않는다. 아직 받는 중이면 다 받을 때까지 지금 화면에 머문다.
 - **덩어리를 못 받으면**(네트워크 끊김, 다시 배포해서 예전 파일이 없어짐) 라우트 에러로 `RouteErrorPage`의 `새로고침`이 뜬다. 저절로 새로고침하지 않는다(되풀이 위험). 배포 방식을 정할 때 다시 본다.
@@ -69,12 +72,13 @@ src/
 │   └── theme-toggle/         # 테마 바꾸기
 ├── entities/
 │   ├── conversation/         # 계약 Dto와 화면 타입, 경계 변환(map-dto), 쿼리(목록·메시지·진행 상태), 기록 링크
-│   └── document/             # 공고: 쿼리(원문 PDF·기본 정보), 요약 항목, PDF 주소, 보이는 글자, PDF 보기(DocumentPdf)
+│   └── document/             # 공고: 쿼리(원문 PDF·기본 정보), 요약 항목, PDF 주소, 보이는 글자, PDF 보기(DocumentPdf: 근거 쪽·형광·쪽 넘기기)
 └── shared/
     ├── api/                  # apiClient(fetch 래퍼), ApiError, describeError, postEventStream(SSE)
     ├── config/               # 화면 주소(routes)
     ├── lib/
-    │   ├── dom/              # 브라우저 구독 훅: 문서 제목, 미디어 쿼리
+    │   ├── dom/              # 브라우저 구독 훅: 문서 제목, 미디어 쿼리, 요소 폭
+    │   ├── pdf/              # pdf.js 열기(늦게 받음), 쪽·글자 받기 훅, 인용문 찾기, 형광 사각형 (phase 26)
     │   ├── text/             # shortTitle (탭·사이드바 제목 30자)
     │   ├── theme/            # ThemeProvider, useTheme
     │   └── utils.ts          # cn() (우리 토큰을 아는 tailwind-merge)
@@ -178,7 +182,7 @@ flowchart TD
     shown --> cite
     cite --> panel["📄 출처 패널 (주소 ?source=…)"]
     panel -->|"처음"| summary["공고 요약<br/>GET /api/documents/:doc_id/metadata"]
-    summary <-->|"근거·쪽 누르기"| pdf["근거 PDF 쪽<br/>GET /api/documents/:doc_id/raw → blob iframe"]
+    summary <-->|"근거·쪽 누르기"| pdf["근거 PDF 쪽<br/>GET /api/documents/:doc_id/raw → pdf.js canvas + 형광"]
 
     classDef screen fill:#90EE90,stroke:#333,stroke-width:2px,color:#063
     classDef decision fill:#FFD700,stroke:#333,stroke-width:2px,color:#000
@@ -237,7 +241,7 @@ flowchart TD
   - 본문의 `[n]`은 `citations[].number`와 짝이다. `lib/remark-citations.ts`가 글자 속 `[n]` 중 `citations`에 있는 번호만 출처 링크로 바꾼다(`[01]`처럼 0으로 시작하면 아님). 인라인 코드·링크 안은 건드리지 않는다.
   - 출처는 두 종류다(BE #48, [phase 21](phases/21-client-citations.md)). `doc_id`와 `client_id` 중 하나만 값이 있다. **공고 출처**는 `doc_id`·`page`가 있고 PDF와 공고 요약을 연다. **고객사 출처**는 `doc_id`·`page`가 null이고 `title`이 고객사 이름, `field`가 근거 종류(`clients` `qualifications` `projects` `staff`), `quote`가 프로필의 그 행이다. PDF가 없다. `map-dto`가 `doc_id`로 나눠 화면 타입 `Citation = NoticeCitation | ClientCitation`(`kind`)으로 바꾼다. 고객사 출처에는 `docId`가 없어서 PDF·요약 코드에 넘기면 typecheck가 막는다. `client_id`는 화면에서 쓰지 않아 옮기지 않는다. 고객사 프로필 조회 API는 BE에 없다.
   - 출처는 원문 패널에서 연다 ([phase 08](phases/08-source-panel.md)). 고객사 출처도 같은 주소로 열고, 패널은 근거 종류와 quote 전체만 보인다(주소의 `view`를 보지 않음). 출처 링크는 대화 주소의 `?source={message_id}:{n}`(`lib/source-param.ts`)이고, 대화 화면이 그 답의 `citations`에서 출처를 찾는다. 없으면 패널을 열지 않는다.
-  - 패널은 `entities/document`의 `DocumentPdf`로 PDF를 보인다(phase 13에서 `pages/conversation`에서 내림). `documentRawQuery`로 7번을 Blob으로 받고(`apiClient.getBlob`, 다시 받지 않음), `useObjectUrl`(`shared/lib/dom`)의 `blob:` 주소에 `#page=N&navpanes=0`(`panelPdfUrl`)을 붙여 iframe에 넣는다. iframe에 BE 주소를 바로 넣지 않는 것은 404·401을 패널 안 문구로 보이고, 목 API로도 열기 위해서다(MSW는 iframe 같은 문서 이동 요청을 가로채지 않는다). 대신 다 받아야 보인다.
+  - 패널은 `entities/document`의 `DocumentPdf`로 PDF를 보인다(phase 13에서 `pages/conversation`에서 내림). `documentRawQuery`로 7번을 Blob으로 받고(`apiClient.getBlob`, 다시 받지 않음), pdf.js(`pdfjs-dist`, `shared/lib/pdf`)로 열어 근거 쪽을 canvas에 그리고 quote를 찾아 형광을 얹는다([phase 26](phases/26-pdf-highlight.md)). 앱이 직접 받는 것은 404·401을 패널 안 문구로 보이고 목 API로도 열기 위해서다. 대신 다 받아야 보인다. pdf.js(약 440KB)와 작업자(약 1.2MB)는 패널에서 PDF를 처음 열 때 받는다(dynamic import). pdf.js가 폴더 주소로만 받는 CMap·표준 글꼴·wasm·ICC는 `vite.config.ts`의 `pdfjsAssets` 플러그인이 `pdfjs-dist`에서 `/pdfjs/…`로 내주고(개발) `dist/pdfjs/…`로 복사한다(빌드). "새 탭에서 원문 열기"는 지금처럼 BE 주소 `#page=N`(브라우저 내장 뷰어)이다.
   - 패널의 "새 탭에서 열기"는 `documentPdfUrl`: `apiUrl('/documents/{인코딩된 doc_id}/raw')` + `#page=N`. 404·401이면 새 탭에 BE 응답이 그대로 보인다(로그인 phase에서 다시 본다).
   - `type`: `clarification`은 마지막 메시지일 때만 선택지 버튼을 두고, 고른 값을 새 질문으로 보낸다. `abstain`은 흐린 글자다.
   - 마지막 메시지가 clarification이면 BE는 다음 입력을 무엇이든 그 답으로 처리한다. 질문창 안내 문구(`lib/composer-hint.ts`)로 알린다.
@@ -331,7 +335,7 @@ BE 계약 Draft v2(PR #9 `00933cb`, FE 승인)의 합의 체크리스트 기준�
 - [x] 끊김: run은 끝까지 돌고 저장, 잠금은 run이 끝나야 풀림. 9번 `is_answering`
 - [x] 재시도: 같은 `content`면 새로 저장하지 않고 다시 실행
 - [x] 질문 상한: 4,000자, 422 `message`로 알림. FE는 숫자를 고정하지 않는다
-- [x] PDF 뷰어: 브라우저 내장 뷰어 `#page=N` (phase 07 새 탭, phase 08 원문 패널)
+- [x] PDF 뷰어: 새 탭은 브라우저 내장 뷰어 `#page=N`(phase 07), 원문 패널은 pdf.js로 근거 쪽 + quote 형광(phase 26, phase 08의 iframe을 바꿈)
 - [x] `content`의 Markdown 렌더링(표 포함): phase 07
 - [ ] M2에는 8번(대화 목록)이 없다(M3). 계약 v4에서 9번(지난 메시지)은 M2로 앞당겨졌다. 실제 BE에 붙일 때 사이드바를 어떻게 처리할지 정한다
 - [x] 배포: FE와 BE를 같은 출처(`/api`)로 — FE nginx 컨테이너가 `/api`를 BE `api`로 넘긴다(SSE 버퍼링 끔, 5장, phase 19). HTTPS면 cookie `Secure`(다음 phase). SSE는 BE가 `EventSourceResponse`(버퍼링 끔, 15초 `: ping`)
@@ -401,7 +405,7 @@ VM에 접속할 수 있는 사람이 한다. 명령은 FE 저장소를 받은 �
 
 - 도메인과 인증서(Let's Encrypt 등)를 정하고, 443을 받는 곳(이 nginx 또는 앞단 프록시)을 정한다.
 - BE에 쿠키 `Secure` 추가를 요청한다(BE 계약 "배포" 체크리스트).
-- CSP(Content-Security-Policy)는 PDF를 `blob:` iframe으로 보이므로(3장 "출처 원문 패널") `frame-src`·`object-src`를 따져 함께 정한다.
+- CSP(Content-Security-Policy)는 pdf.js가 작업자(`worker-src`)와 wasm(`script-src 'wasm-unsafe-eval'`)을 쓰므로(3장 "출처 원문 패널", phase 26) 함께 정한다.
 
 ### 로컬에서 확인하기
 

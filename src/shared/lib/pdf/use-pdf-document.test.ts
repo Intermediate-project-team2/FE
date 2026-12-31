@@ -18,6 +18,7 @@ beforeEach(() => {
   vi.mocked(loadPdf).mockReset()
 })
 
+// 실제로는 쿼리 캐시의 같은 Blob이 오므로, 테스트도 렌더마다 새 Blob을 만들지 않는다
 describe('usePdfDocument', () => {
   it('PDF를 받기 전이면 불러오는 중', () => {
     const { result } = renderHook(() => usePdfDocument(undefined))
@@ -41,7 +42,8 @@ describe('usePdfDocument', () => {
     const error = new Error('Invalid PDF structure')
     vi.mocked(loadPdf).mockRejectedValue(error)
 
-    const { result } = renderHook(() => usePdfDocument(new Blob(['x'])))
+    const blob = new Blob(['x'])
+    const { result } = renderHook(() => usePdfDocument(blob))
 
     await waitFor(() => expect(result.current).toEqual({ status: 'error', error }))
   })
@@ -49,7 +51,8 @@ describe('usePdfDocument', () => {
   it('화면을 떠나면 문서를 닫는다', async () => {
     const doc = fakeDoc()
     vi.mocked(loadPdf).mockResolvedValue(doc)
-    const { result, unmount } = renderHook(() => usePdfDocument(new Blob(['x'])))
+    const blob = new Blob(['x'])
+    const { result, unmount } = renderHook(() => usePdfDocument(blob))
     await waitFor(() => expect(result.current.status).toBe('ready'))
 
     unmount()
@@ -76,7 +79,8 @@ describe('usePdfDocument', () => {
     const late = fakeDoc(3)
     let open!: (doc: PdfDocument) => void
     vi.mocked(loadPdf).mockReturnValueOnce(new Promise((resolve) => (open = resolve)))
-    const { result, unmount } = renderHook(() => usePdfDocument(new Blob(['a'])))
+    const blob = new Blob(['a'])
+    const { result, unmount } = renderHook(() => usePdfDocument(blob))
 
     unmount()
     await act(async () => open(late))

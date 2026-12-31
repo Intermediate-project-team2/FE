@@ -1,34 +1,38 @@
 import { useQuery } from '@tanstack/react-query'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useState } from 'react'
 
-import { useObjectUrl } from '@/shared/lib/dom'
+import { usePdfDocument } from '@/shared/lib/pdf'
+import { Button } from '@/shared/ui/button'
 import { ErrorState } from '@/shared/ui/error-state'
+import { PdfError, PdfPageView } from '@/shared/ui/pdf-page-view'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 import { documentRawQuery } from '../api/document-queries'
-import { panelPdfUrl } from '../lib/document-url'
 
 type DocumentPdfProps = {
   docId: string
-  /** 사업명. iframe 이름이 "{사업명} 원문"이다 */
+  /** 사업명. 쪽 그림 이름이 "{사업명} 원문 N쪽"이다 */
   title: string
-  /** 보일 쪽. null이면 첫 쪽 */
+  /** 근거 쪽. null이면 첫 쪽 */
   page: number | null
+  /** 근거 쪽에서 찾아 칠할 글(출처의 quote). null이면 칠하지 않는다 */
+  highlight: string | null
 }
 
-/**
- * 공고 원문 PDF 보기 (phase 08, 13). PDF를 Blob으로 받아 `blob:` 주소를 iframe에 넣고 `#page=N`으로 쪽을 옮긴다
- * (브라우저 내장 뷰어, `panelPdfUrl`). 받는 중이면 뼈대, 오류면 `ErrorState`다. 크기는 감싸는 쪽이 정한다.
- * 출처 원문 패널과 공고 화면이 같이 쓰고, 같은 쿼리 캐시라 화면을 오가도 다시 받지 않는다.
- */
-export function DocumentPdf({ docId, title, page }: DocumentPdfProps) {
-  const pdf = useQuery(documentRawQuery(docId))
-  const url = useObjectUrl(pdf.data)
-  const src = url === undefined ? undefined : panelPdfUrl(url, page)
+/** 사용자가 넘긴 쪽. 어느 근거에서 넘겼는지 함께 둬서, 근거가 바뀌면 렌더 중에 근거 쪽으로 돌아간다 */
+type Moved = { from: number | null; highlight: string | null; to: number }
 
-  if (src !== undefined) {
-    // 쪽만 바뀌어도 새로 연다. 같은 문서에서 #page만 바꾸면 뷰어가 쪽을 옮기지 않을 수 있다
-    return <iframe key={src} src={src} title={`${title} 원문`} className="size-full" />
-  }
+/**
+ * 공고 원문 PDF 보기 (phase 08, 26). PDF를 받아 pdf.js로 근거 쪽을 그리고, 근거 쪽에서 quote를 찾아 형광을 얹는다.
+ * 아래 쪽 넘기기로 앞뒤 쪽을 볼 수 있고 형광은 근거 쪽에만 있다. 받는 중이면 뼈대, 받지 못하면 `ErrorState`,
+ * PDF를 열지 못하면 `PdfError`다. 크기는 감싸는 쪽이 정하고, 쪽은 그 폭에 맞춰 그리며 넘치면 세로로 스크롤한다.
+ */
+export function DocumentPdf({ docId, title, page, highlight }: DocumentPdfProps) {
+  const pdf = useQuery(documentRawQuery(docId))
+  const opened = usePdfDocument(pdf.data)
+  const [moved, setMoved] = useState<Moved | null>(null)
+
   if (pdf.isError) {
     return (
       <div className="p-4">
@@ -40,14 +44,69 @@ export function DocumentPdf({ docId, title, page }: DocumentPdfProps) {
       </div>
     )
   }
+  if (opened.status === 'error') {
+    return (
+      <div className="p-4">
+        <PdfError />
+      </div>
+    )
+  }
+  if (opened.status === 'loading') {
+    return (
+      <div className="space-y-3 p-4">
+        <p role="status" className="sr-only">
+          원문을 불러오는 중입니다
+        </p>
+        <Skeleton className="h-4 w-3/4" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-2/3" />
+      </div>
+    )
+  }
+
+  const { doc } = opened
+  const cited = Math.min(Math.max(page ?? 1, 1), doc.pageCount)
+  const current =
+    moved !== null && moved.from === page && moved.highlight === highlight ? moved.to : cited
+  const go = (to: number) => setMoved({ from: page, highlight, to })
+
   return (
-    <div className="space-y-3 p-4">
-      <p role="status" className="sr-only">
-        원문을 불러오는 중입니다
-      </p>
-      <Skeleton className="h-4 w-3/4" />
-      <Skeleton className="h-4 w-full" />
-      <Skeleton className="h-4 w-2/3" />
+    <div className="flex size-full flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-muted">
+        <PdfPageView
+          doc={doc}
+          pageNumber={current}
+          highlight={current === cited ? highlight : null}
+          label={`${title} 원문 ${current}쪽`}
+        />
+      </div>
+      {/* 끝 쪽에서는 누를 수 없다. `disabled`면 누르던 버튼의 포커스가 사라져서 `aria-disabled`로 둔다 (4.1) */}
+      <nav
+        aria-label="쪽 넘기기"
+        className="flex items-center justify-center gap-3 border-t border-border px-4 py-2"
+      >
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="이전 쪽"
+          aria-disabled={current <= 1}
+          onClick={() => current > 1 && go(current - 1)}
+        >
+          <ChevronLeft aria-hidden="true" />
+        </Button>
+        <span aria-live="polite" className="text-caption text-muted-foreground tabular-nums">
+          {current} / {doc.pageCount}
+        </span>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="다음 쪽"
+          aria-disabled={current >= doc.pageCount}
+          onClick={() => current < doc.pageCount && go(current + 1)}
+        >
+          <ChevronRight aria-hidden="true" />
+        </Button>
+      </nav>
     </div>
   )
 }

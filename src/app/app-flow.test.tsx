@@ -1662,7 +1662,8 @@ describe('출처 원문 패널 (phase 08)', () => {
       await within(aside).findByRole('img', { name: /원문 30쪽$/ })
       await user.click(second!)
 
-      expect(await within(aside).findByRole('img', { name: /원문 32쪽$/ })).toBeInTheDocument()
+      // 출처를 바꾸면 패널을 다시 그리므로 패널을 새로 찾는다
+      expect(await within(panel()!).findByRole('img', { name: /원문 32쪽$/ })).toBeInTheDocument()
     })
 
     it('근거 쪽에서 인용문을 찾지 못하면 형광 없이 그 쪽만 보인다', async () => {

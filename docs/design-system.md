@@ -327,10 +327,13 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
     - 머리: 사업명(`h2`, `text-body font-medium`, 지금 근거의 공고) + ghost 아이콘 버튼 둘("새 탭에서 원문 열기" ↗, "원문 닫기" ✕). 그 아래 번호 줄, 공고 출처면 줄 오른쪽 끝에 지금 쪽 `N쪽`(쪽이 없으면 없음)(`text-caption text-muted-foreground`). 아래 `border-b`.
     - 번호 줄([phase 09](phases/09-source-switcher.md)): `nav aria-label="패널 보기"`. 이 답의 근거 번호 알약(`CitationPill`)뿐이다. 근거가 하나여도 둔다. 지금 번호가 `aria-current`로 채워진다. 링크는 `px-0.5 py-1`로 누르는 곳이 24px 이상이다.
     - **고객사 출처**(phase 21, BE #48): PDF가 없어서 머리에 ↗가 없다. 본문(`px-4 py-4 space-y-2`, 세로 스크롤)은 근거 종류(`h3`, `text-caption font-medium text-muted-foreground`), quote 전체(`text-body`, 자르지 않음, 표로 쪼개지 않음), 안내 "고객사 프로필에서 찾은 근거라 원문 PDF가 없습니다."(`pt-3 text-caption text-muted-foreground`)다. 받아 올 것이 없어 로딩·오류 상태가 없다. 번호 줄로 공고 출처로 바꾸면 quote와 PDF로 돌아온다.
-    - 공고 출처는 `quote`가 있으면 PDF 위에 세 줄까지(`line-clamp-3 text-caption text-muted-foreground`). PDF 속 위치를 칠할 수 없어서 찾을 글자를 보인다.
-    - 본문: PDF를 Blob으로 받아 `blob:` 주소 iframe(`#page=N&navpanes=0`). `navpanes=0`은 Chromium 내장 뷰어의 쪽 미리보기 열을 숨긴다. 받는 중은 `Skeleton` 세 줄 + 낭독용 "원문을 불러오는 중입니다", 실패는 `ErrorState`(404 "원문을 찾을 수 없습니다", 그 밖 "원문을 불러오지 못했습니다" + 다시 시도).
-    - 닫기: ✕ 버튼, Esc(넓은 화면은 포커스가 패널 안에 있을 때, PDF iframe 안은 빼고), 뒤로 가기. 어느 쪽이든 포커스가 마지막에 열려 있던 출처의 채팅 링크(본문 알약이 먼저)로 돌아온다. 패널 안 번호 줄로 바꿨으면 바꾼 출처다(리뷰 09).
-    - PDF Blob은 응답 형식과 상관없이 `application/pdf`로 다룬다. `blob:` 주소가 앱과 같은 출처라 HTML이면 앱 권한으로 스크립트가 돈다(리뷰 08).
+    - 공고 출처는 `quote`가 있으면 PDF 위에 세 줄까지(`line-clamp-3 text-caption text-muted-foreground`). PDF에서 찾지 못하는 quote(표·OCR 차이)도 있어서 글로도 보인다.
+    - 본문([phase 26](phases/26-pdf-highlight.md)): PDF를 Blob으로 받아 pdf.js로 근거 쪽 한 장을 패널 폭에 맞춰 canvas에 그린다(`shared/ui/pdf-page-view`, `devicePixelRatio`만큼 크게). 쪽 둘레는 `bg-muted`, 넘치면 세로 스크롤. 쪽은 그림 하나(`role="img"`, 이름 "{사업명} 원문 N쪽")로 읽힌다.
+    - 형광: 근거 쪽에서 quote를 찾아(띄어쓰기·NFKC 무시, 맨 앞 기호 떼고 다시, 표 행은 칸마다) 글자 위에 `bg-brand/30 mix-blend-multiply`(다크 `bg-brand/60`, 종이는 다크에서도 흰색이라)를 겹친다. 근거 쪽에서만 칠하고, 첫 형광이 보이게 스크롤한다. 찾지 못하면 형광 없이 그 쪽만이다.
+    - 쪽 넘기기: 본문 아래 `nav`("쪽 넘기기", `border-t`), `ghost` 아이콘 버튼 "이전 쪽"·"다음 쪽"과 가운데 `12 / 40`(`text-caption text-muted-foreground tabular-nums`, `aria-live="polite"`). 끝 쪽에서는 `aria-disabled`. 다른 출처를 고르면 그 근거 쪽으로 돌아간다.
+    - 받는 중은 `Skeleton` 세 줄 + 낭독용 "원문을 불러오는 중입니다", 받지 못하면 `ErrorState`(404 "원문을 찾을 수 없습니다", 그 밖 "원문을 불러오지 못했습니다" + 다시 시도), PDF를 열거나 그리지 못하면 "원문을 표시하지 못했습니다 / 새 탭에서 원문을 열어 보세요."(4.5 모양, 다시 시도 없음). 확대·검색·인쇄는 새 탭(브라우저 내장 뷰어)에서 한다.
+    - 닫기: ✕ 버튼, Esc(넓은 화면은 포커스가 패널 안에 있을 때), 뒤로 가기. 어느 쪽이든 포커스가 마지막에 열려 있던 출처의 채팅 링크(본문 알약이 먼저)로 돌아온다. 패널 안 번호 줄로 바꿨으면 바꾼 출처다(리뷰 09).
+    - PDF Blob은 응답 형식과 상관없이 `application/pdf`로 다룬다(리뷰 08). phase 26부터는 pdf.js가 바이트만 읽어서 PDF가 아니면 "원문을 표시하지 못했습니다"다.
   - **clarification 선택지**: 답 아래 `outline` `sm` 버튼 줄(`flex-wrap gap-2`, `aria-label="선택지"`). 마지막 메시지이고 보내는 중·답변 중이 아닐 때만 보인다. 고른 답은 다음 질문 말풍선으로 남는다.
   - **abstain**(답하지 못함): 본문을 `text-muted-foreground`로 흐리게 한다. 출처가 없다.
   - 질문은 제목 태그가 아니다. 페이지 `h1`은 보이지 않는 대화 제목(`sr-only`, 첫 질문 앞 30자)이다. 화면 이동 때 포커스가 여기로 간다.
@@ -396,5 +399,6 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - 2026-12-28: [phase 21](phases/21-client-citations.md). 고객사 출처(BE #48): 출처 목록·낭독 이름에 근거 종류, 패널은 ↗·"요약" 없이 근거 종류와 quote 전체(4.8).
 - 2026-12-30: [phase 22](phases/22-citation-badges-elapsed.md). 출처 목록을 배지로(quote는 패널 요약 보기 맨 위로), 진행 문구 뒤 지난 초, 답 아래 응답 시간(4.8).
 - 2026-12-30: [phase 23](phases/23-citation-preview.md). 출처 미리보기 카드(quote + 아이콘 한 줄 공고 정보, 예산 줄여 쓰기), 출처는 바로 근거로 열고 패널 요약·쪽 보기와 "요약" 알약을 없앰(4.8).
+- 2026-12-31: [phase 26](phases/26-pdf-highlight.md). 출처 패널 PDF를 pdf.js로 그려 근거 쪽에 quote 형광(`bg-brand/30`, 다크 `/60`), 아래 쪽 넘기기(4.8).
 - 2026-12-31: [phase 24](phases/24-jadu-brand.md). 서비스 이름 JADU: 로고(라이트·다크), 파비콘, 탭 제목(6장).
 - 2026-12-31: [phase 25](phases/25-jadu-colors.md). 로고에 맞춘 색: 포인트 틸 → 자두(`jadu`), 기본 버튼 검정·흰색 → 와인·크림(1.1, 1.2, 1.3, 1.5). 라이트 `brand`/`accent` 제한(4.42)이 풀림.
