@@ -41,6 +41,14 @@ describe('findTextRanges', () => {
     ])
   })
 
+  // 실제 R030 30쪽: pdf.js가 빈칸 글리프를 널 문자로 뽑는다 ("\u0000 *\u0000 실적대상 :\u0000 4년제")
+  it('제어 문자(널 문자 등)도 띄어쓰기처럼 빼고 찾는다', () => {
+    const str = '\u0000 *\u0000 실적대상 :\u0000 4년제\u0000 \u0000 단일건'
+    expect(findTextRanges(items(str), '* 실적대상 : 4년제 단일건')).toEqual([
+      { item: 0, start: 2, end: str.length },
+    ])
+  })
+
   it('NFKC로 맞춘다 (전각 괄호·숫자)', () => {
     const str = '｢벤처확인｣ 시스템 ３５０'
     expect(findTextRanges(items(str), '「벤처확인」 시스템 350')).toEqual([
