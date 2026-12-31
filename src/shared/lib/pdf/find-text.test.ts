@@ -33,6 +33,14 @@ describe('findTextRanges', () => {
     ])
   })
 
+  // 리뷰 26 발견 1: 한글 문서 변환 PDF는 빈칸을 개인 영역 문자(U+F000 등)로 뽑는다. 화면에는 빈칸이라 띄어쓰기처럼 뺀다
+  it('개인 영역 문자(U+E000–U+F8FF)는 띄어쓰기처럼 빼고 찾는다', () => {
+    const str = '* 실적대상: 4년제단일건'
+    expect(findTextRanges(items(str), '* 실적대상 : 4년제 단일건')).toEqual([
+      { item: 0, start: 2, end: str.length },
+    ])
+  })
+
   it('NFKC로 맞춘다 (전각 괄호·숫자)', () => {
     const str = '｢벤처확인｣ 시스템 ３５０'
     expect(findTextRanges(items(str), '「벤처확인」 시스템 350')).toEqual([
