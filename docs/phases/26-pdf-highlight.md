@@ -70,6 +70,7 @@
 | 레이어   | 슬라이스       | 세그먼트 | 만들거나 바꿀 것                                                                                                                                                                            |
 | -------- | -------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | shared   | -              | lib      | `pdf/find-text.ts`: 글자 조각에서 인용문 범위 찾기(정규화, 기호 떼기, 표 칸). `pdf/text-rects.ts`: 범위 → 사각형. `pdf/load-pdf.ts`: pdf.js를 늦게 불러 문서를 열고 쪽 글자·그리기를 감싼다 |
+| shared   | -              | lib      | `pdf/use-pdf-document.ts`: 받은 Blob을 문서로 열고 바뀌거나 떠나면 닫는다. `pdf/use-pdf-page.ts`: 한 쪽과 글자 조각 받기. `dom/use-element-width.ts`: 요소 폭(ResizeObserver)               |
 | shared   | -              | ui       | `pdf-page-view.tsx`: 한 쪽을 canvas로 그리고 형광을 겹치며 첫 형광으로 스크롤(그리기·스크롤은 effect라 shared에 둔다)                                                                       |
 | entities | `document`     | ui       | `DocumentPdf`: iframe 대신 `PdfPageView` + 쪽 넘기기. props에 `highlight`(인용문) 추가                                                                                                      |
 | entities | `document`     | lib      | `document-url.ts`: `panelPdfUrl` 지움                                                                                                                                                       |
@@ -111,6 +112,9 @@ pdf.js와 글자 찾기는 업무와 무관한 PDF 기능이라 `shared`다. 컴
 | 표의 행(`\| 칸 \| 칸 \|`)은 칸마다 순서대로 찾고, `<br>`·반복 병합 칸을 처리한다. 일부 칸만 찾으면 찾은 칸만                              | 위                                                                        | 함수가 없다         |
 | 조각의 위치·폭으로 사각형을 만들고, 조각 일부만 걸치면 글자 수 비율로 자른다                                                              | `src/shared/lib/pdf/text-rects.test.ts`                                   | 함수가 없다         |
 | pdf.js를 늦게 불러 바이트로 문서를 열고, 쪽 수·쪽 글자를 돌려준다(pdf.js는 가짜로 바꿔 시험)                                              | `src/shared/lib/pdf/load-pdf.test.ts`                                     | 함수가 없다         |
+| Blob을 문서로 열고(불러오는 중·준비·오류), PDF가 바뀌거나 떠나면 닫고, 늦게 열린 앞 문서는 버린다                                         | `src/shared/lib/pdf/use-pdf-document.test.ts`                             | 훅이 없다           |
+| 쪽과 글자 조각을 받고 쪽이 바뀌면 다시 받는다, 실패하면 오류                                                                              | `src/shared/lib/pdf/use-pdf-page.test.ts`                                 | 훅이 없다           |
+| 요소 폭을 따라가고 떼면 그만 본다                                                                                                         | `src/shared/lib/dom/use-element-width.test.ts`                            | 훅이 없다           |
 | 출처를 누르면 패널에 "{사업명} 원문 12쪽" 그림과 형광이 있고, 쪽 넘기기로 13쪽이 되며 형광이 없다. 다른 출처를 고르면 그 근거 쪽으로 간다 | `src/app/app-flow.test.tsx` (`@/shared/lib/pdf`의 불러오기를 가짜 문서로) | 지금은 iframe       |
 | 인용문을 찾지 못하면 형광 없이 쪽만, PDF를 열지 못하면 오류 문구                                                                          | `src/app/app-flow.test.tsx`                                               | 지금은 iframe       |
 
@@ -151,3 +155,4 @@ pdf.js와 글자 찾기는 업무와 무관한 PDF 기능이라 `shared`다. 컴
 
 - 2026-12-31: 작성
 - 2026-12-31: 계획 변경 - pdf.js 6 확인 뒤. CMap은 해시 자산(`import.meta.glob`)이 아니라 `vite.config.ts`의 작은 플러그인이 `/pdfjs/`(cmaps·standard_fonts·wasm)로 내주고 복사한다(pdf.js가 폴더 주소만 받음). 선택 의존성 `@napi-rs/canvas`는 빌드 스크립트 없이 들어와 그대로 둔다. `isEvalSupported`는 6에 없어 뺀다.
+- 2026-12-31: 계획 변경 - 테스트를 쓰며 문서 열기·쪽 받기·폭 재기를 컴포넌트 밖 훅(`use-pdf-document`, `use-pdf-page`, `use-element-width`)으로 나눔. effect를 쓰는 비동기 로직을 `.ts`로 빼서 먼저 테스트하려는 것이다. 통합 테스트는 `shared/lib/pdf/load-pdf`만 가짜로 바꾼다.
