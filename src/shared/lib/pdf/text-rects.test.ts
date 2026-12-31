@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { textRects } from './text-rects'
 
 // phase 26: 찾은 글자 범위를 PDF 좌표(배율 1, y는 아래에서 위로)의 사각형으로 바꾼다.
-// 조각의 글자는 같은 폭이라고 보고 글자 수 비율로 자른다. 위아래는 글꼴 높이보다 조금 넓게(아래 20%, 위 0%)
+// 조각 안은 글자 종류별 폭 비율로 자른다(같은 종류면 글자 수 비율). 위아래는 글꼴 높이보다 조금 넓게(아래 20%, 위 0%)
 const item = (str: string, x: number, y: number, width: number, height: number) => ({
   str,
   transform: [height, 0, 0, height, x, y],

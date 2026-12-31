@@ -129,7 +129,10 @@ describe('loadPdf', () => {
 
   // 리뷰 26 발견 2: 열지 못한 문서의 작업자가 패널을 닫아도 남았다
   it('열지 못하면 pdf.js 작업을 정리하고 오류를 그대로 알린다', async () => {
-    const failing = { promise: Promise.reject(new Error('Invalid PDF structure')), destroy: vi.fn() }
+    const failing = {
+      promise: Promise.reject(new Error('Invalid PDF structure')),
+      destroy: vi.fn(),
+    }
     fake.getDocument.mockReturnValueOnce(failing)
 
     await expect(loadPdf(new Uint8Array())).rejects.toThrow('Invalid PDF structure')
