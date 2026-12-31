@@ -81,7 +81,7 @@ pdf.js와 글자 찾기는 업무와 무관한 PDF 기능이라 `shared`다. 컴
 ### pdf.js 설정
 
 - 작업자(worker)는 `pdfjs-dist/build/pdf.worker.min.mjs`를 Vite 자산 주소로 준다(같은 출처, `/assets/`).
-- 한글 글꼴을 넣지 않은 PDF는 CMap이 필요하다. pdf.js 6은 CMap을 폴더 주소(`cMapUrl`, 끝에 `/`)로만 받고 파일 이름을 스스로 붙인다(`CMapReaderFactory`는 브라우저에서 쓰지 않음). 그래서 파일마다 해시가 붙는 자산으로는 넣을 수 없다. `vite.config.ts`에 작은 플러그인을 두어 `pdfjs-dist`의 `cmaps/`·`standard_fonts/`·`wasm/`·`iccs/`를 개발 서버에서는 `/pdfjs/…`로 내주고 빌드 때는 `dist/pdfjs/…`로 복사한다(새 패키지 없음, 설치한 버전과 늘 같다). 필요할 때만 받는다.
+- 한글 글꼴을 넣지 않은 PDF는 CMap이 필요하다. pdf.js 6은 CMap을 폴더 주소(`cMapUrl`, 끝에 `/`)로만 받고 파일 이름을 스스로 붙인다(`CMapReaderFactory`는 브라우저에서 쓰지 않음). 그래서 파일마다 해시가 붙는 자산으로는 넣을 수 없다. 배포 nginx(`deploy/nginx/default.conf.template`)는 `mjs`를 JavaScript로 알려 주고(1.30.6의 `mime.types`에 없어 `nosniff`로 작업자가 막힌다), `/pdfjs/`에서 없는 파일은 `index.html`이 아니라 404를 준다. `vite.config.ts`에 작은 플러그인을 두어 `pdfjs-dist`의 `cmaps/`·`standard_fonts/`·`wasm/`·`iccs/`를 개발 서버에서는 `/pdfjs/…`로 내주고 빌드 때는 `dist/pdfjs/…`로 복사한다(새 패키지 없음, 설치한 버전과 늘 같다). 필요할 때만 받는다.
 - 받은 PDF(`documentRawQuery`, 같은 쿼리 캐시)의 바이트를 넘겨 연다. 다시 받지 않는다.
 
 ### API
@@ -157,3 +157,4 @@ pdf.js와 글자 찾기는 업무와 무관한 PDF 기능이라 `shared`다. 컴
 - 2026-12-31: 계획 변경 - pdf.js 6 확인 뒤. CMap은 해시 자산(`import.meta.glob`)이 아니라 `vite.config.ts`의 작은 플러그인이 `/pdfjs/`(cmaps·standard_fonts·wasm)로 내주고 복사한다(pdf.js가 폴더 주소만 받음). 선택 의존성 `@napi-rs/canvas`는 빌드 스크립트 없이 들어와 그대로 둔다. `isEvalSupported`는 6에 없어 뺀다.
 - 2026-12-31: 계획 변경 - 테스트를 쓰며 문서 열기·쪽 받기·폭 재기를 컴포넌트 밖 훅(`use-pdf-document`, `use-pdf-page`, `use-element-width`)으로 나눔. effect를 쓰는 비동기 로직을 `.ts`로 빼서 먼저 테스트하려는 것이다. 통합 테스트는 `shared/lib/pdf/load-pdf`만 가짜로 바꾼다.
 - 2026-12-31: 계획 변경 - 구현·실제 PDF 확인 뒤. (1) pdf.js 6의 `iccUrl`(CMYK 이미지 색 변환, 20KB)도 같은 플러그인으로 `/pdfjs/iccs/`에 둔다. (2) PDF 종이는 다크 모드에서도 흰색이라 다크의 `brand`(jadu-300)가 30%로는 거의 보이지 않아(R004 6쪽 표 행) 다크만 `bg-brand/60`. (3) 끝 쪽 버튼은 `disabled` 대신 `aria-disabled`(4.1 규칙, 포커스 유지). (4) 실제 R004 6쪽에서 표 칸의 "•"가 PDF에서 "Ÿ"로 뽑혀 표 행을 못 찾아, 칸에도 맨 앞 기호 떼고 다시 찾기를 더한다(테스트 먼저).
+- 2026-12-31: 계획 변경 - 리뷰 26 발견 4. 배포 nginx 1.30.6의 `mime.types`에 `mjs`가 없어 pdf.js 작업자(`pdf.worker.min-*.mjs`)가 `application/octet-stream`으로 가고 `X-Content-Type-Options: nosniff` 때문에 브라우저가 막는다(배포 이미지로 재현). `deploy/nginx/default.conf.template`에 `mjs` 형식과 `/pdfjs/` 위치(없으면 404)를 더한다.
