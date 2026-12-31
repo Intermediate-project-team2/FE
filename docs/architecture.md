@@ -368,6 +368,8 @@ BE 계약 Draft v2(PR #9 `00933cb`, FE 승인)의 합의 체크리스트 기준�
     - `/api/`: `proxy_buffering off`(SSE가 하나씩 온다), 읽기 제한 300초, `X-Forwarded-*`. 주소를 요청마다 Docker DNS로 찾아서 BE `api` 컨테이너를 다시 만들어 IP가 바뀌어도 따라가고, `api`가 없어도 nginx는 시작한다(그동안 `/api`는 502).
     - `/api/` 캐시([phase 22](phases/22-citation-badges-elapsed.md)): BE가 `Cache-Control`을 주지 않은 응답에만 `no-cache`를 붙인다(`map $upstream_http_cache_control`). 헤더가 없으면 브라우저가 `Last-Modified`로 경험적으로 캐시해서, BE를 바꾼 뒤에도 예전 BE의 견본 PDF가 열렸다. FE도 PDF를 `cache: 'no-cache'`로 받는다(`apiClient.getBlob`). 둘 다 쓸 때마다 BE에 묻고 같으면 304다.
     - `/assets/`: `Cache-Control: public, max-age=31536000, immutable`(성공 응답만). 없는 파일은 404다(HTML을 주지 않음). 다시 배포한 뒤 열려 있던 탭이 예전 덩어리를 찾으면 `RouteErrorPage`의 "새로고침"이 뜬다(1장 "빌드 덩어리").
+    - `/pdfjs/`([phase 26](phases/26-pdf-highlight.md)): pdf.js의 CMap·표준 글꼴·wasm·ICC. 이름에 해시가 없어 `no-cache`, 없는 파일은 404(HTML을 주지 않음).
+    - `mjs` 형식: 이미지의 `mime.types`(nginx 1.30.6)에 `mjs`가 없어 http 단계에 `types { application/javascript mjs; }`를 더한다. 없으면 `nosniff` 때문에 pdf.js 작업자(`pdf.worker.min-*.mjs`)가 막힌다(리뷰 26 발견 4).
     - 그 밖: 파일이 있으면 그 파일, 없으면 `index.html`(`Cache-Control: no-cache`). 새로고침·주소로 바로 들어오기가 된다.
     - gzip은 JS·CSS·JSON·SVG만(SSE는 압축하지 않음). `server_tokens off`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `X-Frame-Options: DENY`. `/healthz`는 nginx만 본다(Docker `HEALTHCHECK`).
   - `compose.yaml`: 서비스 `web` 하나(프로젝트 이름 `rfp-insight-web`). 읽기 전용 파일 시스템, `cap_drop: ALL`, `no-new-privileges`, `restart: unless-stopped`.
