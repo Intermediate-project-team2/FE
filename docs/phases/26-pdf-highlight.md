@@ -123,11 +123,11 @@ pdf.js와 글자 찾기는 업무와 무관한 PDF 기능이라 `shared`다. 컴
 ## 작업 단계
 
 - [x] 1. 이 문서 승인 → 커밋·푸시, 브랜치.
-- [ ] 2. `pdfjs-dist` 설치(설치 스크립트·선택 의존성 확인), 버전별 API 확인.
-- [ ] 3. RED: 위 테스트를 쓰고 실패를 확인해 테스트만 커밋.
-- [ ] 4. `shared/lib/pdf`(찾기, 사각형, 불러오기).
-- [ ] 5. `PdfPageView`, `DocumentPdf`, `SourcePanel`, 쓰지 않는 iframe 코드 지우기.
-- [ ] 6. 문서: design-system 4.8(패널 PDF), architecture(패널 PDF 방식, 의존성).
+- [x] 2. `pdfjs-dist` 설치(설치 스크립트·선택 의존성 확인), 버전별 API 확인.
+- [x] 3. RED: 위 테스트를 쓰고 실패를 확인해 테스트만 커밋.
+- [x] 4. `shared/lib/pdf`(찾기, 사각형, 불러오기).
+- [x] 5. `PdfPageView`, `DocumentPdf`, `SourcePanel`, 쓰지 않는 iframe 코드 지우기.
+- [x] 6. 문서: design-system 4.8(패널 PDF), architecture(패널 PDF 방식, 의존성).
 - [ ] 7. 검사 전부, Playwright(실제 BE로 공고 몇 개의 출처 형광 위치, 표 인용문, 못 찾는 경우, 1440·1280·390 라이트/다크, 쪽 넘기기 키보드), 빌드 크기, 커밋·푸시.
 - [ ] 8. 리뷰 계획·리뷰.
 
